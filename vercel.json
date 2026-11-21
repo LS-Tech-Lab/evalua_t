@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/estudiante/:path*",
-      "destination": "https://REEMPLAZA-CON-TU-PROYECTO.supabase.co/functions/v1/estudiante-auth/:path*"
+      "destination": "https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/estudiante-auth/:path*"
     },
     {
       "source": "/api/examen/:path*",
-      "destination": "https://REEMPLAZA-CON-TU-PROYECTO.supabase.co/functions/v1/estudiante-examen/:path*"
+      "destination": "https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/estudiante-examen/:path*"
     },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],

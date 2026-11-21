@@ -1,5 +1,14 @@
 // Lectura de CSV simple (coma o punto y coma, comillas, BOM) y generación de CSV.
 
+/** Decodifica bytes de un CSV: UTF-8 si es válido; si no, Windows-1252 (Excel en español guarda así). */
+export function decodificarCsv(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
 export type FilaCsv = { nombre: string; cedula: string; codigo: string };
 
 function dividirLinea(linea: string, sep: string): string[] {

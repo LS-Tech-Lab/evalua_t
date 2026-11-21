@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { adminApi, TANDA } from '../lib/api';
-import { descargar, generarCsv, parsearCsv, type FilaCsv } from '../lib/csv';
+import { decodificarCsv, descargar, generarCsv, parsearCsv, type FilaCsv } from '../lib/csv';
 import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
 
 type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
@@ -176,7 +176,7 @@ function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: stri
     setError(''); setPrevia(null);
     if (!archivo) return;
     if (archivo.size > 1_000_000) { setError('El archivo es demasiado grande (máximo 1 MB).'); return; }
-    const { filas: leidas, error: err } = parsearCsv(await archivo.text());
+    const { filas: leidas, error: err } = parsearCsv(decodificarCsv(await archivo.arrayBuffer()));
     if (err) { setError(err); setFilas([]); return; }
     if (leidas.length > 500) { setError('Máximo 500 filas por archivo.'); return; }
     setFilas(leidas);

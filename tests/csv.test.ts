@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generarCsv, parsearCsv } from '../src/lib/csv.ts';
+import { decodificarCsv, generarCsv, parsearCsv } from '../src/lib/csv.ts';
 
 // Coma, comillas y orden de columnas libre
 let r = parsearCsv('Cédula,Nombre,Código\n"V-12.345.678","Pérez, Ana",ABCD2345\nE-81234567,Luis Gómez,\n');
@@ -23,5 +23,11 @@ const csv = generarCsv(['nombre', 'codigo'], [['=HYPERLINK("x")', 'AB-12'], ['An
 assert.ok(csv.includes(`"'=HYPERLINK(""x"")"`));
 assert.ok(csv.includes(`"Ana, M."`));
 assert.ok(csv.includes(`'+5`));
+
+// Codificación: UTF-8 y Windows-1252 (archivo real de Excel con Ñ)
+const w1252 = Uint8Array.from([...'nombre;cedula;codigo\r\nNU'].map((c) => c.charCodeAt(0)).concat([0xD1], [...'EZ LARA;31141430;'].map((c) => c.charCodeAt(0))));
+r = parsearCsv(decodificarCsv(w1252.buffer));
+assert.equal(r.filas[0].nombre, 'NUÑEZ LARA');
+assert.equal(decodificarCsv(new TextEncoder().encode('Ñandú').buffer), 'Ñandú');
 
 console.log('OK csv: lectura (coma y punto y coma), comillas, errores y protección de fórmulas');

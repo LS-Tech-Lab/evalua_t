@@ -10,6 +10,11 @@ import LayoutUniversidad from './pages/docente/LayoutUniversidad';
 import Cursos from './pages/docente/Cursos';
 import CursoDetalle from './pages/docente/CursoDetalle';
 import Estudiantes from './pages/docente/Estudiantes';
+import BancoPreguntas from './pages/docente/BancoPreguntas';
+import Evaluaciones from './pages/docente/Evaluaciones';
+import EvaluacionDetalle from './pages/docente/EvaluacionDetalle';
+import CalificarEvaluacion from './pages/docente/CalificarEvaluacion';
+import RendirExamen from './pages/estudiante/RendirExamen';
 
 function RutaDocente({ children }: { children: ReactNode }) {
   const { cargando, autorizado } = useDocente();
@@ -33,6 +38,7 @@ export default function App() {
       {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
       <Route path="/" element={<IngresoEstudiante />} />
       <Route path="/mis-evaluaciones" element={<MisEvaluaciones />} />
+      <Route path="/rendir/:intentoId" element={<RendirExamen />} />
 
       {/* Docente: la universidad activa va siempre en la URL */}
       <Route path="/docente/ingresar" element={<DocenteIngresar />} />
@@ -42,6 +48,10 @@ export default function App() {
         <Route path="cursos" element={<Cursos />} />
         <Route path="cursos/:cid" element={<CursoDetalle />} />
         <Route path="estudiantes" element={<Estudiantes />} />
+        <Route path="banco" element={<BancoPreguntas />} />
+        <Route path="evaluaciones" element={<Evaluaciones />} />
+        <Route path="evaluaciones/:eid" element={<EvaluacionDetalle />} />
+        <Route path="evaluaciones/:eid/calificar" element={<CalificarEvaluacion />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

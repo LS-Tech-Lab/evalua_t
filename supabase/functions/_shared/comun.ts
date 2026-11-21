@@ -46,7 +46,10 @@ export function ipDe(req: Request): string {
   ) || 'desconocida';
 }
 
+const MAX_CUERPO = 300_000; // bytes; un examen con ensayos largos cabe de sobra
+
 export async function leerJson(req: Request): Promise<Record<string, unknown>> {
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_CUERPO) throw new ErrorHttp(413, 'Contenido demasiado grande');
   try {
     const v = await req.json();
     if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;

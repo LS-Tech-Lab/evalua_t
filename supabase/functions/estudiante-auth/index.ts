@@ -5,20 +5,14 @@ import {
   busquedaCedula, normalizarCedula, normalizarCodigo, sha256Hex, tokenAleatorio,
   verificacionFalsa, verificarCodigo,
 } from '../_shared/seguridad.ts';
+import { COOKIE, cookieBorrada, leerCookie } from '../_shared/sesion.ts';
 
-const COOKIE = 'est_sess';
 const HORAS = 8;
 const MENSAJE_GENERICO = 'Cédula o código incorrectos';
 const MAX_POR_IP = 20; // intentos por IP cada 10 minutos
 
-function leerCookie(req: Request): string | null {
-  const m = (req.headers.get('cookie') ?? '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
-  return m ? m[1] : null;
-}
-
 const cookieSesion = (token: string) =>
   `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${HORAS * 3600}`;
-const cookieBorrada = `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json(req, {}, 204);

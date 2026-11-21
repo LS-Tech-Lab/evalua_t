@@ -14,6 +14,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (p: string) => p.replace(/^\/api\/estudiante/, '/functions/v1/estudiante-auth'),
         },
+        '/api/examen': {
+          target: env.VITE_SUPABASE_URL,
+          changeOrigin: true,
+          rewrite: (p: string) => p.replace(/^\/api\/examen/, '/functions/v1/estudiante-examen'),
+        },
       },
     },
   };

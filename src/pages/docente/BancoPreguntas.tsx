@@ -1,0 +1,130 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
+import { supabase } from '../../lib/supabase';
+import type { Curso, Dificultad, Pregunta, TipoPregunta, Universidad } from '../../lib/tipos';
+import { DIFICULTADES, TIPOS, mensajeError, numero, respuestaEsperada } from '../../lib/util';
+
+export default function BancoPreguntas() {
+  const uni = useOutletContext<Universidad>();
+  const [cursos, setCursos] = useState<Curso[]>([]);
+  const [preguntas, setPreguntas] = useState<Pregunta[] | null>(null);
+  const [error, setError] = useState('');
+  const [filtro, setFiltro] = useState({ curso: '', tipo: '', dificultad: '', tema: '' });
+  const [editando, setEditando] = useState<Pregunta | 'nueva' | null>(null);
+  const [cursoNueva, setCursoNueva] = useState('');
+
+  const cargar = useCallback(async () => {
+    let q = supabase.from('pregunta').select('*').eq('universidad_id', uni.id).order('creado_en', { ascending: false });
+    if (filtro.curso) q = q.eq('curso_id', filtro.curso);
+    if (filtro.tipo) q = q.eq('tipo', filtro.tipo);
+    if (filtro.dificultad) q = q.eq('dificultad', filtro.dificultad);
+    if (filtro.tema.trim()) q = q.ilike('tema', `%${filtro.tema.trim().replace(/[%_]/g, '')}%`);
+    const { data, error: e } = await q;
+    if (e) setError('No se pudo cargar el banco.');
+    else { setError(''); setPreguntas(data as Pregunta[]); }
+  }, [uni.id, filtro]);
+
+  useEffect(() => {
+    supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('codigo')
+      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoNueva((x) => x || c[0]?.id || ''); });
+  }, [uni.id]);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  const codigoCurso = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
+
+  async function guardar(d: DatosPregunta): Promise<string | null> {
+    if (editando === 'nueva') {
+      if (!cursoNueva) return 'Primero crea un curso.';
+      const { error: e } = await supabase.from('pregunta').insert({ ...d, universidad_id: uni.id, curso_id: cursoNueva });
+      if (e) return mensajeError(e);
+    } else if (editando) {
+      const { error: e } = await supabase.from('pregunta').update(d).eq('id', editando.id).eq('universidad_id', uni.id);
+      if (e) return mensajeError(e);
+    }
+    setEditando(null);
+    await cargar();
+    return null;
+  }
+
+  async function borrar(p: Pregunta) {
+    if (!confirm('¿Eliminar esta pregunta del banco? Los exámenes que ya la usan conservan su copia.')) return;
+    const { error: e } = await supabase.from('pregunta').delete().eq('id', p.id).eq('universidad_id', uni.id);
+    if (e) setError(mensajeError(e, 'No se pudo eliminar.'));
+    else await cargar();
+  }
+
+  return (
+    <>
+      <h1>Banco de preguntas</h1>
+      <p className="suave">Preguntas de {uni.nombre}, por curso. Al agregar una a un examen se copia, así que editarla aquí no cambia exámenes ya armados.</p>
+      <p className="error" role="alert">{error}</p>
+
+      <div className="formulario fila filtros">
+        <div><label htmlFor="f-curso">Curso</label>
+          <select id="f-curso" value={filtro.curso} onChange={(e) => setFiltro({ ...filtro, curso: e.target.value })}>
+            <option value="">Todos</option>{cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.periodo}</option>)}
+          </select></div>
+        <div><label htmlFor="f-tipo">Tipo</label>
+          <select id="f-tipo" value={filtro.tipo} onChange={(e) => setFiltro({ ...filtro, tipo: e.target.value })}>
+            <option value="">Todos</option>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></div>
+        <div><label htmlFor="f-dif">Dificultad</label>
+          <select id="f-dif" value={filtro.dificultad} onChange={(e) => setFiltro({ ...filtro, dificultad: e.target.value })}>
+            <option value="">Todas</option>{Object.entries(DIFICULTADES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></div>
+        <div><label htmlFor="f-tema">Tema</label>
+          <input id="f-tema" value={filtro.tema} onChange={(e) => setFiltro({ ...filtro, tema: e.target.value })} placeholder="Buscar tema" /></div>
+      </div>
+
+      {editando ? (
+        <section className="panel" aria-label="Editor de pregunta">
+          <h2>{editando === 'nueva' ? 'Nueva pregunta' : 'Editar pregunta'}</h2>
+          {editando === 'nueva' && (
+            <>
+              <label htmlFor="n-curso">Curso</label>
+              <select id="n-curso" value={cursoNueva} onChange={(e) => setCursoNueva(e.target.value)}>
+                {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
+              </select>
+            </>
+          )}
+          <EditorPregunta
+            key={editando === 'nueva' ? 'nueva' : editando.id}
+            inicial={editando === 'nueva' ? undefined : editando}
+            conEtiquetas
+            etiquetaBoton={editando === 'nueva' ? 'Guardar pregunta' : 'Guardar cambios'}
+            onGuardar={guardar}
+            onCancelar={() => setEditando(null)}
+          />
+        </section>
+      ) : (
+        <p><button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button>
+          {cursos.length === 0 && <span className="suave"> Crea un curso primero.</span>}</p>
+      )}
+
+      {!preguntas ? <p role="status">Cargando…</p> : preguntas.length === 0 ? (
+        <p className="vacio">No hay preguntas con esos filtros.</p>
+      ) : (
+        <ul className="lista-preguntas">
+          {preguntas.map((p) => (
+            <li key={p.id}>
+              <div className="meta">
+                <span className="etiqueta">{TIPOS[p.tipo as TipoPregunta]}</span>
+                <span className="etiqueta">{codigoCurso(p.curso_id)}</span>
+                {p.dificultad && <span className="etiqueta">{DIFICULTADES[p.dificultad as Dificultad]}</span>}
+                {p.tema && <span className="etiqueta">{p.tema}</span>}
+                <span className="suave">{numero(p.puntaje)} pt</span>
+              </div>
+              <p className="enunciado">{p.enunciado}</p>
+              <p className="suave">Correcta: {respuestaEsperada(p)}</p>
+              <div className="acciones">
+                <button onClick={() => setEditando(p)}>Editar</button>
+                <button onClick={() => void borrar(p)}>Eliminar</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

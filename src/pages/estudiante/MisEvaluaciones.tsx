@@ -1,26 +1,52 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ErrorApi, estudianteApi, type PerfilEstudiante } from '../../lib/api';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ErrorApi, estudianteApi, examenApi, type PerfilEstudiante } from '../../lib/api';
+import type { EvaluacionEstudiante } from '../../lib/tipos';
+import { fecha } from '../../lib/util';
 
 export default function MisEvaluaciones() {
   const navegar = useNavigate();
+  const { state } = useLocation() as { state: { aviso?: string } | null };
   const [perfil, setPerfil] = useState<PerfilEstudiante | null>(null);
+  const [evals, setEvals] = useState<EvaluacionEstudiante[] | null>(null);
   const [error, setError] = useState('');
+  const [iniciando, setIniciando] = useState<string | null>(null);
 
-  useEffect(() => {
-    estudianteApi.perfil().then(setPerfil).catch((e) => {
-      if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
-      else setError('No se pudo cargar tu información. Intenta de nuevo.');
-    });
+  const alFallar = useCallback((e: unknown, porDefecto: string) => {
+    if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
+    else setError(e instanceof Error ? e.message : porDefecto);
   }, [navegar]);
+
+  const cargar = useCallback(async () => {
+    try {
+      const [p, l] = await Promise.all([estudianteApi.perfil(), examenApi.listar()]);
+      setPerfil(p); setEvals(l);
+    } catch (e) { alFallar(e, 'No se pudo cargar tu información. Intenta de nuevo.'); }
+  }, [alFallar]);
+  useEffect(() => { void cargar(); }, [cargar]);
 
   async function salir() {
     await estudianteApi.salir().catch(() => undefined);
     navegar('/', { replace: true });
   }
 
-  if (error) return <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main>;
-  if (!perfil) return <p className="centrado" role="status">Cargando…</p>;
+  async function comenzar(e: EvaluacionEstudiante) {
+    setError('');
+    if (!e.intento_en_curso && e.tiempo_limite_min &&
+        !confirm(`Tendrás ${e.tiempo_limite_min} minutos desde que empieces y el tiempo no se detiene si sales. ¿Comenzar ahora?`)) return;
+    setIniciando(e.evaluacion_id);
+    try {
+      const id = await examenApi.iniciar(e.evaluacion_id);
+      navegar(`/rendir/${id}`);
+    } catch (er) { alFallar(er, 'No se pudo iniciar.'); await cargar(); }
+    setIniciando(null);
+  }
+
+  if (!perfil && error) return <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main>;
+  if (!perfil || !evals) return <p className="centrado" role="status">Cargando…</p>;
+
+  const vigentes = evals.filter((e) => e.ventana !== 'cerrada' || e.intento_en_curso);
+  const cerradas = evals.filter((e) => e.ventana === 'cerrada' && !e.intento_en_curso);
 
   return (
     <main className="pagina-estrecha">
@@ -29,29 +55,70 @@ export default function MisEvaluaciones() {
           <strong>{perfil.nombre}</strong>
           <div className="suave">{perfil.universidad}</div>
         </div>
-        <button onClick={salir}>Salir</button>
+        <button onClick={() => void salir()}>Salir</button>
       </header>
+
+      {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
+      <p className="error" role="alert">{error}</p>
 
       <section aria-labelledby="pend">
         <h2 id="pend">Mis evaluaciones</h2>
-        <p className="vacio">Por ahora no tienes evaluaciones pendientes.</p>
+        {vigentes.length === 0 ? <p className="vacio">Por ahora no tienes evaluaciones pendientes.</p> : (
+          <ul className="lista-tarjetas">
+            {vigentes.map((e) => <Tarjeta key={e.evaluacion_id} e={e} ocupado={iniciando === e.evaluacion_id} onComenzar={() => void comenzar(e)} />)}
+          </ul>
+        )}
       </section>
+
+      {cerradas.length > 0 && (
+        <section aria-labelledby="cer">
+          <h2 id="cer">Cerradas</h2>
+          <ul className="lista-tarjetas">
+            {cerradas.map((e) => (
+              <li key={e.evaluacion_id}>
+                <strong>{e.titulo}</strong>
+                <span className="suave">{e.curso_codigo} · cerró el {fecha(e.cierra_en)}</span>
+                <span>{e.intentos_usados > 0 ? 'Enviado' : 'No lo presentaste'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="cur">
         <h2 id="cur">Mis cursos</h2>
-        {perfil.cursos.length === 0 ? (
-          <p className="vacio">Todavía no estás inscrito en ningún curso.</p>
-        ) : (
+        {perfil.cursos.length === 0 ? <p className="vacio">Todavía no estás inscrito en ningún curso.</p> : (
           <ul className="lista-tarjetas">
             {perfil.cursos.map((c) => (
-              <li key={c.id}>
-                <strong>{c.nombre}</strong>
-                <span className="suave">{c.codigo} · {c.periodo}</span>
-              </li>
+              <li key={c.id}><strong>{c.nombre}</strong><span className="suave">{c.codigo} · {c.periodo}</span></li>
             ))}
           </ul>
         )}
       </section>
     </main>
+  );
+}
+
+function Tarjeta({ e, ocupado, onComenzar }: { e: EvaluacionEstudiante; ocupado: boolean; onComenzar: () => void }) {
+  const quedan = e.intentos - e.intentos_usados;
+  return (
+    <li>
+      <strong>{e.titulo}</strong>
+      <span className="suave">{e.curso_codigo} · {e.curso_nombre}</span>
+      <span className="suave">
+        {e.ventana === 'proxima' ? `Abre el ${fecha(e.abre_en)}` : `Cierra el ${fecha(e.cierra_en)}`}
+        {e.tiempo_limite_min ? ` · ${e.tiempo_limite_min} min` : ''}
+        {e.intentos > 1 ? ` · intentos: ${e.intentos_usados}/${e.intentos}` : ''}
+      </span>
+      {e.intento_en_curso ? (
+        <button className="primario" onClick={onComenzar} disabled={ocupado}>Continuar</button>
+      ) : e.ventana === 'proxima' ? (
+        <button disabled>Aún no abre</button>
+      ) : quedan > 0 ? (
+        <button className="primario" onClick={onComenzar} disabled={ocupado}>{ocupado ? 'Abriendo…' : 'Comenzar'}</button>
+      ) : (
+        <span>Enviado ✓</span>
+      )}
+    </li>
   );
 }

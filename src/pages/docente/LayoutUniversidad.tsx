@@ -40,6 +40,8 @@ export default function LayoutUniversidad() {
         <nav aria-label="Principal">
           <NavLink to="cursos">Cursos</NavLink>
           <NavLink to="estudiantes">Estudiantes</NavLink>
+          <NavLink to="banco">Banco de preguntas</NavLink>
+          <NavLink to="evaluaciones">Evaluaciones</NavLink>
         </nav>
         <button onClick={() => void salir()}>Salir</button>
       </aside>

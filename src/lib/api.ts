@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { EstudianteFila, ResultadoFila } from './tipos';
+import type { DatosIntento, EstudianteFila, EvaluacionEstudiante, ResultadoFila } from './tipos';
 
 // ------------------------------------------------------------------ docente
 
@@ -73,4 +73,33 @@ export const estudianteApi = {
   ingresar: (cedula: string, codigo: string) => estudiante<{ ok: true }>('login', { cedula, codigo }),
   perfil: () => estudiante<PerfilEstudiante>('me'),
   salir: () => estudiante<{ ok: true }>('logout'),
+};
+
+// ------------------------------------------------------------ exámenes (estudiante)
+
+async function examen<T>(ruta: string, cuerpo?: unknown): Promise<T> {
+  const r = await fetch(`/api/examen/${ruta}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'plataforma' },
+    body: JSON.stringify(cuerpo ?? {}),
+  });
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new ErrorApi(r.status, datos?.error ?? 'No se pudo completar la acción.');
+    (err as ErrorApi & { tiempoAgotado?: boolean }).tiempoAgotado = Boolean(datos?.tiempo_agotado);
+    throw err;
+  }
+  return datos as T;
+}
+
+export type Respuestas = { pregunta: string; valor: { opcion?: string; texto?: string } }[];
+
+export const examenApi = {
+  listar: () => examen<{ evaluaciones: EvaluacionEstudiante[] }>('listar').then((r) => r.evaluaciones),
+  iniciar: (evaluacion_id: string) => examen<{ intento_id: string }>('iniciar', { evaluacion_id }).then((r) => r.intento_id),
+  intento: (intento_id: string) => examen<DatosIntento>('intento', { intento_id }),
+  guardar: (intento_id: string, respuestas: Respuestas) =>
+    examen<{ ok: true; vence_en: string; ahora: string }>('guardar', { intento_id, respuestas }),
+  enviar: (intento_id: string, respuestas: Respuestas) => examen<{ ok: true }>('enviar', { intento_id, respuestas }),
 };

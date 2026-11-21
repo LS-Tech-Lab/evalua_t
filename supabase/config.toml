@@ -4,6 +4,10 @@ project_id = "plataforma-evaluaciones"
 [functions.estudiante-auth]
 verify_jwt = false
 
+# Igual: la identidad del estudiante sale de su cookie de sesión, no de un JWT de Supabase.
+[functions.estudiante-examen]
+verify_jwt = false
+
 # El docente sí llega con su JWT; además la función exige 2FA (aal2) y acceso a la universidad.
 [functions.admin-estudiantes]
 verify_jwt = true

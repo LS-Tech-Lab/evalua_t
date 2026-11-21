@@ -160,7 +160,7 @@ function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: stri
   const [ocupado, setOcupado] = useState(false);
 
   /** Envía por tandas (el hash de cada código es costoso) y junta los resultados. */
-  async function porTandas(confirmar: boolean): Promise<ResultadoFila[]> {
+  async function porTandas(filas: FilaCsv[], confirmar: boolean): Promise<ResultadoFila[]> {
     const todos: ResultadoFila[] = [];
     for (let i = 0; i < filas.length; i += TANDA) {
       setProgreso(`${confirmar ? 'Creando' : 'Revisando'} ${Math.min(i + TANDA, filas.length)} de ${filas.length}…`);
@@ -181,7 +181,7 @@ function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: stri
     if (leidas.length > 500) { setError('Máximo 500 filas por archivo.'); return; }
     setFilas(leidas);
     setOcupado(true);
-    try { setPrevia(await porTandas(false)); }
+    try { setPrevia(await porTandas(leidas, false)); }
     catch (er) { setError(er instanceof Error ? er.message : 'No se pudo revisar el archivo.'); }
     setProgreso(''); setOcupado(false);
   }
@@ -189,7 +189,7 @@ function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: stri
   async function confirmar() {
     setOcupado(true); setError('');
     try {
-      const r = await porTandas(true);
+      const r = await porTandas(filas, true);
       const nuevos = r.filter((x) => x.estado === 'creado' && x.codigo).map((x) => ({ nombre: x.nombre ?? '', cedula: x.cedula ?? '', codigo: x.codigo! }));
       onCreados(nuevos);
       setPrevia(null); setFilas([]);

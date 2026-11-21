@@ -1,0 +1,76 @@
+import { supabase } from './supabase';
+import type { EstudianteFila, ResultadoFila } from './tipos';
+
+// ------------------------------------------------------------------ docente
+
+async function mensajeDe(error: unknown): Promise<string> {
+  const ctx = (error as { context?: Response })?.context;
+  if (ctx && typeof ctx.json === 'function') {
+    try {
+      const j = await ctx.json();
+      if (j?.error) return String(j.error);
+    } catch { /* cae al mensaje genérico */ }
+  }
+  return 'No se pudo completar la acción. Intenta de nuevo.';
+}
+
+async function admin<T>(cuerpo: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('admin-estudiantes', { body: cuerpo });
+  if (error) throw new Error(await mensajeDe(error));
+  return data as T;
+}
+
+/** Cuántas filas se envían por petición (el hash de cada código es costoso en el servidor). */
+export const TANDA = 10;
+
+export const adminApi = {
+  listar: (universidad_id: string, curso_id?: string) =>
+    admin<{ estudiantes: EstudianteFila[] }>({ accion: 'listar', universidad_id, curso_id }).then((r) => r.estudiantes),
+
+  crear: (universidad_id: string, curso_id: string, f: { nombre: string; cedula: string; codigo?: string }) =>
+    admin<{ filas: ResultadoFila[] }>({ accion: 'crear', universidad_id, curso_id, ...f }).then((r) => r.filas[0]),
+
+  importar: (universidad_id: string, curso_id: string, filas: { nombre: string; cedula: string; codigo?: string }[], confirmar: boolean) =>
+    admin<{ filas: ResultadoFila[] }>({ accion: 'importar', universidad_id, curso_id, filas, confirmar }).then((r) => r.filas),
+
+  regenerar: (universidad_id: string, membresia_id: string, codigo?: string) =>
+    admin<{ codigo: string }>({ accion: 'regenerar_codigo', universidad_id, membresia_id, codigo }).then((r) => r.codigo),
+
+  revocar: (universidad_id: string, membresia_id: string) =>
+    admin<{ ok: true }>({ accion: 'revocar_codigo', universidad_id, membresia_id }),
+
+  desbloquear: (universidad_id: string, membresia_id: string) =>
+    admin<{ ok: true }>({ accion: 'desbloquear', universidad_id, membresia_id }),
+};
+
+// --------------------------------------------------------------- estudiante
+
+export type PerfilEstudiante = {
+  nombre: string;
+  universidad: string;
+  cursos: { id: string; nombre: string; codigo: string; periodo: string }[];
+};
+
+export class ErrorApi extends Error {
+  constructor(public estado: number, mensaje: string) {
+    super(mensaje);
+  }
+}
+
+async function estudiante<T>(ruta: string, cuerpo?: unknown): Promise<T> {
+  const r = await fetch(`/api/estudiante/${ruta}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'plataforma' },
+    body: JSON.stringify(cuerpo ?? {}),
+  });
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ErrorApi(r.status, datos?.error ?? 'No se pudo completar la acción.');
+  return datos as T;
+}
+
+export const estudianteApi = {
+  ingresar: (cedula: string, codigo: string) => estudiante<{ ok: true }>('login', { cedula, codigo }),
+  perfil: () => estudiante<PerfilEstudiante>('me'),
+  salir: () => estudiante<{ ok: true }>('logout'),
+};

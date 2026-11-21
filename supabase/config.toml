@@ -1,0 +1,18 @@
+project_id = "plataforma-evaluaciones"
+
+# El estudiante no usa Supabase Auth: su ingreso (cédula + código) lo valida la propia función.
+[functions.estudiante-auth]
+verify_jwt = false
+
+# El docente sí llega con su JWT; además la función exige 2FA (aal2) y acceso a la universidad.
+[functions.admin-estudiantes]
+verify_jwt = true
+
+# Segundo factor (TOTP) para el docente.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# Sin registro público: el docente se crea a mano desde el panel de Supabase.
+[auth]
+enable_signup = false

@@ -1,0 +1,20 @@
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+
+// En desarrollo, /api/estudiante/* se redirige a la función de Supabase para que la cookie
+// de sesión del estudiante sea del mismo sitio que la app (igual que hace vercel.json en producción).
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [react()],
+    server: {
+      proxy: {
+        '/api/estudiante': {
+          target: env.VITE_SUPABASE_URL,
+          changeOrigin: true,
+          rewrite: (p: string) => p.replace(/^\/api\/estudiante/, '/functions/v1/estudiante-auth'),
+        },
+      },
+    },
+  };
+});

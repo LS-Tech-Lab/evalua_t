@@ -1,0 +1,30 @@
+import { useEffect, useState } from 'react';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
+import PanelEstudiantes from '../../components/PanelEstudiantes';
+import { supabase } from '../../lib/supabase';
+import type { Curso, Universidad } from '../../lib/tipos';
+
+export default function CursoDetalle() {
+  const uni = useOutletContext<Universidad>();
+  const { cid } = useParams<{ cid: string }>();
+  const [curso, setCurso] = useState<Curso | null | undefined>(undefined);
+
+  useEffect(() => {
+    // Se busca por id Y por universidad: un curso de la otra universidad nunca aparece.
+    supabase.from('curso').select('*').eq('id', cid ?? '').eq('universidad_id', uni.id).maybeSingle()
+      .then(({ data }) => setCurso((data as Curso | null) ?? null));
+  }, [cid, uni.id]);
+
+  if (curso === undefined) return <p role="status">Cargando…</p>;
+  if (curso === null) return <><h1>Curso no encontrado</h1><p>No existe en {uni.nombre}.</p><Link to="../cursos">Volver a cursos</Link></>;
+
+  return (
+    <>
+      <p><Link to="../cursos">← Cursos</Link></p>
+      <h1>{curso.nombre}</h1>
+      <p className="suave">{curso.codigo} · {curso.periodo}</p>
+      <h2>Estudiantes</h2>
+      <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />
+    </>
+  );
+}

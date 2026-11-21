@@ -1,0 +1,127 @@
+// Ingreso del estudiante: cédula + código. Rutas: /login, /me, /logout
+// Cookie de sesión HttpOnly; en la base solo se guarda el SHA-256 del token.
+import { auditar, clienteAdmin, ErrorHttp, ipDe, json, leerJson, responderError } from '../_shared/comun.ts';
+import {
+  busquedaCedula, normalizarCedula, normalizarCodigo, sha256Hex, tokenAleatorio,
+  verificacionFalsa, verificarCodigo,
+} from '../_shared/seguridad.ts';
+
+const COOKIE = 'est_sess';
+const HORAS = 8;
+const MENSAJE_GENERICO = 'Cédula o código incorrectos';
+const MAX_POR_IP = 20; // intentos por IP cada 10 minutos
+
+function leerCookie(req: Request): string | null {
+  const m = (req.headers.get('cookie') ?? '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
+  return m ? m[1] : null;
+}
+
+const cookieSesion = (token: string) =>
+  `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${HORAS * 3600}`;
+const cookieBorrada = `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return json(req, {}, 204);
+  if (req.method !== 'POST') return json(req, { error: 'Método no permitido' }, 405);
+
+  try {
+    const admin = clienteAdmin();
+    const ruta = new URL(req.url).pathname.split('/').filter(Boolean).pop();
+
+    // ---------------------------------------------------------------- login
+    if (ruta === 'login') {
+      const ip = ipDe(req);
+      const cuerpo = await leerJson(req);
+      const codigo = normalizarCodigo(cuerpo.codigo);
+      const cedula = normalizarCedula(cuerpo.cedula);
+
+      // Límite por IP
+      const desde = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { count } = await admin.from('intento_ingreso').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('creado_en', desde);
+      if ((count ?? 0) >= MAX_POR_IP) throw new ErrorHttp(429, 'Demasiados intentos. Espera unos minutos.');
+      await admin.from('intento_ingreso').insert({ ip });
+      if (Math.random() < 0.02) {
+        await admin.from('intento_ingreso').delete().lt('creado_en', new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+      }
+
+      const fallo = async () => {
+        await verificacionFalsa(codigo || 'x');
+        throw new ErrorHttp(401, MENSAJE_GENERICO);
+      };
+      if (!cedula || codigo.length < 8 || codigo.length > 40) return await fallo();
+
+      const { data: est } = await admin
+        .from('estudiante').select('id, bloqueado_hasta').eq('cedula_busqueda', await busquedaCedula(cedula)).maybeSingle();
+      if (!est) return await fallo();
+      if (est.bloqueado_hasta && new Date(est.bloqueado_hasta) > new Date()) return await fallo();
+
+      const { data: membresias } = await admin
+        .from('membresia').select('id, universidad_id').eq('estudiante_id', est.id).eq('estado', 'activa');
+      const ids = (membresias ?? []).map((m) => m.id);
+      const { data: codigos } = ids.length
+        ? await admin.from('codigo_acceso').select('id, membresia_id, universidad_id, hash').in('membresia_id', ids).eq('estado', 'activo')
+        : { data: [] as { id: string; membresia_id: string; universidad_id: string; hash: string }[] };
+
+      // Se verifican todos los candidatos (máximo uno por universidad) para no delatar nada por el tiempo.
+      const resultados = await Promise.all((codigos ?? []).map(async (c) => ({ c, ok: await verificarCodigo(codigo, c.hash) })));
+      const aciertos = resultados.filter((r) => r.ok);
+      if ((codigos ?? []).length === 0) await verificacionFalsa(codigo);
+
+      if (aciertos.length !== 1) {
+        const bloqueadoHasta = await admin.rpc('registrar_fallo_ingreso', { p_estudiante: est.id });
+        const bloqueado = Boolean(bloqueadoHasta.data);
+        for (const m of membresias ?? []) {
+          await auditar(admin, {
+            universidad_id: m.universidad_id, actor_tipo: 'estudiante', actor_id: m.id, ip,
+            accion: bloqueado ? 'ingreso_bloqueado' : 'ingreso_fallido', entidad: 'membresia', entidad_id: m.id,
+          });
+        }
+        throw new ErrorHttp(401, MENSAJE_GENERICO);
+      }
+
+      const { c } = aciertos[0];
+      const token = tokenAleatorio();
+      const { error } = await admin.rpc('crear_sesion_estudiante', {
+        p_membresia: c.membresia_id, p_universidad: c.universidad_id, p_token_hash: await sha256Hex(token),
+        p_ip: ip, p_agente: req.headers.get('user-agent') ?? '', p_codigo: c.id, p_horas: HORAS,
+      });
+      if (error) throw error;
+      return json(req, { ok: true }, 200, { 'Set-Cookie': cookieSesion(token) });
+    }
+
+    // ------------------------------------------------------------------- me
+    if (ruta === 'me') {
+      const token = leerCookie(req);
+      if (!token) throw new ErrorHttp(401, 'Sin sesión');
+      const { data: ses } = await admin.rpc('validar_sesion_estudiante', { p_token_hash: await sha256Hex(token) });
+      const s = Array.isArray(ses) ? ses[0] : ses;
+      if (!s) return json(req, { error: 'Sesión vencida' }, 401, { 'Set-Cookie': cookieBorrada });
+
+      // Todo se filtra por la membresía Y la universidad de la sesión; nunca por parámetros del cliente.
+      const [{ data: mem }, { data: uni }, { data: mats }] = await Promise.all([
+        admin.from('membresia').select('nombre').eq('id', s.membresia_id).eq('universidad_id', s.universidad_id).single(),
+        admin.from('universidad').select('nombre').eq('id', s.universidad_id).single(),
+        admin.from('matricula').select('curso_id').eq('membresia_id', s.membresia_id).eq('universidad_id', s.universidad_id).eq('estado', 'activa'),
+      ]);
+      const cursoIds = (mats ?? []).map((m) => m.curso_id);
+      const { data: cursos } = cursoIds.length
+        ? await admin.from('curso').select('id, nombre, codigo, periodo').in('id', cursoIds).eq('universidad_id', s.universidad_id).order('nombre')
+        : { data: [] };
+      return json(req, { nombre: mem?.nombre, universidad: uni?.nombre, cursos: cursos ?? [] });
+    }
+
+    // --------------------------------------------------------------- logout
+    if (ruta === 'logout') {
+      const token = leerCookie(req);
+      if (token) {
+        await admin.from('sesion_estudiante').update({ revocada_en: new Date().toISOString() })
+          .eq('token_hash', await sha256Hex(token)).is('revocada_en', null);
+      }
+      return json(req, { ok: true }, 200, { 'Set-Cookie': cookieBorrada });
+    }
+
+    throw new ErrorHttp(404, 'No encontrado');
+  } catch (e) {
+    return responderError(req, e);
+  }
+});

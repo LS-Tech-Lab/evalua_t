@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useDocente } from './context/Docente';
+import { configurado } from './lib/supabase';
+import IngresoEstudiante from './pages/estudiante/IngresoEstudiante';
+import MisEvaluaciones from './pages/estudiante/MisEvaluaciones';
+import DocenteIngresar from './pages/docente/DocenteIngresar';
+import Universidades from './pages/docente/Universidades';
+import LayoutUniversidad from './pages/docente/LayoutUniversidad';
+import Cursos from './pages/docente/Cursos';
+import CursoDetalle from './pages/docente/CursoDetalle';
+import Estudiantes from './pages/docente/Estudiantes';
+
+function RutaDocente({ children }: { children: ReactNode }) {
+  const { cargando, autorizado } = useDocente();
+  if (cargando) return <p className="centrado" role="status">Cargando…</p>;
+  if (!autorizado) return <Navigate to="/docente/ingresar" replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  if (!configurado) {
+    return (
+      <main className="tarjeta-centrada">
+        <h1>Falta configurar</h1>
+        <p>Copia <code>.env.example</code> a <code>.env.local</code> y completa <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code>.</p>
+      </main>
+    );
+  }
+
+  return (
+    <Routes>
+      {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
+      <Route path="/" element={<IngresoEstudiante />} />
+      <Route path="/mis-evaluaciones" element={<MisEvaluaciones />} />
+
+      {/* Docente: la universidad activa va siempre en la URL */}
+      <Route path="/docente/ingresar" element={<DocenteIngresar />} />
+      <Route path="/docente" element={<RutaDocente><Universidades /></RutaDocente>} />
+      <Route path="/u/:uid" element={<RutaDocente><LayoutUniversidad /></RutaDocente>}>
+        <Route index element={<Navigate to="cursos" replace />} />
+        <Route path="cursos" element={<Cursos />} />
+        <Route path="cursos/:cid" element={<CursoDetalle />} />
+        <Route path="estudiantes" element={<Estudiantes />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

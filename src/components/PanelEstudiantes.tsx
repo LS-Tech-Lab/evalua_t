@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { adminApi, TANDA } from '../lib/api';
+import { descargar, generarCsv, parsearCsv, type FilaCsv } from '../lib/csv';
+import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
+
+type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
+
+const formatoFecha = (s: string | null) => (s ? new Date(s).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+
+/** Lista y gestión de estudiantes de la universidad activa (opcionalmente de un curso). */
+export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
+  const [filas, setFilas] = useState<EstudianteFila[] | null>(null);
+  const [busca, setBusca] = useState('');
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  // Códigos recién generados: se muestran UNA vez y no se guardan en ningún otro sitio.
+  const [recien, setRecien] = useState<{ nombre: string; cedula: string; codigo: string }[]>([]);
+
+  const cargar = useCallback(async () => {
+    try { setFilas(await adminApi.listar(uni.id, cursoId)); setError(''); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar.'); }
+  }, [uni.id, cursoId]);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  async function accion(texto: string, fn: () => Promise<unknown>) {
+    setError(''); setAviso('');
+    try { await fn(); setAviso(texto); await cargar(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar.'); }
+  }
+
+  async function regenerar(f: EstudianteFila) {
+    if (!confirm(`¿Generar un código nuevo para ${f.nombre}? El anterior dejará de funcionar y se cerrará su sesión.`)) return;
+    setError(''); setAviso('');
+    try {
+      const codigo = await adminApi.regenerar(uni.id, f.membresia_id);
+      setRecien([{ nombre: f.nombre, cedula: f.cedula, codigo }]);
+      await cargar();
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo generar.'); }
+  }
+
+  function descargarCodigos() {
+    const csv = generarCsv(['nombre', 'cedula', 'codigo'], recien.map((r) => [r.nombre, r.cedula, r.codigo]));
+    descargar(`codigos-${uni.sigla}${cursoCodigo ? '-' + cursoCodigo : ''}.csv`, csv);
+  }
+
+  const visibles = (filas ?? []).filter((f) => `${f.nombre} ${f.cedula}`.toLowerCase().includes(busca.toLowerCase()));
+
+  return (
+    <>
+      <p className="error" role="alert">{error}</p>
+      <p className="ok" role="status">{aviso}</p>
+
+      {recien.length > 0 && (
+        <section className="aviso-codigos" aria-labelledby="rc">
+          <h2 id="rc">Códigos nuevos — guárdalos ahora</h2>
+          <p>Por seguridad no se vuelven a mostrar. Si se pierde uno, se genera otro.</p>
+          <ul>{recien.map((r, i) => <li key={i}><strong>{r.nombre}</strong> <span className="suave">{r.cedula}</span> <code>{r.codigo}</code></li>)}</ul>
+          <button onClick={descargarCodigos}>Descargar lista (CSV)</button>{' '}
+          <button onClick={() => setRecien([])}>Ya los guardé</button>
+        </section>
+      )}
+
+      <div className="herramientas">
+        <input type="search" aria-label="Buscar estudiante" placeholder="Buscar por nombre o cédula" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      </div>
+
+      {!filas ? <p role="status">Cargando…</p> : visibles.length === 0 ? (
+        <p className="vacio">{filas.length === 0 ? 'Aún no hay estudiantes.' : 'Nada coincide con la búsqueda.'}</p>
+      ) : (
+        <div className="tabla-envoltura">
+          <table>
+            <thead><tr><th>Nombre</th><th>Cédula</th>{!cursoId && <th>Cursos</th>}<th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead>
+            <tbody>
+              {visibles.map((f) => {
+                const bloqueado = f.bloqueado_hasta && new Date(f.bloqueado_hasta) > new Date();
+                return (
+                  <tr key={f.membresia_id}>
+                    <td>{f.nombre}</td>
+                    <td>{f.cedula}</td>
+                    {!cursoId && <td>{f.cursos.map((c) => c.codigo).join(', ') || '—'}</td>}
+                    <td>
+                      {bloqueado ? <span className="etiqueta alerta">Bloqueado hasta {formatoFecha(f.bloqueado_hasta)}</span>
+                        : f.codigo_estado === 'activo' ? <span className="etiqueta ok">Código activo</span>
+                        : <span className="etiqueta">Sin código activo</span>}
+                    </td>
+                    <td>{formatoFecha(f.ultimo_uso)}</td>
+                    <td className="acciones">
+                      <button onClick={() => void regenerar(f)}>{f.codigo_estado === 'activo' ? 'Regenerar' : 'Generar'}</button>
+                      {f.codigo_estado === 'activo' && (
+                        <button onClick={() => { if (confirm(`¿Revocar el código de ${f.nombre}?`)) void accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); }}>Revocar</button>
+                      )}
+                      {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {cursoId ? (
+        <>
+          <AltaManual uni={uni} cursoId={cursoId} onCreado={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
+          <CargaCsv uni={uni} cursoId={cursoId} onCreados={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
+        </>
+      ) : (
+        <p className="suave">Para agregar estudiantes, abre un curso desde la sección Cursos.</p>
+      )}
+    </>
+  );
+}
+
+// ------------------------------------------------------------- alta manual
+
+function AltaManual({ uni, cursoId, onCreado }: { uni: Universidad; cursoId: string; onCreado: (r: { nombre: string; cedula: string; codigo: string }[]) => void }) {
+  const [f, setF] = useState({ nombre: '', cedula: '', codigo: '' });
+  const [error, setError] = useState('');
+  const [nota, setNota] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setError(''); setNota(''); setEnviando(true);
+    try {
+      const r = await adminApi.crear(uni.id, cursoId, { nombre: f.nombre, cedula: f.cedula, codigo: f.codigo || undefined });
+      if (r.estado === 'error') setError(r.mensaje ?? 'No se pudo crear.');
+      else {
+        if (r.estado === 'creado' && r.codigo) onCreado([{ nombre: r.nombre ?? f.nombre, cedula: r.cedula ?? '', codigo: r.codigo }]);
+        else setNota(r.mensaje ?? 'Matriculado.');
+        setF({ nombre: '', cedula: '', codigo: '' });
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo crear.'); }
+    setEnviando(false);
+  }
+
+  return (
+    <details>
+      <summary>Agregar un estudiante</summary>
+      <form onSubmit={enviar} className="formulario fila">
+        <div><label htmlFor="an">Nombre completo</label><input id="an" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></div>
+        <div><label htmlFor="ac">Cédula</label><input id="ac" value={f.cedula} onChange={(e) => setF({ ...f, cedula: e.target.value })} required placeholder="V-12345678" /></div>
+        <div><label htmlFor="ak">Código (opcional)</label><input id="ak" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="Se genera solo" autoComplete="off" /></div>
+        <button className="primario" disabled={enviando}>Agregar</button>
+      </form>
+      <p className="error" role="alert">{error}</p>
+      <p className="ok" role="status">{nota}</p>
+    </details>
+  );
+}
+
+// ----------------------------------------------------------------- carga CSV
+
+function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: string; onCreados: (r: { nombre: string; cedula: string; codigo: string }[]) => void }) {
+  const entrada = useRef<HTMLInputElement>(null);
+  const [filas, setFilas] = useState<FilaCsv[]>([]);
+  const [previa, setPrevia] = useState<ResultadoFila[] | null>(null);
+  const [error, setError] = useState('');
+  const [progreso, setProgreso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  /** Envía por tandas (el hash de cada código es costoso) y junta los resultados. */
+  async function porTandas(confirmar: boolean): Promise<ResultadoFila[]> {
+    const todos: ResultadoFila[] = [];
+    for (let i = 0; i < filas.length; i += TANDA) {
+      setProgreso(`${confirmar ? 'Creando' : 'Revisando'} ${Math.min(i + TANDA, filas.length)} de ${filas.length}…`);
+      const lote = filas.slice(i, i + TANDA).map((f) => ({ nombre: f.nombre, cedula: f.cedula, codigo: f.codigo || undefined }));
+      const r = await adminApi.importar(uni.id, cursoId, lote, confirmar);
+      todos.push(...r.map((x) => ({ ...x, fila: x.fila + i })));
+    }
+    return todos;
+  }
+
+  async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    setError(''); setPrevia(null);
+    if (!archivo) return;
+    if (archivo.size > 1_000_000) { setError('El archivo es demasiado grande (máximo 1 MB).'); return; }
+    const { filas: leidas, error: err } = parsearCsv(await archivo.text());
+    if (err) { setError(err); setFilas([]); return; }
+    if (leidas.length > 500) { setError('Máximo 500 filas por archivo.'); return; }
+    setFilas(leidas);
+    setOcupado(true);
+    try { setPrevia(await porTandas(false)); }
+    catch (er) { setError(er instanceof Error ? er.message : 'No se pudo revisar el archivo.'); }
+    setProgreso(''); setOcupado(false);
+  }
+
+  async function confirmar() {
+    setOcupado(true); setError('');
+    try {
+      const r = await porTandas(true);
+      const nuevos = r.filter((x) => x.estado === 'creado' && x.codigo).map((x) => ({ nombre: x.nombre ?? '', cedula: x.cedula ?? '', codigo: x.codigo! }));
+      onCreados(nuevos);
+      setPrevia(null); setFilas([]);
+      if (entrada.current) entrada.current.value = '';
+    } catch (er) { setError(er instanceof Error ? er.message : 'Falló la carga. Revisa la lista antes de repetir.'); }
+    setProgreso(''); setOcupado(false);
+  }
+
+  const errores = previa?.filter((r) => r.estado === 'error') ?? [];
+  const validas = (previa?.length ?? 0) - errores.length;
+
+  return (
+    <details>
+      <summary>Cargar estudiantes desde CSV</summary>
+      <p className="suave">Columnas: <code>nombre</code>, <code>cedula</code> y, si quieres, <code>codigo</code>. Si no pones código, se genera uno.</p>
+      <input ref={entrada} type="file" accept=".csv,text/csv" onChange={(e) => void elegir(e)} aria-label="Archivo CSV" disabled={ocupado} />
+      <p className="error" role="alert">{error}</p>
+      <p role="status">{progreso}</p>
+
+      {previa && (
+        <>
+          <p><strong>{validas}</strong> filas válidas, <strong>{errores.length}</strong> con error. Nada se crea hasta que confirmes.</p>
+          <div className="tabla-envoltura">
+            <table>
+              <thead><tr><th>#</th><th>Nombre</th><th>Cédula</th><th>Resultado</th></tr></thead>
+              <tbody>
+                {previa.map((r) => (
+                  <tr key={r.fila} className={r.estado === 'error' ? 'fila-error' : undefined}>
+                    <td>{r.fila + 2}</td><td>{r.nombre ?? '—'}</td><td>{r.cedula ?? '—'}</td>
+                    <td>{r.estado === 'error' ? r.mensaje : r.estado === 'existente' ? r.mensaje : 'Se creará'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>Las filas con error se omiten. El número es la línea del archivo.</p>
+          <button className="primario" onClick={() => void confirmar()} disabled={ocupado || validas === 0}>Confirmar y crear {validas}</button>{' '}
+          <button onClick={() => { setPrevia(null); setFilas([]); if (entrada.current) entrada.current.value = ''; }} disabled={ocupado}>Cancelar</button>
+        </>
+      )}
+    </details>
+  );
+}

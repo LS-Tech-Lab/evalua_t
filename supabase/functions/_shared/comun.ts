@@ -34,6 +34,8 @@ export function cabecerasCors(req: Request): HeadersInit {
 
 export function json(req: Request, cuerpo: unknown, estado = 200, extra: HeadersInit = {}): Response {
   const h = new Headers({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cabecerasCors(req), ...extra });
+  // Una respuesta 204 (la consulta previa OPTIONS del navegador) no puede llevar cuerpo.
+  if (estado === 204 || estado === 304) return new Response(null, { status: estado, headers: h });
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: h });
 }
 

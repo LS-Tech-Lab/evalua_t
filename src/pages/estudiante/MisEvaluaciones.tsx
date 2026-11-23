@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorApi, estudianteApi, examenApi, talleresApi, type PerfilEstudiante } from '../../lib/api';
 import type { Aviso, EvaluacionEstudiante, ResultadoEstudiante, TallerEstudiante } from '../../lib/tipos';
+import BotonTema from '../../components/BotonTema';
 import { numero } from '../../lib/util';
 import { fecha } from '../../lib/util';
 
@@ -65,8 +66,17 @@ export default function MisEvaluaciones() {
           <strong>{perfil.nombre}</strong>
           <div className="suave">{perfil.universidad}</div>
         </div>
-        <button onClick={() => void salir()}>Salir</button>
+        <div className="acciones">
+          <BotonTema />
+          <button onClick={() => void salir()}>Salir</button>
+        </div>
       </header>
+
+      <div className="tiles" aria-label="Resumen">
+        <div className="tile"><strong>{avisos.filter((a) => !a.leida).length}</strong><span>Avisos nuevos</span></div>
+        <div className="tile"><strong>{talleres.filter((t) => t.ventana === 'abierta' && !t.calificada).length}</strong><span>Talleres por entregar</span></div>
+        <div className="tile"><strong>{notas.length}</strong><span>Notas publicadas</span></div>
+      </div>
 
       {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
       <p className="error" role="alert">{error}</p>

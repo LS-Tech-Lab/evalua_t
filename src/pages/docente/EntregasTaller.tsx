@@ -46,7 +46,16 @@ export default function EntregasTaller() {
     <>
       <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
       <h1>Entregas: {ev.titulo}</h1>
-      <p className="suave">{entregaron} de {filas.length} estudiantes entregaron · Nota máxima {numero(ev.nota_maxima)} · Cierra {fecha(ev.cierra_en)}</p>
+      <div className="tiles">
+        <div className="tile destacado">
+          <strong>{entregaron}<small> de {filas.length}</small></strong><span>Entregaron</span>
+          <div className="progreso" role="progressbar" aria-valuemin={0} aria-valuemax={filas.length} aria-valuenow={entregaron} aria-label="Entregas recibidas">
+            <i style={{ width: filas.length ? `${(100 * entregaron) / filas.length}%` : '0%' }} />
+          </div>
+        </div>
+        <div className="tile"><strong>{numero(ev.nota_maxima)}</strong><span>Nota máxima</span></div>
+        <div className="tile"><strong className="fecha">{fecha(ev.cierra_en)}</strong><span>Cierre</span></div>
+      </div>
       <p className="error" role="alert">{error}</p>
       <p className="ok" role="status">{aviso}</p>
       <p className="acciones">

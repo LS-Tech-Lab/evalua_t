@@ -1,3 +1,4 @@
+import BotonTema from '../../components/BotonTema';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useDocente } from '../../context/Docente';
@@ -70,6 +71,7 @@ export default function DocenteIngresar() {
 
   return (
     <main className="tarjeta-centrada">
+      <BotonTema flotante />
       <h1>Ingreso del docente</h1>
 
       {paso === 'clave' && (

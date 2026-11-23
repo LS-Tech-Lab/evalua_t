@@ -56,9 +56,11 @@ export default function ReporteEvaluacion() {
       <p className="error" role="alert">{error}</p>
       {!filas ? <p role="status">Cargando…</p> : (
         <>
-          <p className="suave">
-            {filas.length} estudiantes · promedio {numero(promedio)} de {numero(ev.nota_maxima)} · {aprobados} de {conNota.length} con nota igual o mayor a la mitad
-          </p>
+          <div className="tiles">
+            <div className="tile"><strong>{filas.length}</strong><span>Estudiantes</span></div>
+            <div className="tile destacado"><strong>{numero(promedio)}</strong><span>Promedio de {numero(ev.nota_maxima)}</span></div>
+            <div className="tile"><strong>{aprobados}<small> de {conNota.length}</small></strong><span>Con la mitad o más</span></div>
+          </div>
           <p><button className="primario" onClick={exportar}>Exportar a CSV (Excel)</button></p>
           <div className="tabla-envoltura">
             <table>

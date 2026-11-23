@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
+import BotonTema from '../../components/BotonTema';
+import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoMarca, IconoSalir } from '../../components/Iconos';
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
@@ -32,27 +34,31 @@ export default function LayoutUniversidad() {
 
   return (
     <div className="marco" data-acento={acento}>
-      <aside className="lateral">
-        <div className="activa" aria-live="polite">
-          <span className="monograma" aria-hidden="true">{(activa.sigla || activa.nombre).slice(0, 3).toUpperCase()}</span>
-          <span className="suave">Universidad activa</span>
-          <strong className="uni-nombre">{activa.nombre}</strong>
+      <header className="cabecera">
+        <div className="cabecera-izq" aria-live="polite">
+          <span className="marca" aria-hidden="true"><IconoMarca /></span>
+          <div className="cabecera-uni">
+            <strong className="uni-nombre" title={activa.nombre}>{activa.nombre}</strong>
+            <span className="suave">Universidad activa</span>
+          </div>
+        </div>
+        <nav aria-label="Principal" className="nav-pildora">
+          <NavLink to="cursos"><IconoCursos /><span>Cursos</span></NavLink>
+          <NavLink to="estudiantes"><IconoEstudiantes /><span>Estudiantes</span></NavLink>
+          <NavLink to="banco"><IconoBanco /><span>Banco</span></NavLink>
+          <NavLink to="evaluaciones"><IconoEvaluaciones /><span>Evaluaciones</span></NavLink>
+        </nav>
+        <div className="cabecera-der">
           {todas.length > 1 && (
-            <select aria-label="Cambiar de universidad" value={activa.id} onChange={(e) => navegar(`/u/${e.target.value}/cursos`)}>
-              {todas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+            <select className="selector-uni" aria-label="Cambiar de universidad" value={activa.id} onChange={(e) => navegar(`/u/${e.target.value}/cursos`)}>
+              {todas.map((u) => <option key={u.id} value={u.id}>{u.sigla || u.nombre}</option>)}
             </select>
           )}
+          <BotonTema />
+          <button className="icono-btn" onClick={() => void salir()} aria-label="Salir" title="Salir"><IconoSalir /></button>
         </div>
-        <nav aria-label="Principal">
-          <NavLink to="cursos">Cursos</NavLink>
-          <NavLink to="estudiantes">Estudiantes</NavLink>
-          <NavLink to="banco">Banco de preguntas</NavLink>
-          <NavLink to="evaluaciones">Evaluaciones</NavLink>
-        </nav>
-        <button onClick={() => void salir()}>Salir</button>
-      </aside>
+      </header>
       <main className="contenido">
-        <div className="banda-universidad" role="note">{activa.nombre}</div>
         {/* key: al cambiar de universidad se descarta todo el estado de las pantallas internas */}
         <Outlet key={activa.id} context={activa} />
       </main>

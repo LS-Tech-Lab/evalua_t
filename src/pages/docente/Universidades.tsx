@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import BotonTema from '../../components/BotonTema';
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
@@ -34,7 +35,7 @@ export default function Universidades() {
       <header className="barra-simple">
         <strong>Plataforma de evaluaciones</strong>
         <span className="suave">{correo}</span>
-        <button onClick={() => void salir()}>Salir</button>
+        <div className="acciones"><BotonTema /><button onClick={() => void salir()}>Salir</button></div>
       </header>
 
       <h1>Elige dónde vas a trabajar</h1>

@@ -1,3 +1,4 @@
+import BotonTema from '../../components/BotonTema';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { estudianteApi } from '../../lib/api';
@@ -26,6 +27,7 @@ export default function IngresoEstudiante() {
 
   return (
     <main className="tarjeta-centrada">
+      <BotonTema flotante />
       <h1>Ingresar</h1>
       <p className="suave">Usa tu cédula y el código que te dio tu profesor.</p>
       <form onSubmit={enviar} noValidate>

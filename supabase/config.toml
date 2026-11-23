@@ -12,6 +12,9 @@ verify_jwt = false
 [functions.admin-estudiantes]
 verify_jwt = true
 
+[functions.admin-evaluaciones]
+verify_jwt = true
+
 # Segundo factor (TOTP) para el docente.
 [auth.mfa.totp]
 enroll_enabled = true

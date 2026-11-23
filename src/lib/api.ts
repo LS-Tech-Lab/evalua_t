@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
-import type { DatosIntento, EstudianteFila, EvaluacionEstudiante, ResultadoFila } from './tipos';
+import type {
+  Aviso, DatosIntento, DetalleResultado, EstudianteFila, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoFila, TallerEstudiante,
+} from './tipos';
 
 // ------------------------------------------------------------------ docente
 
@@ -102,4 +104,50 @@ export const examenApi = {
   guardar: (intento_id: string, respuestas: Respuestas) =>
     examen<{ ok: true; vence_en: string; ahora: string }>('guardar', { intento_id, respuestas }),
   enviar: (intento_id: string, respuestas: Respuestas) => examen<{ ok: true }>('enviar', { intento_id, respuestas }),
+};
+
+export const talleresApi = {
+  listar: () => examen<{ talleres: TallerEstudiante[] }>('talleres').then((r) => r.talleres),
+  resultados: () => examen<{ resultados: ResultadoEstudiante[] }>('resultados').then((r) => r.resultados),
+  detalle: (evaluacion_id: string) => examen<DetalleResultado>('detalle', { evaluacion_id }),
+  avisos: () => examen<{ avisos: Aviso[] }>('avisos').then((r) => r.avisos),
+  marcarAvisos: () => examen<{ ok: true }>('avisos-leidos'),
+  quitarArchivo: (archivo_id: string) => examen<{ ok: true }>('archivo-quitar', { archivo_id }),
+
+  /** Reserva el lugar, sube directo al almacenamiento y confirma. Si algo falla, no queda nada a medias. */
+  async subirArchivo(evaluacion_id: string, archivo: File): Promise<void> {
+    const { archivo_id, url } = await examen<{ archivo_id: string; url: string }>('archivo-preparar', {
+      evaluacion_id, nombre: archivo.name, tam_bytes: archivo.size,
+    });
+    const limpiar = () => examen('archivo-quitar', { archivo_id }).catch(() => undefined);
+    let r: Response;
+    try {
+      r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': archivo.type || 'application/octet-stream' }, body: archivo });
+    } catch {
+      await limpiar();
+      throw new Error('No se pudo subir el archivo. Revisa tu conexión e intenta de nuevo.');
+    }
+    if (!r.ok) { await limpiar(); throw new Error('No se pudo subir el archivo. Intenta de nuevo.'); }
+    try {
+      await examen<{ ok: true }>('archivo-confirmar', { archivo_id });
+    } catch (e) {
+      await limpiar();
+      throw e;
+    }
+  },
+};
+
+// -------------------------------------------------- talleres y reportes (docente)
+
+async function adminEval<T>(cuerpo: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('admin-evaluaciones', { body: cuerpo });
+  if (error) throw new Error(await mensajeDe(error));
+  return data as T;
+}
+
+export const adminEvalApi = {
+  urlArchivo: (universidad_id: string, archivo_id: string) =>
+    adminEval<{ url: string }>({ accion: 'descargar_archivo', universidad_id, archivo_id }).then((r) => r.url),
+  reporte: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<{ filas: FilaReporte[] }>({ accion: 'reporte', universidad_id, evaluacion_id }).then((r) => r.filas),
 };

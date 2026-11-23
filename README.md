@@ -31,6 +31,7 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
    **Guarda `CEDULA_KEY` y `PEPPER` en un lugar seguro, fuera del proyecto.** Sin ellos no se pueden leer las cédulas guardadas ni buscar estudiantes.
 6. **Funciones:** `supabase functions deploy estudiante-auth --no-verify-jwt`, `supabase functions deploy estudiante-examen --no-verify-jwt` y `supabase functions deploy admin-estudiantes`.
 6b. **Hito 2.** Ejecuta también `0003_hito2_examenes.sql`. Los intentos vencidos se cierran solos al abrirlos o enviarlos; si tu proyecto tiene `pg_cron`, la migración programa además un cierre cada minuto (si no lo tiene, ese paso se omite sin error).
+6c. **Hito 3.** Ejecuta `0004_fijar_search_path.sql` y `0005_hito3_talleres_notas.sql` (crea también el almacenamiento privado `entregas`). Despliega `supabase functions deploy admin-evaluaciones` y vuelve a desplegar `estudiante-examen --no-verify-jwt` y `estudiante-auth --no-verify-jwt`.
 7. **App.** Copia `.env.example` a `.env.local`, completa los dos valores y ejecuta `npm install && npm run dev`. Para publicar, cambia la URL en `vercel.json` por la de tu proyecto y despliega en Vercel con las dos variables `VITE_*`.
 
 ## Hito 2: cómo se usa
@@ -38,6 +39,14 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
 **Docente:** *Banco de preguntas* (opción múltiple, verdadero/falso, respuesta corta, ensayo) → *Evaluaciones* → crea una en borrador, agrega preguntas del banco (se **copian**: editar el banco después no cambia el examen), define ventana de apertura/cierre, tiempo límite e intentos → publícala. Una evaluación publicada ya no se edita; para cambiarla hay que despublicarla. Los ensayos se califican en *Calificar*; la nota queda vacía mientras haya ensayos pendientes.
 
 **Estudiante:** *Mis evaluaciones* → Comenzar. Una pregunta por pantalla, autoguardado cada 3 s tras cambiar, temporizador que sigue el reloj del servidor, y envío automático al llegar a 0. Si cierra el navegador, el tiempo sigue corriendo y puede continuar con el mismo intento.
+
+## Hito 3: cómo se usa
+
+**Taller (entrega de archivos):** en *Evaluaciones* elige tipo *Taller*. Define cuántos archivos (1 a 5) y el tamaño máximo por archivo (1 a 25 MB), las fechas y la nota máxima, y publícalo. Al publicar, cada estudiante del curso recibe un **aviso dentro de la plataforma**. Tipos permitidos: PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, PNG, JPG y ZIP. El estudiante sube y puede quitar archivos mientras el taller esté abierto y no esté calificado. En *Entregas* descargas cada archivo (enlace que dura 60 segundos) y pones nota y comentario.
+
+**Publicar notas:** en el examen o taller publicado aparece el panel *Notas*. El examen solo permite publicar después de su cierre y sin ensayos pendientes; el taller, sin entregas sin calificar. Los estudiantes reciben un aviso y ven la nota en *Mis notas*. Puedes marcar que vean también sus respuestas y el puntaje por pregunta (nunca la respuesta correcta). *Ocultar notas* las retira.
+
+**Reportes:** *Reporte* muestra estado y nota de cada estudiante (no presentó, por calificar, calificado), el promedio y, en exámenes, el porcentaje de aciertos por pregunta. *Exportar a CSV* abre en Excel con tildes correctas e incluye la cédula completa (la descarga queda en la auditoría).
 
 ## Primer uso
 
@@ -73,12 +82,14 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/examenes.sql
 Probado aquí:
 - Migraciones y aislamiento entre universidades (30 comprobaciones), funciones de seguridad, CSV y compilación de la app.
 - Hito 2 en SQL (97 comprobaciones): reglas de ventana, tiempo e intentos, autocorrección de los 4 tipos, ensayos pendientes, copia de preguntas, edición bloqueada tras publicar, aislamiento entre universidades y que el estudiante nunca recibe las respuestas correctas.
-- Las tres funciones del servidor pasan la revisión de tipos de Deno.
+- Hito 3 en SQL (108 comprobaciones): avisos sin duplicados, reglas para publicar notas, entregas (ventana, cantidad, tamaño, tipo, calificada), notas y detalle sin filtrar respuestas correctas, reportes, estadísticas y aislamiento entre universidades.
+- Las cuatro funciones del servidor pasan la revisión de tipos de Deno.
+- Pantallas del estudiante del hito 3 en navegador real con la API simulada: avisos, subida de archivos (rechazo por tamaño y tipo), quitar, notas y detalle.
 - La pantalla del estudiante en un navegador real (celular 390×844) con la API simulada: iniciar, responder, autoguardado, volver atrás, confirmar con preguntas sin responder, envío y envío automático al agotarse el tiempo.
 
-**No probado todavía:** las funciones corriendo en Supabase real, el flujo de 2FA con Supabase Auth, y las pantallas del docente (banco, evaluaciones, calificar) en un navegador. Antes del piloto haz una evaluación de punta a punta con tu proyecto: crear preguntas, armar y publicar, rendirla como estudiante de cada universidad, calificar un ensayo.
+**No probado todavía:** la subida real de archivos al almacenamiento de Supabase, la descarga del docente, el flujo de 2FA con Supabase Auth, y las pantallas del docente (banco, evaluaciones, calificar, entregas, reporte) en un navegador. Antes del piloto haz una evaluación de punta a punta con tu proyecto: crear preguntas, armar y publicar, rendirla como estudiante de cada universidad, calificar un ensayo.
 
-**Fuera del hito 2 (hito 3):** vista previa del examen como estudiante, publicar notas y avisos dentro de la plataforma, talleres con archivos, reportes y exportación.
+**Pendiente:** vista previa del examen como estudiante y avisos por correo (los avisos son solo dentro de la plataforma).
 
 ## Decisiones a tener en cuenta
 

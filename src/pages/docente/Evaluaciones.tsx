@@ -14,6 +14,7 @@ export default function Evaluaciones() {
   const [error, setError] = useState('');
   const [cursoId, setCursoId] = useState('');
   const [titulo, setTitulo] = useState('');
+  const [tipo, setTipo] = useState<'examen' | 'taller'>('examen');
   const [creando, setCreando] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -31,9 +32,9 @@ export default function Evaluaciones() {
     ev.preventDefault();
     setError(''); setCreando(true);
     const { data, error: e } = await supabase.from('evaluacion')
-      .insert({ universidad_id: uni.id, curso_id: cursoId, titulo: titulo.trim(), tipo: 'examen' }).select('id').single();
+      .insert({ universidad_id: uni.id, curso_id: cursoId, titulo: titulo.trim(), tipo }).select('id').single();
     setCreando(false);
-    if (e || !data) { setError(mensajeError(e, 'No se pudo crear el examen.')); return; }
+    if (e || !data) { setError(mensajeError(e, 'No se pudo crear la evaluación.')); return; }
     navegar(data.id);
   }
 
@@ -45,20 +46,23 @@ export default function Evaluaciones() {
       <p className="error" role="alert">{error}</p>
 
       {!lista ? <p role="status">Cargando…</p> : lista.length === 0 ? (
-        <p className="vacio">Todavía no hay exámenes en {uni.nombre}. Crea el primero abajo.</p>
+        <p className="vacio">Todavía no hay evaluaciones en {uni.nombre}. Crea el primero abajo.</p>
       ) : (
         <div className="tabla-envoltura">
           <table>
-            <thead><tr><th>Título</th><th>Curso</th><th>Estado</th><th>Abre</th><th>Cierra</th><th></th></tr></thead>
+            <thead><tr><th>Título</th><th>Tipo</th><th>Curso</th><th>Estado</th><th>Abre</th><th>Cierra</th><th></th></tr></thead>
             <tbody>
               {lista.map((e) => (
                 <tr key={e.id}>
-                  <td>{e.titulo}</td><td>{codigo(e.curso_id)}</td>
+                  <td>{e.titulo}</td><td>{e.tipo === 'taller' ? 'Taller' : 'Examen'}</td><td>{codigo(e.curso_id)}</td>
                   <td><span className={`etiqueta ${e.estado === 'publicada' ? 'ok' : ''}`}>{ESTADOS[e.estado]}</span></td>
                   <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
                   <td className="acciones">
                     <Link to={e.id}>Abrir</Link>
-                    {e.estado !== 'borrador' && <Link to={`${e.id}/calificar`}>Calificar</Link>}
+                    {e.estado !== 'borrador' && (e.tipo === 'taller'
+                      ? <Link to={`${e.id}/entregas`}>Entregas</Link>
+                      : <Link to={`${e.id}/calificar`}>Calificar</Link>)}
+                    {e.estado !== 'borrador' && <Link to={`${e.id}/reporte`}>Reporte</Link>}
                   </td>
                 </tr>
               ))}
@@ -67,12 +71,16 @@ export default function Evaluaciones() {
         </div>
       )}
 
-      <h2>Nuevo examen</h2>
+      <h2>Nueva evaluación</h2>
       {cursos.length === 0 ? <p className="vacio">Crea un curso primero.</p> : (
         <form onSubmit={crear} className="formulario fila">
           <div><label htmlFor="ex-curso">Curso</label>
             <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
               {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
+            </select></div>
+          <div><label htmlFor="ex-tipo">Tipo</label>
+            <select id="ex-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'examen' | 'taller')}>
+              <option value="examen">Examen (en línea)</option><option value="taller">Taller (entrega de archivos)</option>
             </select></div>
           <div><label htmlFor="ex-tit">Título</label>
             <input id="ex-tit" value={titulo} onChange={(e) => setTitulo(e.target.value)} required maxLength={160} placeholder="Examen 1" /></div>

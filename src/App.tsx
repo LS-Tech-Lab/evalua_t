@@ -15,6 +15,10 @@ import Evaluaciones from './pages/docente/Evaluaciones';
 import EvaluacionDetalle from './pages/docente/EvaluacionDetalle';
 import CalificarEvaluacion from './pages/docente/CalificarEvaluacion';
 import RendirExamen from './pages/estudiante/RendirExamen';
+import TallerEntrega from './pages/estudiante/TallerEntrega';
+import ResultadoDetalle from './pages/estudiante/ResultadoDetalle';
+import EntregasTaller from './pages/docente/EntregasTaller';
+import ReporteEvaluacion from './pages/docente/ReporteEvaluacion';
 
 function RutaDocente({ children }: { children: ReactNode }) {
   const { cargando, autorizado } = useDocente();
@@ -39,6 +43,8 @@ export default function App() {
       <Route path="/" element={<IngresoEstudiante />} />
       <Route path="/mis-evaluaciones" element={<MisEvaluaciones />} />
       <Route path="/rendir/:intentoId" element={<RendirExamen />} />
+      <Route path="/taller/:evaluacionId" element={<TallerEntrega />} />
+      <Route path="/resultado/:evaluacionId" element={<ResultadoDetalle />} />
 
       {/* Docente: la universidad activa va siempre en la URL */}
       <Route path="/docente/ingresar" element={<DocenteIngresar />} />
@@ -52,6 +58,8 @@ export default function App() {
         <Route path="evaluaciones" element={<Evaluaciones />} />
         <Route path="evaluaciones/:eid" element={<EvaluacionDetalle />} />
         <Route path="evaluaciones/:eid/calificar" element={<CalificarEvaluacion />} />
+        <Route path="evaluaciones/:eid/entregas" element={<EntregasTaller />} />
+        <Route path="evaluaciones/:eid/reporte" element={<ReporteEvaluacion />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

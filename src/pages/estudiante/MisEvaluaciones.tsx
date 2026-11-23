@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ErrorApi, estudianteApi, examenApi, type PerfilEstudiante } from '../../lib/api';
-import type { EvaluacionEstudiante } from '../../lib/tipos';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ErrorApi, estudianteApi, examenApi, talleresApi, type PerfilEstudiante } from '../../lib/api';
+import type { Aviso, EvaluacionEstudiante, ResultadoEstudiante, TallerEstudiante } from '../../lib/tipos';
+import { numero } from '../../lib/util';
 import { fecha } from '../../lib/util';
 
 export default function MisEvaluaciones() {
@@ -9,6 +10,9 @@ export default function MisEvaluaciones() {
   const { state } = useLocation() as { state: { aviso?: string } | null };
   const [perfil, setPerfil] = useState<PerfilEstudiante | null>(null);
   const [evals, setEvals] = useState<EvaluacionEstudiante[] | null>(null);
+  const [talleres, setTalleres] = useState<TallerEstudiante[]>([]);
+  const [notas, setNotas] = useState<ResultadoEstudiante[]>([]);
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
   const [error, setError] = useState('');
   const [iniciando, setIniciando] = useState<string | null>(null);
 
@@ -19,8 +23,10 @@ export default function MisEvaluaciones() {
 
   const cargar = useCallback(async () => {
     try {
-      const [p, l] = await Promise.all([estudianteApi.perfil(), examenApi.listar()]);
-      setPerfil(p); setEvals(l);
+      const [p, l, t, n, a] = await Promise.all([
+        estudianteApi.perfil(), examenApi.listar(), talleresApi.listar(), talleresApi.resultados(), talleresApi.avisos(),
+      ]);
+      setPerfil(p); setEvals(l); setTalleres(t); setNotas(n); setAvisos(a);
     } catch (e) { alFallar(e, 'No se pudo cargar tu información. Intenta de nuevo.'); }
   }, [alFallar]);
   useEffect(() => { void cargar(); }, [cargar]);
@@ -28,6 +34,10 @@ export default function MisEvaluaciones() {
   async function salir() {
     await estudianteApi.salir().catch(() => undefined);
     navegar('/', { replace: true });
+  }
+
+  async function marcarLeidos() {
+    try { await talleresApi.marcarAvisos(); setAvisos((a) => a.map((x) => ({ ...x, leida: true }))); } catch (e) { alFallar(e, 'No se pudo marcar.'); }
   }
 
   async function comenzar(e: EvaluacionEstudiante) {
@@ -61,6 +71,22 @@ export default function MisEvaluaciones() {
       {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
       <p className="error" role="alert">{error}</p>
 
+      {avisos.length > 0 && (
+        <section aria-labelledby="avi">
+          <h2 id="avi">Avisos {avisos.some((a) => !a.leida) && <span className="etiqueta ok">{avisos.filter((a) => !a.leida).length} nuevos</span>}</h2>
+          <ul className="lista-tarjetas">
+            {avisos.slice(0, 8).map((a) => (
+              <li key={a.id} style={a.leida ? undefined : { borderLeft: '4px solid var(--primario)' }}>
+                <strong>{a.titulo}</strong>
+                {a.cuerpo && <span className="suave">{a.cuerpo}</span>}
+                <span className="suave">{fecha(a.creada_en)}</span>
+              </li>
+            ))}
+          </ul>
+          {avisos.some((a) => !a.leida) && <button onClick={() => void marcarLeidos()}>Marcar como leídos</button>}
+        </section>
+      )}
+
       <section aria-labelledby="pend">
         <h2 id="pend">Mis evaluaciones</h2>
         {vigentes.length === 0 ? <p className="vacio">Por ahora no tienes evaluaciones pendientes.</p> : (
@@ -69,6 +95,41 @@ export default function MisEvaluaciones() {
           </ul>
         )}
       </section>
+
+      {talleres.length > 0 && (
+        <section aria-labelledby="tal">
+          <h2 id="tal">Talleres</h2>
+          <ul className="lista-tarjetas">
+            {talleres.map((t) => (
+              <li key={t.evaluacion_id}>
+                <strong>{t.titulo}</strong>
+                <span className="suave">{t.curso_codigo} · {t.ventana === 'proxima' ? `Abre el ${fecha(t.abre_en)}` : `${t.ventana === 'cerrada' ? 'Cerró' : 'Cierra'} el ${fecha(t.cierra_en)}`}</span>
+                <span>{t.calificada ? 'Calificado' : t.archivos.length > 0 ? `Entregado (${t.archivos.length} archivo${t.archivos.length > 1 ? 's' : ''})` : t.ventana === 'cerrada' ? 'No entregado' : 'Pendiente'}</span>
+                <Link className={`boton ${t.ventana === 'abierta' && !t.calificada ? 'primario' : ''}`} to={`/taller/${t.evaluacion_id}`}>
+                  {t.ventana === 'abierta' && !t.calificada ? 'Entregar' : 'Ver'}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {notas.length > 0 && (
+        <section aria-labelledby="not">
+          <h2 id="not">Mis notas</h2>
+          <ul className="lista-tarjetas">
+            {notas.map((n) => (
+              <li key={n.evaluacion_id}>
+                <strong>{n.titulo}</strong>
+                <span className="suave">{n.curso_codigo} · {n.tipo === 'taller' ? 'Taller' : 'Examen'}</span>
+                <span>{n.presentado ? (n.nota == null ? 'Sin calificar' : `${numero(n.nota)} / ${numero(n.nota_maxima)}`) : 'No presentado'}</span>
+                {n.comentario && <span className="suave">{n.comentario}</span>}
+                {n.mostrar_detalle && n.presentado && <Link to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {cerradas.length > 0 && (
         <section aria-labelledby="cer">

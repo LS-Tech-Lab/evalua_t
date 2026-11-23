@@ -121,3 +121,8 @@ ol.lista-preguntas { counter-reset: p; }
 .dialogo { border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--texto); max-width: 420px; width: calc(100% - 2rem); padding: 1.25rem; }
 .dialogo::backdrop { background: rgba(0, 0, 0, .5); }
 .dialogo .acciones { justify-content: flex-end; margin-top: 1rem; }
+
+/* Hito 3: entregas y calificación en línea */
+.lista-simple { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
+.calificar-linea { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.calificar-linea input:last-of-type { min-width: 12rem; flex: 1; }

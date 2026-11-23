@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { adminEvalApi } from '../../lib/api';
+import { descargar, generarCsv } from '../../lib/csv';
+import { supabase } from '../../lib/supabase';
+import type { EstadisticaPregunta, Evaluacion, FilaReporte, Universidad } from '../../lib/tipos';
+import { TIPOS, fecha, mensajeError, numero } from '../../lib/util';
+
+const ESTADOS: Record<string, string> = {
+  no_presento: 'No presentó', en_curso: 'En curso', por_calificar: 'Por calificar', calificado: 'Calificado', no_entrego: 'No entregó',
+};
+
+export default function ReporteEvaluacion() {
+  const uni = useOutletContext<Universidad>();
+  const { eid } = useParams<{ eid: string }>();
+  const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
+  const [filas, setFilas] = useState<FilaReporte[] | null>(null);
+  const [stats, setStats] = useState<EstadisticaPregunta[]>([]);
+  const [error, setError] = useState('');
+
+  const cargar = useCallback(async () => {
+    const { data: e } = await supabase.from('evaluacion').select('*').eq('id', eid ?? '').eq('universidad_id', uni.id).maybeSingle();
+    const evl = (e as Evaluacion | null) ?? null;
+    setEv(evl);
+    if (!evl) return;
+    try {
+      setFilas(await adminEvalApi.reporte(uni.id, evl.id));
+      if (evl.tipo === 'examen') {
+        const { data } = await supabase.rpc('estadisticas_evaluacion', { p_evaluacion: evl.id });
+        setStats((data ?? []) as EstadisticaPregunta[]);
+      }
+    } catch (er) { setError(er instanceof Error ? er.message : mensajeError(null, 'No se pudo cargar el reporte.')); }
+  }, [eid, uni.id]);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === null) return <><h1>Evaluación no encontrada</h1><Link to="../evaluaciones">Volver</Link></>;
+
+  const conNota = (filas ?? []).filter((f) => f.nota != null).map((f) => Number(f.nota));
+  const promedio = conNota.length ? conNota.reduce((a, b) => a + b, 0) / conNota.length : null;
+  const aprobados = conNota.filter((n) => n >= Number(ev.nota_maxima) / 2).length;
+
+  function exportar() {
+    if (!filas || !ev) return;
+    const csv = generarCsv(
+      ['Nombre', 'Cédula', 'Estado', 'Intentos', 'Nota', 'Nota máxima', 'Última actividad'],
+      filas.map((f) => [f.nombre, f.cedula, ESTADOS[f.estado] ?? f.estado, String(f.intentos), f.nota == null ? '' : String(f.nota), String(f.nota_maxima), f.ultima_actividad ?? '']),
+    );
+    descargar(`reporte-${uni.nombre}-${ev.titulo}.csv`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_'), csv);
+  }
+
+  return (
+    <>
+      <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
+      <h1>Reporte: {ev.titulo}</h1>
+      <p className="error" role="alert">{error}</p>
+      {!filas ? <p role="status">Cargando…</p> : (
+        <>
+          <p className="suave">
+            {filas.length} estudiantes · promedio {numero(promedio)} de {numero(ev.nota_maxima)} · {aprobados} de {conNota.length} con nota igual o mayor a la mitad
+          </p>
+          <p><button className="primario" onClick={exportar}>Exportar a CSV (Excel)</button></p>
+          <div className="tabla-envoltura">
+            <table>
+              <thead><tr><th>Estudiante</th><th>Cédula</th><th>Estado</th><th>Nota</th><th>Última actividad</th></tr></thead>
+              <tbody>
+                {filas.map((f) => (
+                  <tr key={f.membresia_id}>
+                    <td>{f.nombre}</td><td>{f.cedula}</td><td>{ESTADOS[f.estado] ?? f.estado}</td>
+                    <td>{numero(f.nota)}</td><td>{fecha(f.ultima_actividad)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {ev.tipo === 'examen' && stats.length > 0 && (
+        <>
+          <h2>Por pregunta</h2>
+          <p className="suave">Sirve para ver qué temas no quedaron claros. En ensayos no hay porcentaje de aciertos.</p>
+          <div className="tabla-envoltura">
+            <table>
+              <thead><tr><th>#</th><th>Pregunta</th><th>Tipo</th><th>Respondieron</th><th>% de aciertos</th><th>Promedio (pts)</th></tr></thead>
+              <tbody>
+                {stats.map((q) => (
+                  <tr key={q.orden}>
+                    <td>{q.orden}</td><td>{q.enunciado}</td><td>{TIPOS[q.tipo]}</td><td>{q.respondieron}</td>
+                    <td>{q.pct_correcto == null ? '—' : `${numero(q.pct_correcto)} %`}</td>
+                    <td>{numero(q.promedio)} / {numero(q.puntaje)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

@@ -8,12 +8,14 @@ import { TIPOS, aLocal, deLocal, mensajeError, numero, respuestaEsperada } from 
 type Config = {
   titulo: string; instrucciones: string; abre: string; cierra: string;
   tiempo: string; intentos: string; notaMax: string; aleatPreg: boolean; aleatOpc: boolean;
+  maxArch: string; tamMax: string; detalle: boolean;
 };
 
 const aConfig = (e: Evaluacion): Config => ({
   titulo: e.titulo, instrucciones: e.instrucciones, abre: aLocal(e.abre_en), cierra: aLocal(e.cierra_en),
   tiempo: e.tiempo_limite_min ? String(e.tiempo_limite_min) : '', intentos: String(e.intentos), notaMax: String(e.nota_maxima),
   aleatPreg: e.aleatorio_preguntas, aleatOpc: e.aleatorio_opciones,
+  maxArch: String(e.max_archivos), tamMax: String(e.tam_max_mb), detalle: e.mostrar_detalle,
 });
 
 export default function EvaluacionDetalle() {
@@ -43,9 +45,11 @@ export default function EvaluacionDetalle() {
   useEffect(() => { void cargar(); }, [cargar]);
 
   if (ev === undefined) return <p role="status">Cargando…</p>;
-  if (ev === null || !cfg) return <><h1>Examen no encontrado</h1><p>No existe en {uni.nombre}.</p><Link to="../evaluaciones">Volver</Link></>;
+  if (ev === null || !cfg) return <><h1>Evaluación no encontrada</h1><p>No existe en {uni.nombre}.</p><Link to="../evaluaciones">Volver</Link></>;
 
   const borrador = ev.estado === 'borrador';
+  const taller = ev.tipo === 'taller';
+  const nombre = taller ? 'taller' : 'examen';
   const total = preguntas.reduce((s, p) => s + Number(p.puntaje), 0);
 
   async function guardarConfig(e: FormEvent) {
@@ -56,7 +60,12 @@ export default function EvaluacionDetalle() {
       titulo: cfg.titulo.trim(), instrucciones: cfg.instrucciones,
       abre_en: deLocal(cfg.abre), cierra_en: deLocal(cfg.cierra),
     };
-    if (borrador) {
+    if (ev.tipo === 'examen') campos.mostrar_detalle = cfg.detalle;
+    if (borrador && ev.tipo === 'taller') {
+      Object.assign(campos, {
+        max_archivos: Number(cfg.maxArch) || 1, tam_max_mb: Number(cfg.tamMax) || 10, nota_maxima: Number(cfg.notaMax.replace(',', '.')) || 20,
+      });
+    } else if (borrador) {
       Object.assign(campos, {
         tiempo_limite_min: cfg.tiempo ? Number(cfg.tiempo) : null, intentos: Number(cfg.intentos) || 1,
         nota_maxima: Number(cfg.notaMax.replace(',', '.')) || 20, aleatorio_preguntas: cfg.aleatPreg, aleatorio_opciones: cfg.aleatOpc,
@@ -73,6 +82,15 @@ export default function EvaluacionDetalle() {
     const { error: er } = await supabase.from('evaluacion').update({ estado }).eq('id', ev.id).eq('universidad_id', uni.id);
     if (er) setError(mensajeError(er, 'No se pudo cambiar el estado.'));
     else { setAviso(estado === 'publicada' ? 'Examen publicado.' : 'El examen volvió a borrador.'); await cargar(); }
+  }
+
+  async function alternarNotas(publicar: boolean) {
+    if (!ev) return;
+    setError(''); setAviso('');
+    if (publicar && !confirm('¿Publicar las notas? Los estudiantes las verán y recibirán un aviso en la plataforma.')) return;
+    const { data, error: er } = await supabase.rpc('publicar_notas', { p_evaluacion: ev.id, p_publicar: publicar });
+    if (er) setError(mensajeError(er, 'No se pudo cambiar la publicación de notas.'));
+    else { setAviso(publicar ? `Notas publicadas (${data ?? 0} estudiantes avisados).` : 'Notas ocultas.'); await cargar(); }
   }
 
   async function agregarNueva(d: DatosPregunta): Promise<string | null> {
@@ -119,7 +137,7 @@ export default function EvaluacionDetalle() {
       <h1>{ev.titulo}</h1>
       <p className="suave">
         {curso ? `${curso.codigo} · ${curso.nombre}` : ''} · <span className={`etiqueta ${borrador ? '' : 'ok'}`}>{borrador ? 'Borrador' : ev.estado === 'publicada' ? 'Publicada' : 'Cerrada'}</span>
-        {!borrador && <> · <Link to="calificar">Ver intentos y calificar</Link></>}
+        {!borrador && <> · {taller ? <Link to="entregas">Ver entregas y calificar</Link> : <Link to="calificar">Ver intentos y calificar</Link>} · <Link to="reporte">Reporte</Link></>}
       </p>
       <p className="error" role="alert">{error}</p>
       <p className="ok" role="status">{aviso}</p>
@@ -135,18 +153,28 @@ export default function EvaluacionDetalle() {
           <div className="formulario fila">
             <div><label htmlFor="c-ab">Abre</label><input id="c-ab" type="datetime-local" value={cfg.abre} onChange={(e) => set('abre', e.target.value)} /></div>
             <div><label htmlFor="c-ci">Cierra</label><input id="c-ci" type="datetime-local" value={cfg.cierra} onChange={(e) => set('cierra', e.target.value)} /></div>
-            <div><label htmlFor="c-ti">Tiempo límite (min)</label><input id="c-ti" inputMode="numeric" value={cfg.tiempo} onChange={(e) => set('tiempo', e.target.value)} disabled={!borrador} placeholder="Sin límite" /></div>
-            <div><label htmlFor="c-in">Intentos</label><input id="c-in" inputMode="numeric" value={cfg.intentos} onChange={(e) => set('intentos', e.target.value)} disabled={!borrador} /></div>
+            {taller ? (
+              <>
+                <div><label htmlFor="c-ma">Archivos máximos (1–5)</label><input id="c-ma" inputMode="numeric" value={cfg.maxArch} onChange={(e) => set('maxArch', e.target.value)} disabled={!borrador} /></div>
+                <div><label htmlFor="c-tm">Tamaño máximo por archivo (MB, 1–25)</label><input id="c-tm" inputMode="numeric" value={cfg.tamMax} onChange={(e) => set('tamMax', e.target.value)} disabled={!borrador} /></div>
+              </>
+            ) : (
+              <>
+                <div><label htmlFor="c-ti">Tiempo límite (min)</label><input id="c-ti" inputMode="numeric" value={cfg.tiempo} onChange={(e) => set('tiempo', e.target.value)} disabled={!borrador} placeholder="Sin límite" /></div>
+                <div><label htmlFor="c-in">Intentos</label><input id="c-in" inputMode="numeric" value={cfg.intentos} onChange={(e) => set('intentos', e.target.value)} disabled={!borrador} /></div>
+              </>
+            )}
             <div><label htmlFor="c-nm">Nota máxima</label><input id="c-nm" inputMode="decimal" value={cfg.notaMax} onChange={(e) => set('notaMax', e.target.value)} disabled={!borrador} /></div>
           </div>
-          <label className="radio-linea"><input type="checkbox" checked={cfg.aleatPreg} onChange={(e) => set('aleatPreg', e.target.checked)} disabled={!borrador} /> Orden aleatorio de preguntas</label>
-          <label className="radio-linea"><input type="checkbox" checked={cfg.aleatOpc} onChange={(e) => set('aleatOpc', e.target.checked)} disabled={!borrador} /> Orden aleatorio de opciones</label>
-          <p className="suave">El tiempo corre desde que el estudiante comienza y nunca pasa de la hora de cierre.</p>
+          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.detalle} onChange={(e) => set('detalle', e.target.checked)} /> Cuando publique las notas, el estudiante puede ver sus respuestas y el puntaje por pregunta (nunca la respuesta correcta)</label>}
+          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.aleatPreg} onChange={(e) => set('aleatPreg', e.target.checked)} disabled={!borrador} /> Orden aleatorio de preguntas</label>}
+          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.aleatOpc} onChange={(e) => set('aleatOpc', e.target.checked)} disabled={!borrador} /> Orden aleatorio de opciones</label>}
+          {!taller && <p className="suave">El tiempo corre desde que el estudiante comienza y nunca pasa de la hora de cierre.</p>}
           <button className="primario">Guardar configuración</button>
         </form>
       </section>
 
-      <section className="panel" aria-labelledby="pre">
+      {!taller && <section className="panel" aria-labelledby="pre">
         <h2 id="pre">Preguntas ({preguntas.length}) · {numero(total)} puntos</h2>
         <p className="suave">La nota se calcula sobre {numero(ev.nota_maxima)}: puntos obtenidos ÷ {numero(total)} × {numero(ev.nota_maxima)}.</p>
 
@@ -188,19 +216,36 @@ export default function EvaluacionDetalle() {
             siguienteOrden={preguntas.length ? Math.max(...preguntas.map((p) => p.orden)) + 1 : 1} evaluacionId={ev.id}
             onListo={async () => { setModo(null); await cargar(); }} onCancelar={() => setModo(null)} />
         )}
-      </section>
+      </section>}
 
       <section className="panel" aria-labelledby="pub">
         <h2 id="pub">Publicación</h2>
         {borrador ? (
           <>
-            <p>Al publicar, los estudiantes matriculados en el curso verán el examen desde la fecha de apertura. Debe tener al menos una pregunta y fechas de apertura y cierre.</p>
-            <button className="primario" onClick={() => void cambiarEstado('publicada')}>Publicar examen</button>
+            <p>Al publicar, los estudiantes matriculados en el curso verán {nombre === 'taller' ? 'el taller' : 'el examen'} desde la fecha de apertura y recibirán un aviso. {taller ? 'Debe tener fechas de apertura y cierre.' : 'Debe tener al menos una pregunta y fechas de apertura y cierre.'}</p>
+            <button className="primario" onClick={() => void cambiarEstado('publicada')}>Publicar {nombre}</button>
           </>
         ) : (
-          <button onClick={() => void cambiarEstado('borrador')}>Volver a borrador</button>
+          <button onClick={() => void cambiarEstado('borrador')} disabled={ev.notas_publicadas}>Volver a borrador</button>
         )}
       </section>
+
+      {!borrador && (
+        <section className="panel" aria-labelledby="notas">
+          <h2 id="notas">Notas</h2>
+          {ev.notas_publicadas ? (
+            <>
+              <p className="ok">Las notas están publicadas: los estudiantes ya las ven.</p>
+              <button onClick={() => void alternarNotas(false)}>Ocultar notas</button>
+            </>
+          ) : (
+            <>
+              <p>Cuando termines de calificar, publica las notas. {taller ? 'Todas las entregas deben estar calificadas.' : 'El examen debe haber cerrado y no tener respuestas sin calificar.'}</p>
+              <button className="primario" onClick={() => void alternarNotas(true)}>Publicar notas</button>
+            </>
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -63,6 +63,10 @@ export type Evaluacion = {
   intentos: number;
   aleatorio_preguntas: boolean;
   aleatorio_opciones: boolean;
+  max_archivos: number;
+  tam_max_mb: number;
+  mostrar_detalle: boolean;
+  notas_publicadas: boolean;
 };
 
 export type EvaluacionPregunta = ContenidoPregunta & {
@@ -134,4 +138,84 @@ export type DatosIntento = {
   aleatorio_opciones: boolean;
   preguntas: PreguntaEstudiante[];
   respuestas: Record<string, { opcion?: string; texto?: string }>;
+};
+
+// ------------------------------------------------------------------ hito 3
+export type ArchivoEntrega = { id: string; nombre: string; tam_bytes: number; subido_en: string | null };
+
+export type TallerEstudiante = {
+  evaluacion_id: string;
+  curso_codigo: string;
+  curso_nombre: string;
+  titulo: string;
+  instrucciones: string;
+  abre_en: string;
+  cierra_en: string;
+  max_archivos: number;
+  tam_max_mb: number;
+  ventana: 'proxima' | 'abierta' | 'cerrada';
+  ahora: string;
+  calificada: boolean;
+  archivos: ArchivoEntrega[];
+};
+
+export type ResultadoEstudiante = {
+  evaluacion_id: string;
+  tipo: 'examen' | 'taller';
+  titulo: string;
+  curso_codigo: string;
+  nota: number | null;
+  nota_maxima: number;
+  presentado: boolean;
+  comentario: string | null;
+  mostrar_detalle: boolean;
+};
+
+export type DetalleResultado = {
+  titulo: string;
+  nota: number | null;
+  nota_maxima: number;
+  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null }[];
+};
+
+export type Aviso = {
+  id: string;
+  tipo: 'evaluacion_nueva' | 'notas_publicadas' | 'entrega_calificada';
+  titulo: string;
+  cuerpo: string | null;
+  evaluacion_id: string | null;
+  creada_en: string;
+  leida: boolean;
+};
+
+export type EntregaFila = {
+  membresia_id: string;
+  nombre: string;
+  entrega_id: string | null;
+  nota: number | null;
+  comentario: string | null;
+  actualizada_en: string | null;
+  archivos: ArchivoEntrega[];
+};
+
+export type FilaReporte = {
+  membresia_id: string;
+  nombre: string;
+  cedula: string;
+  estado: string;
+  intentos: number;
+  nota: number | null;
+  nota_maxima: number;
+  ultima_actividad: string | null;
+};
+
+export type EstadisticaPregunta = {
+  orden: number;
+  enunciado: string;
+  tipo: TipoPregunta;
+  puntaje: number;
+  respondieron: number;
+  correctas: number;
+  promedio: number | null;
+  pct_correcto: number | null;
 };

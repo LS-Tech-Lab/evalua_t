@@ -1,7 +1,11 @@
-// Exámenes del estudiante. Rutas (POST): /listar, /iniciar, /intento, /guardar, /enviar
+// Exámenes, talleres, notas y avisos del estudiante. Rutas (POST):
+//   /listar, /iniciar, /intento, /guardar, /enviar            (exámenes)
+//   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar   (talleres)
+//   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
 // Las respuestas correctas no pasan por aquí: la base solo entrega preguntas sin marcas.
 import { clienteAdmin, ErrorHttp, esUuid, json, leerJson, responderError } from '../_shared/comun.ts';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { cookieBorrada, exigirEstudiante } from '../_shared/sesion.ts';
 
 // Errores de negocio que lanza la base -> respuesta HTTP con mensaje en español.
@@ -12,6 +16,11 @@ const ERRORES: Record<string, [number, string]> = {
   intento_invalido: [404, 'No se encontró ese intento.'],
   intento_cerrado: [409, 'Este examen ya fue enviado.'],
   datos_invalidos: [400, 'Las respuestas no tienen un formato válido.'],
+  tipo_no_permitido: [400, 'Ese tipo de archivo no está permitido.'],
+  archivo_grande: [400, 'El archivo está vacío o supera el tamaño máximo del taller.'],
+  demasiados_archivos: [400, 'Ya subiste el máximo de archivos permitido.'],
+  entrega_calificada: [409, 'Tu entrega ya fue calificada y no se puede cambiar.'],
+  archivo_invalido: [404, 'No se encontró ese archivo.'],
 };
 
 function traducir(e: { message?: string } | null): never {
@@ -36,6 +45,17 @@ function respuestasValidas(v: unknown): unknown[] {
   return v;
 }
 
+const BUCKET = 'entregas';
+
+/** Tamaño real de un objeto ya subido (null si no existe). */
+async function tamanoReal(admin: SupabaseClient, ruta: string): Promise<number | null> {
+  const i = ruta.lastIndexOf('/');
+  const { data } = await admin.storage.from(BUCKET).list(ruta.slice(0, i), { search: ruta.slice(i + 1), limit: 5 });
+  const o = (data ?? []).find((x) => x.name === ruta.slice(i + 1));
+  const t = Number((o?.metadata as { size?: number } | null)?.size);
+  return o && Number.isFinite(t) ? t : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json(req, {}, 204);
   if (req.method !== 'POST') return json(req, { error: 'Método no permitido' }, 405);
@@ -55,7 +75,8 @@ Deno.serve(async (req) => {
       throw e;
     }
     const { membresiaId, universidadId } = sesion;
-    const cuerpo = ruta === 'listar' ? {} : await leerJson(req);
+    const SIN_CUERPO = ['listar', 'talleres', 'resultados', 'avisos', 'avisos-leidos'];
+    const cuerpo = SIN_CUERPO.includes(ruta ?? '') ? {} : await leerJson(req);
 
     // ---------------------------------------------------------------- listar
     if (ruta === 'listar') {
@@ -104,6 +125,94 @@ Deno.serve(async (req) => {
         p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
         p_respuestas: respuestasValidas(cuerpo.respuestas),
       });
+      if (error) traducir(error);
+      return json(req, { ok: true });
+    }
+
+    // --------------------------------------------------------------- talleres
+    if (ruta === 'talleres') {
+      const { data, error } = await admin.rpc('listar_talleres_estudiante', { p_membresia: membresiaId, p_universidad: universidadId });
+      if (error) traducir(error);
+      return json(req, { talleres: data ?? [] });
+    }
+
+    // La base reserva el lugar (valida ventana, cantidad, tipo y tamaño) y el navegador sube directo al almacenamiento.
+    if (ruta === 'archivo-preparar') {
+      if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta el taller');
+      const tam = Number(cuerpo.tam_bytes);
+      if (typeof cuerpo.nombre !== 'string' || !Number.isFinite(tam)) throw new ErrorHttp(400, 'Datos inválidos');
+      const { data, error } = await admin.rpc('preparar_archivo_entrega', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id,
+        p_nombre: cuerpo.nombre, p_tam: Math.floor(tam),
+      });
+      if (error) traducir(error);
+      const f = Array.isArray(data) ? data[0] : data;
+      const { data: firmada, error: e2 } = await admin.storage.from(BUCKET).createSignedUploadUrl(f.ruta);
+      if (e2 || !firmada) {
+        await admin.rpc('quitar_archivo_entrega', { p_membresia: membresiaId, p_universidad: universidadId, p_archivo: f.archivo_id, p_forzar: true });
+        throw new Error(e2?.message ?? 'No se pudo preparar la subida');
+      }
+      return json(req, { archivo_id: f.archivo_id, url: firmada.signedUrl });
+    }
+
+    if (ruta === 'archivo-confirmar') {
+      if (!esUuid(cuerpo.archivo_id)) throw new ErrorHttp(400, 'Falta el archivo');
+      const { data: fila } = await admin.from('entrega_archivo').select('ruta, entrega_id').eq('id', cuerpo.archivo_id).eq('universidad_id', universidadId).maybeSingle();
+      const { data: dueno } = fila
+        ? await admin.from('entrega').select('id').eq('id', fila.entrega_id).eq('membresia_id', membresiaId).eq('universidad_id', universidadId).maybeSingle()
+        : { data: null };
+      if (!fila || !dueno) throw new ErrorHttp(404, ERRORES.archivo_invalido[1]);
+
+      const real = await tamanoReal(admin, fila.ruta);
+      if (real === null) throw new ErrorHttp(400, 'El archivo no llegó completo. Intenta subirlo de nuevo.');
+      const { error } = await admin.rpc('confirmar_archivo_entrega', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_archivo: cuerpo.archivo_id, p_tam_real: real,
+      });
+      if (error) {
+        // Si no se acepta (muy grande, fuera de hora, calificada), no se deja basura en el almacenamiento.
+        if (/archivo_grande|fuera_de_ventana|entrega_calificada/.test(error.message ?? '')) {
+          await admin.storage.from(BUCKET).remove([fila.ruta]);
+          await admin.rpc('quitar_archivo_entrega', { p_membresia: membresiaId, p_universidad: universidadId, p_archivo: cuerpo.archivo_id, p_forzar: true });
+        }
+        traducir(error);
+      }
+      return json(req, { ok: true });
+    }
+
+    if (ruta === 'archivo-quitar') {
+      if (!esUuid(cuerpo.archivo_id)) throw new ErrorHttp(400, 'Falta el archivo');
+      const { data: rutaBorrada, error } = await admin.rpc('quitar_archivo_entrega', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_archivo: cuerpo.archivo_id,
+      });
+      if (error) traducir(error);
+      if (rutaBorrada) await admin.storage.from(BUCKET).remove([rutaBorrada as string]);
+      return json(req, { ok: true });
+    }
+
+    // ------------------------------------------------------------ notas y avisos
+    if (ruta === 'resultados') {
+      const { data, error } = await admin.rpc('resultados_estudiante', { p_membresia: membresiaId, p_universidad: universidadId });
+      if (error) traducir(error);
+      return json(req, { resultados: data ?? [] });
+    }
+
+    if (ruta === 'detalle') {
+      if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+      const { data, error } = await admin.rpc('detalle_resultado', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    if (ruta === 'avisos') {
+      const { data, error } = await admin.rpc('listar_avisos', { p_membresia: membresiaId, p_universidad: universidadId });
+      if (error) traducir(error);
+      return json(req, { avisos: data ?? [] });
+    }
+
+    if (ruta === 'avisos-leidos') {
+      const { error } = await admin.rpc('marcar_avisos_leidos', { p_membresia: membresiaId, p_universidad: universidadId });
       if (error) traducir(error);
       return json(req, { ok: true });
     }

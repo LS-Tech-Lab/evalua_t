@@ -34,6 +34,7 @@ export default function LayoutUniversidad() {
     <div className="marco" data-acento={acento}>
       <aside className="lateral">
         <div className="activa" aria-live="polite">
+          <span className="monograma" aria-hidden="true">{(activa.sigla || activa.nombre).slice(0, 3).toUpperCase()}</span>
           <span className="suave">Universidad activa</span>
           <strong className="uni-nombre">{activa.nombre}</strong>
           {todas.length > 1 && (

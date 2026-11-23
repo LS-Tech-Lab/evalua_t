@@ -76,7 +76,7 @@ export default function MisEvaluaciones() {
           <h2 id="avi">Avisos {avisos.some((a) => !a.leida) && <span className="etiqueta ok">{avisos.filter((a) => !a.leida).length} nuevos</span>}</h2>
           <ul className="lista-tarjetas">
             {avisos.slice(0, 8).map((a) => (
-              <li key={a.id} style={a.leida ? undefined : { borderLeft: '4px solid var(--primario)' }}>
+              <li key={a.id} className={a.leida ? undefined : 'sin-leer'}>
                 <strong>{a.titulo}</strong>
                 {a.cuerpo && <span className="suave">{a.cuerpo}</span>}
                 <span className="suave">{fecha(a.creada_en)}</span>
@@ -119,10 +119,12 @@ export default function MisEvaluaciones() {
           <h2 id="not">Mis notas</h2>
           <ul className="lista-tarjetas">
             {notas.map((n) => (
-              <li key={n.evaluacion_id}>
+              <li key={n.evaluacion_id} className="con-nota">
                 <strong>{n.titulo}</strong>
+                {n.presentado && n.nota != null
+                  ? <span className="nota-grande">{numero(n.nota)} <small>de {numero(n.nota_maxima)}</small></span>
+                  : <span className="suave">{n.presentado ? 'Sin calificar' : 'No presentado'}</span>}
                 <span className="suave">{n.curso_codigo} · {n.tipo === 'taller' ? 'Taller' : 'Examen'}</span>
-                <span>{n.presentado ? (n.nota == null ? 'Sin calificar' : `${numero(n.nota)} / ${numero(n.nota_maxima)}`) : 'No presentado'}</span>
                 {n.comentario && <span className="suave">{n.comentario}</span>}
                 {n.mostrar_detalle && n.presentado && <Link to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
               </li>

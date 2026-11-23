@@ -28,14 +28,19 @@ export default function LayoutUniversidad() {
     );
   }
 
+  const acento = Math.max(0, todas.findIndex((u) => u.id === activa.id)) % 3;
+
   return (
-    <div className="marco">
+    <div className="marco" data-acento={acento}>
       <aside className="lateral">
         <div className="activa" aria-live="polite">
           <span className="suave">Universidad activa</span>
-          <select aria-label="Cambiar de universidad" value={activa.id} onChange={(e) => navegar(`/u/${e.target.value}/cursos`)}>
-            {todas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-          </select>
+          <strong className="uni-nombre">{activa.nombre}</strong>
+          {todas.length > 1 && (
+            <select aria-label="Cambiar de universidad" value={activa.id} onChange={(e) => navegar(`/u/${e.target.value}/cursos`)}>
+              {todas.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+            </select>
+          )}
         </div>
         <nav aria-label="Principal">
           <NavLink to="cursos">Cursos</NavLink>

@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { DocenteProvider } from './context/Docente';
-import '@fontsource-variable/google-sans-flex';
+import '@fontsource-variable/figtree';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/jetbrains-mono';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(

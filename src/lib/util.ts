@@ -5,6 +5,8 @@ export const TIPOS: Record<TipoPregunta, string> = {
   verdadero_falso: 'Verdadero / falso',
   respuesta_corta: 'Respuesta corta',
   ensayo: 'Ensayo',
+  numerica: 'Número calculado',
+  calculada_opcion: 'Opción calculada',
 };
 
 export const DIFICULTADES: Record<Dificultad, string> = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
@@ -49,6 +51,7 @@ export function opcionesIniciales(tipo: TipoPregunta): Opcion[] {
 /** Respuesta correcta en texto, para que el docente la vea al calificar. */
 export function respuestaEsperada(p: ContenidoPregunta): string {
   if (p.tipo === 'ensayo') return 'Calificación manual';
+  if (p.tipo === 'numerica' || p.tipo === 'calculada_opcion') return 'Se calcula con los datos de cada estudiante';
   if (p.tipo === 'respuesta_corta') return p.respuestas_aceptadas.join(' · ');
   return p.opciones.find((o) => o.correcta)?.texto ?? '—';
 }

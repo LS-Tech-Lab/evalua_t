@@ -8,7 +8,7 @@ type Valor = { opcion?: string; texto?: string };
 type Cierre = null | 'enviado' | 'tiempo';
 
 const respondida = (p: PreguntaEstudiante, v?: Valor) =>
-  p.tipo === 'opcion_multiple' || p.tipo === 'verdadero_falso' ? Boolean(v?.opcion) : Boolean(v?.texto?.trim());
+  p.tipo === 'opcion_multiple' || p.tipo === 'verdadero_falso' || p.tipo === 'calculada_opcion' ? Boolean(v?.opcion) : Boolean(v?.texto?.trim());
 
 function reloj(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -61,7 +61,7 @@ export default function RendirExamen() {
     const base = datos.aleatorio_preguntas ? barajar(datos.preguntas, datos.semilla) : datos.preguntas;
     return base.map((p) => ({
       ...p,
-      opciones: datos.aleatorio_opciones && p.tipo === 'opcion_multiple' ? barajar(p.opciones, semillaDe(datos.semilla, p.id)) : p.opciones,
+      opciones: datos.aleatorio_opciones && (p.tipo === 'opcion_multiple' || p.tipo === 'calculada_opcion') ? barajar(p.opciones, semillaDe(datos.semilla, p.id)) : p.opciones,
     }));
   }, [datos]);
 
@@ -184,6 +184,8 @@ export default function RendirExamen() {
         <details className="instrucciones" open><summary>Instrucciones</summary><p>{datos.instrucciones}</p></details>
       )}
 
+      {datos.caso && <details className="instrucciones caso" open><summary>Caso</summary><p>{datos.caso}</p></details>}
+
       <nav className="chips-pregunta" aria-label="Preguntas">
         {preguntas.map((q, i) => (
           <button key={q.id} onClick={() => setIdx(i)} aria-current={i === idx ? 'step' : undefined}
@@ -196,7 +198,7 @@ export default function RendirExamen() {
         <p className="suave">Pregunta {idx + 1} de {preguntas.length} · {Number(p.puntaje).toLocaleString('es-VE')} pt</p>
         <h1 id="enun" className="enunciado-grande">{p.enunciado}</h1>
 
-        {(p.tipo === 'opcion_multiple' || p.tipo === 'verdadero_falso') && (
+        {(p.tipo === 'opcion_multiple' || p.tipo === 'verdadero_falso' || p.tipo === 'calculada_opcion') && (
           <div role="radiogroup" aria-labelledby="enun" className="opciones">
             {p.opciones.map((o) => (
               <label key={o.id} className={`opcion ${resp[p.id]?.opcion === o.id ? 'elegida' : ''}`}>
@@ -205,6 +207,13 @@ export default function RendirExamen() {
               </label>
             ))}
           </div>
+        )}
+        {p.tipo === 'numerica' && (
+          <>
+            <input aria-labelledby="enun" className="numero" value={resp[p.id]?.texto ?? ''} maxLength={20} autoComplete="off"
+              inputMode="decimal" onChange={(e) => cambiar(p.id, { texto: e.target.value.replace(/[^0-9.,-]/g, '') })} placeholder="Solo el número" />
+            <p className="suave">Escribe solo el número, sin unidades. Puedes usar coma o punto.</p>
+          </>
         )}
         {p.tipo === 'respuesta_corta' && (
           <input aria-labelledby="enun" value={resp[p.id]?.texto ?? ''} maxLength={500} autoComplete="off" autoCapitalize="none"

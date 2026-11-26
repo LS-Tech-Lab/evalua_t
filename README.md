@@ -48,6 +48,21 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
 
 **Reportes:** *Reporte* muestra estado y nota de cada estudiante (no presentó, por calificar, calificado), el promedio y, en exámenes, el porcentaje de aciertos por pregunta. *Exportar a CSV* abre en Excel con tildes correctas e incluye la cédula completa (la descarga queda en la auditoría).
 
+## Hito 4: plantillas con números propios por estudiante
+
+Una plantilla es un examen con variables que se sortean por estudiante (por ejemplo, cuántos servidores tiene su caso), un grupo de preguntas del que se toman solo algunas, y preguntas cuya respuesta correcta se calcula con una fórmula. Todo se guarda como datos en un archivo `.json`; no hace falta programar.
+
+1. En **Evaluaciones → Importar plantilla** elige el curso y carga `plantillas/eval3.json` (es la Evaluación 3 de Seguridad/Redes).
+2. Queda como **borrador**. Revisa las instrucciones, la ventana y el tiempo, y publícala como cualquier examen.
+3. Cada estudiante recibe sus números, 3 de verdadero/falso y 5 de selección. Se califica solo, en el servidor.
+4. Después, publicar notas y el reporte funcionan igual que siempre.
+
+Fórmulas (en el `.json`): `["+", ["*", 2, "n_srv"], "n_sw", 3]`. Operaciones: `+ * min max - /`, `["umbral", x, [[tope, salida], ...]]`, `["indice", n, [lista]]` y `["resp", "clave"]` (lo que el estudiante eligió en otra pregunta; así se califica "el nivel que tú elijas").
+
+Para otra evaluación del mismo tipo: copia `plantillas/eval3.json`, cambia el texto, las variables y las fórmulas, e impórtala.
+
+Pendiente (no incluido): calculadora dentro del examen, bloqueo al salir de la página y panel en vivo del docente.
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.
@@ -72,9 +87,14 @@ psql -f supabase/tests/00_stub_supabase.sql
 psql -f supabase/migrations/0001_hito1_base.sql
 psql -f supabase/migrations/0002_funciones_servidor.sql
 psql -f supabase/migrations/0003_hito2_examenes.sql
+psql -f supabase/migrations/0004_fijar_search_path.sql
+psql -f supabase/migrations/0005_hito3_talleres_notas.sql
+psql -f supabase/migrations/0006_plantillas_calculadas.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/aislamiento.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/funciones.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/examenes.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito3.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito4.sql   # ejecutar desde la raíz del proyecto
 ```
 
 ## Qué está probado y qué no

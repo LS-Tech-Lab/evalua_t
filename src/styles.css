@@ -220,3 +220,8 @@ ol.lista-preguntas { counter-reset: p; }
 .lista-tarjetas li.con-nota > .suave, .lista-tarjetas li.con-nota > a { flex-basis: 100%; }
 .lista-tarjetas li.sin-leer { border-color: var(--acento); background: var(--acento-suave); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Plantillas: caso y respuesta numérica */
+.caso { background: var(--superficie); border: 2px solid var(--borde); border-radius: 14px; padding: .75rem 1rem; }
+.caso summary { font-family: var(--titulos); font-weight: 800; cursor: pointer; }
+input.numero { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; max-width: 14rem; text-align: right; }

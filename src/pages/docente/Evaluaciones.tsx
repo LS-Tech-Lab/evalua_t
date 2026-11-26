@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
@@ -16,6 +16,8 @@ export default function Evaluaciones() {
   const [titulo, setTitulo] = useState('');
   const [tipo, setTipo] = useState<'examen' | 'taller'>('examen');
   const [creando, setCreando] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const archivo = useRef<HTMLInputElement>(null);
 
   const cargar = useCallback(async () => {
     const { data, error: e } = await supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).order('creado_en', { ascending: false });
@@ -35,6 +37,42 @@ export default function Evaluaciones() {
       .insert({ universidad_id: uni.id, curso_id: cursoId, titulo: titulo.trim(), tipo }).select('id').single();
     setCreando(false);
     if (e || !data) { setError(mensajeError(e, 'No se pudo crear la evaluación.')); return; }
+    navegar(data.id);
+  }
+
+  // Importa una plantilla (.json): crea el examen en borrador con sus preguntas. Si algo falla, no deja nada a medias.
+  async function importar(ch: ChangeEvent<HTMLInputElement>) {
+    const f = ch.target.files?.[0];
+    ch.target.value = '';
+    if (!f) return;
+    setError('');
+    if (f.size > 500_000) { setError('El archivo es demasiado grande para ser una plantilla.'); return; }
+    let doc: { titulo?: unknown; instrucciones?: unknown; nota_maxima?: unknown; intentos?: unknown; aleatorio_opciones?: unknown; plantilla?: unknown; preguntas?: unknown };
+    try { doc = JSON.parse(await f.text()); } catch { setError('El archivo no es un JSON válido.'); return; }
+    const preguntas = Array.isArray(doc.preguntas) ? (doc.preguntas as Record<string, unknown>[]) : [];
+    if (typeof doc.titulo !== 'string' || !doc.titulo.trim() || preguntas.length === 0 || preguntas.length > 300) {
+      setError('La plantilla necesita un título y entre 1 y 300 preguntas.'); return;
+    }
+    setImportando(true);
+    const { data, error: e1 } = await supabase.from('evaluacion').insert({
+      universidad_id: uni.id, curso_id: cursoId, tipo: 'examen', titulo: doc.titulo.trim().slice(0, 160),
+      instrucciones: typeof doc.instrucciones === 'string' ? doc.instrucciones : '',
+      nota_maxima: typeof doc.nota_maxima === 'number' ? doc.nota_maxima : 20,
+      intentos: typeof doc.intentos === 'number' ? doc.intentos : 1,
+      aleatorio_opciones: doc.aleatorio_opciones !== false,
+      plantilla: doc.plantilla ?? null,
+    }).select('id').single();
+    if (e1 || !data) { setImportando(false); setError(mensajeError(e1, 'No se pudo importar la plantilla.')); return; }
+    const { error: e2 } = await supabase.from('evaluacion_pregunta').insert(preguntas.map((p, i) => ({
+      universidad_id: uni.id, evaluacion_id: data.id, orden: i + 1, tipo: p.tipo, enunciado: p.enunciado, puntaje: p.puntaje,
+      opciones: p.opciones ?? [], calculo: p.calculo ?? null, clave: p.clave ?? null, grupo: p.grupo ?? null,
+    })));
+    if (e2) {
+      await supabase.from('evaluacion').delete().eq('id', data.id);
+      setImportando(false);
+      setError(mensajeError(e2, 'La plantilla tiene un error y no se importó.')); return;
+    }
+    setImportando(false);
     navegar(data.id);
   }
 
@@ -86,6 +124,15 @@ export default function Evaluaciones() {
             <input id="ex-tit" value={titulo} onChange={(e) => setTitulo(e.target.value)} required maxLength={160} placeholder="Examen 1" /></div>
           <button className="primario" disabled={creando}>Crear borrador</button>
         </form>
+      )}
+
+      {cursos.length > 0 && (
+        <>
+          <h2>Importar plantilla</h2>
+          <p className="suave">Carga un archivo .json con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en el curso elegido arriba, con números propios para cada estudiante.</p>
+          <input ref={archivo} type="file" accept="application/json,.json" onChange={(ch) => void importar(ch)} hidden />
+          <p><button onClick={() => archivo.current?.click()} disabled={importando}>{importando ? 'Importando…' : 'Elegir archivo .json'}</button></p>
+        </>
       )}
     </>
   );

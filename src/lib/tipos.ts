@@ -26,7 +26,7 @@ export type ResultadoFila = {
 
 // ------------------------------------------------------------------ hito 2
 
-export type TipoPregunta = 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta' | 'ensayo';
+export type TipoPregunta = 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta' | 'ensayo' | 'numerica' | 'calculada_opcion';
 export type Dificultad = 'facil' | 'media' | 'dificil';
 
 export type Opcion = { id: string; texto: string; correcta: boolean };
@@ -67,6 +67,8 @@ export type Evaluacion = {
   tam_max_mb: number;
   mostrar_detalle: boolean;
   notas_publicadas: boolean;
+  /** Si no es nulo, el examen es una plantilla con datos propios por estudiante. */
+  plantilla: { caso?: string; variables?: Record<string, unknown>; grupos?: Record<string, { toma: number }> } | null;
 };
 
 export type EvaluacionPregunta = ContenidoPregunta & {
@@ -131,6 +133,7 @@ export type DatosIntento = {
   estado: 'en_curso' | 'enviado';
   titulo: string;
   instrucciones: string;
+  caso: string | null;
   vence_en: string;
   ahora: string;
   semilla: number;

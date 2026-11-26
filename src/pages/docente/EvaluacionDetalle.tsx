@@ -50,6 +50,7 @@ export default function EvaluacionDetalle() {
   const borrador = ev.estado === 'borrador';
   const taller = ev.tipo === 'taller';
   const nombre = taller ? 'taller' : 'examen';
+  const editable = borrador && !ev?.plantilla;
   const total = preguntas.reduce((s, p) => s + Number(p.puntaje), 0);
 
   async function guardarConfig(e: FormEvent) {
@@ -178,6 +179,8 @@ export default function EvaluacionDetalle() {
         <h2 id="pre">Preguntas ({preguntas.length}) · {numero(total)} puntos</h2>
         <p className="suave">La nota se calcula sobre {numero(ev.nota_maxima)}: puntos obtenidos ÷ {numero(total)} × {numero(ev.nota_maxima)}.</p>
 
+        {ev.plantilla && <p className="vacio">Esta evaluación viene de una plantilla: cada estudiante recibe sus propios números y un grupo de preguntas distinto. Para cambiarla, importa la plantilla de nuevo.</p>}
+
         {preguntas.length === 0 ? <p className="vacio">Aún no hay preguntas.</p> : (
           <ol className="lista-preguntas">
             {preguntas.map((p, i) => (
@@ -185,7 +188,7 @@ export default function EvaluacionDetalle() {
                 <div className="meta"><span className="etiqueta">{TIPOS[p.tipo]}</span><span className="suave">{numero(p.puntaje)} pt</span></div>
                 <p className="enunciado">{p.enunciado}</p>
                 <p className="suave">Correcta: {respuestaEsperada(p)}</p>
-                {borrador && (
+                {editable && (
                   <div className="acciones">
                     <button onClick={() => void mover(i, -1)} disabled={i === 0} aria-label="Subir pregunta">↑</button>
                     <button onClick={() => void mover(i, 1)} disabled={i === preguntas.length - 1} aria-label="Bajar pregunta">↓</button>
@@ -198,20 +201,20 @@ export default function EvaluacionDetalle() {
           </ol>
         )}
 
-        {borrador && modo === null && (
+        {editable && modo === null && (
           <p className="acciones">
             <button onClick={() => setModo('nueva')}>+ Nueva pregunta</button>
             <button onClick={() => setModo('banco')}>+ Agregar del banco</button>
           </p>
         )}
-        {borrador && modo === 'nueva' && (
+        {editable && modo === 'nueva' && (
           <EditorPregunta conEtiquetas={false} etiquetaBoton="Agregar al examen" onGuardar={agregarNueva} onCancelar={() => setModo(null)} />
         )}
-        {borrador && modo && typeof modo === 'object' && 'editar' in modo && (
+        {editable && modo && typeof modo === 'object' && 'editar' in modo && (
           <EditorPregunta key={modo.editar.id} inicial={modo.editar} conEtiquetas={false} etiquetaBoton="Guardar cambios"
             onGuardar={(d) => editarExistente(modo.editar, d)} onCancelar={() => setModo(null)} />
         )}
-        {borrador && modo === 'banco' && (
+        {editable && modo === 'banco' && (
           <SelectorBanco uni={uni} cursoId={ev.curso_id} yaUsadas={preguntas.map((p) => p.pregunta_origen_id).filter(Boolean) as string[]}
             siguienteOrden={preguntas.length ? Math.max(...preguntas.map((p) => p.orden)) + 1 : 1} evaluacionId={ev.id}
             onListo={async () => { setModo(null); await cargar(); }} onCancelar={() => setModo(null)} />

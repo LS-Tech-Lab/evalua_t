@@ -13,6 +13,8 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
   const [busca, setBusca] = useState('');
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  // Modo temporal: la clave de entrada son los últimos 4 dígitos de la cédula.
+  const [claveCedula, setClaveCedula] = useState(true);
   // Códigos recién generados: se muestran UNA vez y no se guardan en ningún otro sitio.
   const [recien, setRecien] = useState<{ nombre: string; cedula: string; codigo: string }[]>([]);
 
@@ -32,7 +34,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
     if (!confirm(`¿Generar un código nuevo para ${f.nombre}? El anterior dejará de funcionar y se cerrará su sesión.`)) return;
     setError(''); setAviso('');
     try {
-      const codigo = await adminApi.regenerar(uni.id, f.membresia_id);
+      const codigo = await adminApi.regenerar(uni.id, f.membresia_id, undefined, claveCedula);
       setRecien([{ nombre: f.nombre, cedula: f.cedula, codigo }]);
       await cargar();
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo generar.'); }
@@ -59,6 +61,12 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
           <button onClick={() => setRecien([])}>Ya los guardé</button>
         </section>
       )}
+
+      <label className="casilla">
+        <input type="checkbox" checked={claveCedula} onChange={(e) => setClaveCedula(e.target.checked)} />
+        {' '}Clave de entrada = últimos 4 dígitos de la cédula (temporal)
+      </label>
+      {claveCedula && <p className="suave">Es una clave débil: cualquiera que conozca la cédula la adivina. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. Si dos universidades tienen la misma cédula con la misma clave, la segunda se rechaza.</p>}
 
       <div className="herramientas">
         <input type="search" aria-label="Buscar estudiante" placeholder="Buscar por nombre o cédula" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -101,8 +109,8 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
 
       {cursoId ? (
         <>
-          <AltaManual uni={uni} cursoId={cursoId} onCreado={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
-          <CargaCsv uni={uni} cursoId={cursoId} onCreados={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
+          <AltaManual uni={uni} cursoId={cursoId} claveCedula={claveCedula} onCreado={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
+          <CargaCsv uni={uni} cursoId={cursoId} claveCedula={claveCedula} onCreados={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
         </>
       ) : (
         <p className="suave">Para agregar estudiantes, abre un curso desde la sección Cursos.</p>
@@ -113,7 +121,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
 
 // ------------------------------------------------------------- alta manual
 
-function AltaManual({ uni, cursoId, onCreado }: { uni: Universidad; cursoId: string; onCreado: (r: { nombre: string; cedula: string; codigo: string }[]) => void }) {
+function AltaManual({ uni, cursoId, claveCedula, onCreado }: { uni: Universidad; cursoId: string; claveCedula: boolean; onCreado: (r: { nombre: string; cedula: string; codigo: string }[]) => void }) {
   const [f, setF] = useState({ nombre: '', cedula: '', codigo: '' });
   const [error, setError] = useState('');
   const [nota, setNota] = useState('');
@@ -123,7 +131,7 @@ function AltaManual({ uni, cursoId, onCreado }: { uni: Universidad; cursoId: str
     e.preventDefault();
     setError(''); setNota(''); setEnviando(true);
     try {
-      const r = await adminApi.crear(uni.id, cursoId, { nombre: f.nombre, cedula: f.cedula, codigo: f.codigo || undefined });
+      const r = await adminApi.crear(uni.id, cursoId, { nombre: f.nombre, cedula: f.cedula, codigo: f.codigo || undefined }, claveCedula);
       if (r.estado === 'error') setError(r.mensaje ?? 'No se pudo crear.');
       else {
         if (r.estado === 'creado' && r.codigo) onCreado([{ nombre: r.nombre ?? f.nombre, cedula: r.cedula ?? '', codigo: r.codigo }]);
@@ -140,7 +148,7 @@ function AltaManual({ uni, cursoId, onCreado }: { uni: Universidad; cursoId: str
       <form onSubmit={enviar} className="formulario fila">
         <div><label htmlFor="an">Nombre completo</label><input id="an" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></div>
         <div><label htmlFor="ac">Cédula</label><input id="ac" value={f.cedula} onChange={(e) => setF({ ...f, cedula: e.target.value })} required placeholder="V-12345678" /></div>
-        <div><label htmlFor="ak">Código (opcional)</label><input id="ak" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="Se genera solo" autoComplete="off" /></div>
+        {!claveCedula && <div><label htmlFor="ak">Código (opcional)</label><input id="ak" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="Se genera solo" autoComplete="off" /></div>}
         <button className="primario" disabled={enviando}>Agregar</button>
       </form>
       <p className="error" role="alert">{error}</p>
@@ -151,7 +159,7 @@ function AltaManual({ uni, cursoId, onCreado }: { uni: Universidad; cursoId: str
 
 // ----------------------------------------------------------------- carga CSV
 
-function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: string; onCreados: (r: { nombre: string; cedula: string; codigo: string }[]) => void }) {
+function CargaCsv({ uni, cursoId, claveCedula, onCreados }: { uni: Universidad; cursoId: string; claveCedula: boolean; onCreados: (r: { nombre: string; cedula: string; codigo: string }[]) => void }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [filas, setFilas] = useState<FilaCsv[]>([]);
   const [previa, setPrevia] = useState<ResultadoFila[] | null>(null);
@@ -165,7 +173,7 @@ function CargaCsv({ uni, cursoId, onCreados }: { uni: Universidad; cursoId: stri
     for (let i = 0; i < filas.length; i += TANDA) {
       setProgreso(`${confirmar ? 'Creando' : 'Revisando'} ${Math.min(i + TANDA, filas.length)} de ${filas.length}…`);
       const lote = filas.slice(i, i + TANDA).map((f) => ({ nombre: f.nombre, cedula: f.cedula, codigo: f.codigo || undefined }));
-      const r = await adminApi.importar(uni.id, cursoId, lote, confirmar);
+      const r = await adminApi.importar(uni.id, cursoId, lote, confirmar, claveCedula);
       todos.push(...r.map((x) => ({ ...x, fila: x.fila + i })));
     }
     return todos;

@@ -1,6 +1,6 @@
 import BotonTema from '../../components/BotonTema';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { estudianteApi } from '../../lib/api';
 
 export default function IngresoEstudiante() {
@@ -29,7 +29,7 @@ export default function IngresoEstudiante() {
     <main className="tarjeta-centrada">
       <BotonTema flotante />
       <h1>Ingresar</h1>
-      <p className="suave">Usa tu cédula y el código que te dio tu profesor.</p>
+      <p className="suave">Usa tu cédula y la clave que te dio tu profesor.</p>
       <form onSubmit={enviar} noValidate>
         <label htmlFor="cedula">Cédula</label>
         <input id="cedula" name="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)}
@@ -45,6 +45,7 @@ export default function IngresoEstudiante() {
           {enviando ? 'Verificando…' : 'Entrar'}
         </button>
       </form>
+      <p className="suave centrado-texto"><Link to="/probar">Probar mi teléfono antes del examen</Link></p>
     </main>
   );
 }

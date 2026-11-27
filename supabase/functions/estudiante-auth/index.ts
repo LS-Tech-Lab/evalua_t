@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
         await verificacionFalsa(codigo || 'x');
         throw new ErrorHttp(401, MENSAJE_GENERICO);
       };
-      if (!cedula || codigo.length < 8 || codigo.length > 40) return await fallo();
+      if (!cedula || codigo.length < 4 || codigo.length > 40) return await fallo();
 
       const { data: est } = await admin
         .from('estudiante').select('id, bloqueado_hasta').eq('cedula_busqueda', await busquedaCedula(cedula)).maybeSingle();

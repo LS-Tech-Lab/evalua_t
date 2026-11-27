@@ -47,7 +47,7 @@ export default function Evaluaciones() {
     if (!f) return;
     setError('');
     if (f.size > 500_000) { setError('El archivo es demasiado grande para ser una plantilla.'); return; }
-    let doc: { titulo?: unknown; instrucciones?: unknown; nota_maxima?: unknown; intentos?: unknown; aleatorio_opciones?: unknown; plantilla?: unknown; preguntas?: unknown };
+    let doc: { titulo?: unknown; instrucciones?: unknown; nota_maxima?: unknown; intentos?: unknown; tiempo_limite_min?: unknown; nota_al_entregar?: unknown; mostrar_correctas?: unknown; aleatorio_opciones?: unknown; plantilla?: unknown; preguntas?: unknown };
     try { doc = JSON.parse(await f.text()); } catch { setError('El archivo no es un JSON válido.'); return; }
     const preguntas = Array.isArray(doc.preguntas) ? (doc.preguntas as Record<string, unknown>[]) : [];
     if (typeof doc.titulo !== 'string' || !doc.titulo.trim() || preguntas.length === 0 || preguntas.length > 300) {
@@ -60,12 +60,16 @@ export default function Evaluaciones() {
       nota_maxima: typeof doc.nota_maxima === 'number' ? doc.nota_maxima : 20,
       intentos: typeof doc.intentos === 'number' ? doc.intentos : 1,
       aleatorio_opciones: doc.aleatorio_opciones !== false,
+      tiempo_limite_min: typeof doc.tiempo_limite_min === 'number' ? doc.tiempo_limite_min : null,
+      nota_al_entregar: doc.nota_al_entregar === true,
+      mostrar_correctas: ['al_entregar', 'al_cerrar'].includes(String(doc.mostrar_correctas)) ? doc.mostrar_correctas : 'nunca',
       plantilla: doc.plantilla ?? null,
     }).select('id').single();
     if (e1 || !data) { setImportando(false); setError(mensajeError(e1, 'No se pudo importar la plantilla.')); return; }
     const { error: e2 } = await supabase.from('evaluacion_pregunta').insert(preguntas.map((p, i) => ({
       universidad_id: uni.id, evaluacion_id: data.id, orden: i + 1, tipo: p.tipo, enunciado: p.enunciado, puntaje: p.puntaje,
       opciones: p.opciones ?? [], calculo: p.calculo ?? null, clave: p.clave ?? null, grupo: p.grupo ?? null,
+      seccion: p.seccion ?? null, dificultad: p.dificultad ?? null, pide_justificacion: p.pide_justificacion === true,
     })));
     if (e2) {
       await supabase.from('evaluacion').delete().eq('id', data.id);

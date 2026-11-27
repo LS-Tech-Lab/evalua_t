@@ -67,8 +67,17 @@ export type Evaluacion = {
   tam_max_mb: number;
   mostrar_detalle: boolean;
   notas_publicadas: boolean;
+  /** Ver la nota apenas se entrega (sin esperar a «Publicar notas»). */
+  nota_al_entregar: boolean;
+  /** Cuándo el estudiante ve las respuestas correctas de sus errores. */
+  mostrar_correctas: 'nunca' | 'al_entregar' | 'al_cerrar';
   /** Si no es nulo, el examen es una plantilla con datos propios por estudiante. */
-  plantilla: { caso?: string; variables?: Record<string, unknown>; grupos?: Record<string, { toma: number }> } | null;
+  plantilla: {
+    caso?: string; variables?: Record<string, unknown>; grupos?: Record<string, { toma: number }>;
+    calculadora?: boolean;
+    secciones?: { id: string; titulo: string; instrucciones?: string; ejemplo?: string }[];
+    justificacion?: { titulo?: string; texto: string; requiere?: string[] };
+  } | null;
 };
 
 export type EvaluacionPregunta = ContenidoPregunta & {
@@ -125,7 +134,32 @@ export type PreguntaEstudiante = {
   tipo: TipoPregunta;
   enunciado: string;
   puntaje: number;
+  clave: string | null;
+  seccion: string | null;
+  dificultad: Dificultad | null;
+  pide_justificacion: boolean;
   opciones: { id: string; texto: string }[];
+};
+
+export type SeccionIntento = { id: string; titulo: string; instrucciones: string; ejemplo: string };
+
+export type ValorRespuesta = { opcion?: string; texto?: string; justificacion?: string };
+
+export type ResultadoIntento = {
+  titulo: string;
+  enviado_en: string | null;
+  codigo_verificacion: string | null;
+  nota_visible: boolean;
+  correctas_visibles: boolean;
+  /** Si las correctas se muestran al cierre y aún no cerró: cuándo. */
+  correctas_desde: string | null;
+  pendientes: number;
+  nota: number | null;
+  nota_maxima: number;
+  puntos_obtenidos: number | null;
+  puntos_posibles: number;
+  partes: { seccion: string; titulo: string; obtenidos: number; posibles: number }[];
+  errores: { enunciado: string; tipo: TipoPregunta; tu_respuesta: string | null; correcta: string | null; puntaje_max: number }[];
 };
 
 export type DatosIntento = {
@@ -134,13 +168,16 @@ export type DatosIntento = {
   titulo: string;
   instrucciones: string;
   caso: string | null;
+  calculadora: boolean;
+  justificacion: { titulo: string; texto: string; requiere: string[] } | null;
+  secciones: SeccionIntento[];
   vence_en: string;
   ahora: string;
   semilla: number;
   aleatorio_preguntas: boolean;
   aleatorio_opciones: boolean;
   preguntas: PreguntaEstudiante[];
-  respuestas: Record<string, { opcion?: string; texto?: string }>;
+  respuestas: Record<string, ValorRespuesta>;
 };
 
 // ------------------------------------------------------------------ hito 3
@@ -178,7 +215,7 @@ export type DetalleResultado = {
   titulo: string;
   nota: number | null;
   nota_maxima: number;
-  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null }[];
+  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null; correcta?: string | null }[];
 };
 
 export type Aviso = {

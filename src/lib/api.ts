@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstudianteFila, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoFila, TallerEstudiante,
+  Aviso, DatosIntento, DetalleResultado, EstudianteFila, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -29,14 +29,14 @@ export const adminApi = {
   listar: (universidad_id: string, curso_id?: string) =>
     admin<{ estudiantes: EstudianteFila[] }>({ accion: 'listar', universidad_id, curso_id }).then((r) => r.estudiantes),
 
-  crear: (universidad_id: string, curso_id: string, f: { nombre: string; cedula: string; codigo?: string }) =>
-    admin<{ filas: ResultadoFila[] }>({ accion: 'crear', universidad_id, curso_id, ...f }).then((r) => r.filas[0]),
+  crear: (universidad_id: string, curso_id: string, f: { nombre: string; cedula: string; codigo?: string }, clave_cedula = false) =>
+    admin<{ filas: ResultadoFila[] }>({ accion: 'crear', universidad_id, curso_id, ...f, clave_cedula }).then((r) => r.filas[0]),
 
-  importar: (universidad_id: string, curso_id: string, filas: { nombre: string; cedula: string; codigo?: string }[], confirmar: boolean) =>
-    admin<{ filas: ResultadoFila[] }>({ accion: 'importar', universidad_id, curso_id, filas, confirmar }).then((r) => r.filas),
+  importar: (universidad_id: string, curso_id: string, filas: { nombre: string; cedula: string; codigo?: string }[], confirmar: boolean, clave_cedula = false) =>
+    admin<{ filas: ResultadoFila[] }>({ accion: 'importar', universidad_id, curso_id, filas, confirmar, clave_cedula }).then((r) => r.filas),
 
-  regenerar: (universidad_id: string, membresia_id: string, codigo?: string) =>
-    admin<{ codigo: string }>({ accion: 'regenerar_codigo', universidad_id, membresia_id, codigo }).then((r) => r.codigo),
+  regenerar: (universidad_id: string, membresia_id: string, codigo?: string, clave_cedula = false) =>
+    admin<{ codigo: string }>({ accion: 'regenerar_codigo', universidad_id, membresia_id, codigo, clave_cedula }).then((r) => r.codigo),
 
   revocar: (universidad_id: string, membresia_id: string) =>
     admin<{ ok: true }>({ accion: 'revocar_codigo', universidad_id, membresia_id }),
@@ -95,7 +95,7 @@ async function examen<T>(ruta: string, cuerpo?: unknown): Promise<T> {
   return datos as T;
 }
 
-export type Respuestas = { pregunta: string; valor: { opcion?: string; texto?: string } }[];
+export type Respuestas = { pregunta: string; valor: ValorRespuesta }[];
 
 export const examenApi = {
   listar: () => examen<{ evaluaciones: EvaluacionEstudiante[] }>('listar').then((r) => r.evaluaciones),
@@ -104,6 +104,7 @@ export const examenApi = {
   guardar: (intento_id: string, respuestas: Respuestas) =>
     examen<{ ok: true; vence_en: string; ahora: string }>('guardar', { intento_id, respuestas }),
   enviar: (intento_id: string, respuestas: Respuestas) => examen<{ ok: true }>('enviar', { intento_id, respuestas }),
+  resultado: (intento_id: string) => examen<ResultadoIntento>('resultado-intento', { intento_id }),
 };
 
 export const talleresApi = {

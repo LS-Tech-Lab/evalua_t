@@ -5,7 +5,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import {
   busquedaCedula, cifrar, descifrar, enmascararCedula, formatearCodigo, generarCodigo, hashCodigo,
-  normalizarCedula, normalizarCodigo, validarCodigoPersonalizado, verificarCodigo,
+  normalizarCedula, normalizarCodigo, ultimosCuatro, validarCodigoPersonalizado, verificarCodigo,
 } from '../_shared/seguridad.ts';
 
 // El hash Argon2 es costoso: se procesan pocas filas por petición; el navegador envía por tandas.
@@ -14,20 +14,24 @@ const MAX_FILAS_POR_PETICION = 10;
 type Fila = { nombre?: unknown; cedula?: unknown; codigo?: unknown };
 type Preparada = { nombre: string; cedula: string; codigoPersonalizado: string | null };
 
+const MSG_CLAVE_REPETIDA = 'Esta cédula ya usa esa clave en otra universidad. Usa un código normal para esta.';
+
 function texto(v: unknown, min: number, max: number): string | null {
   if (typeof v !== 'string') return null;
   const t = v.trim().replace(/\s+/g, ' ');
   return t.length >= min && t.length <= max ? t : null;
 }
 
-function prepararFila(f: Fila): Preparada | string {
+function prepararFila(f: Fila, claveCedula = false): Preparada | string {
   const nombre = texto(f.nombre, 2, 160);
   if (!nombre) return 'Nombre inválido (2 a 160 caracteres)';
   const cedula = normalizarCedula(f.cedula);
   if (!cedula) return 'Cédula inválida';
   let codigoPersonalizado: string | null = null;
   const crudo = typeof f.codigo === 'string' ? f.codigo.trim() : '';
-  if (crudo) {
+  if (claveCedula) {
+    codigoPersonalizado = ultimosCuatro(cedula); // modo temporal: se omite la validación de código fuerte
+  } else if (crudo) {
     codigoPersonalizado = normalizarCodigo(crudo);
     const err = validarCodigoPersonalizado(codigoPersonalizado, cedula);
     if (err) return err;
@@ -114,12 +118,13 @@ Deno.serve(async (req) => {
         if (!filasEntrada.length) throw new ErrorHttp(400, 'No hay filas');
         if (filasEntrada.length > MAX_FILAS_POR_PETICION) throw new ErrorHttp(400, `Máximo ${MAX_FILAS_POR_PETICION} filas por petición`);
         const confirmar = cuerpo.accion === 'crear' || cuerpo.confirmar === true;
+        const claveCedula = cuerpo.clave_cedula === true;
 
         const vistos = new Set<string>();
         const salida: Record<string, unknown>[] = [];
 
         for (let i = 0; i < filasEntrada.length; i++) {
-          const p = prepararFila(filasEntrada[i] ?? {});
+          const p = prepararFila(filasEntrada[i] ?? {}, claveCedula);
           if (typeof p === 'string') { salida.push({ fila: i, estado: 'error', mensaje: p }); continue; }
           const base = { fila: i, nombre: p.nombre, cedula: enmascararCedula(p.cedula) };
           if (vistos.has(p.cedula)) { salida.push({ ...base, estado: 'error', mensaje: 'Cédula repetida en el archivo' }); continue; }
@@ -152,7 +157,7 @@ Deno.serve(async (req) => {
             if (error) throw error;
             salida.push({ ...base, estado: 'creado', codigo: formatearCodigo(codigo) }); // se muestra UNA vez
           } catch (e) {
-            if (e instanceof ErrorHttp) salida.push({ ...base, estado: 'error', mensaje: e.message });
+            if (e instanceof ErrorHttp) salida.push({ ...base, estado: 'error', mensaje: claveCedula ? MSG_CLAVE_REPETIDA : e.message });
             else throw e;
           }
         }
@@ -166,12 +171,19 @@ Deno.serve(async (req) => {
         const { data: est } = await admin.from('estudiante').select('cedula_cifrada, cedula_busqueda').eq('id', mem!.estudiante_id).single();
 
         let personalizado: string | null = null;
-        if (typeof cuerpo.codigo === 'string' && cuerpo.codigo.trim()) {
+        if (cuerpo.clave_cedula === true) {
+          personalizado = ultimosCuatro(await descifrar(est!.cedula_cifrada));
+        } else if (typeof cuerpo.codigo === 'string' && cuerpo.codigo.trim()) {
           personalizado = normalizarCodigo(cuerpo.codigo);
           const err = validarCodigoPersonalizado(personalizado, await descifrar(est!.cedula_cifrada));
           if (err) throw new ErrorHttp(400, err);
         }
-        const codigo = await elegirCodigo(admin, est!.cedula_busqueda, personalizado, membresiaId);
+        let codigo: string;
+        try { codigo = await elegirCodigo(admin, est!.cedula_busqueda, personalizado, membresiaId); }
+        catch (e) {
+          if (cuerpo.clave_cedula === true && e instanceof ErrorHttp) throw new ErrorHttp(400, MSG_CLAVE_REPETIDA);
+          throw e;
+        }
         const { error } = await admin.rpc('regenerar_codigo', {
           p_universidad: universidadId, p_membresia: membresiaId, p_hash: await hashCodigo(codigo), p_actor: docenteId,
         });

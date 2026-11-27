@@ -9,6 +9,7 @@ type Config = {
   titulo: string; instrucciones: string; abre: string; cierra: string;
   tiempo: string; intentos: string; notaMax: string; aleatPreg: boolean; aleatOpc: boolean;
   maxArch: string; tamMax: string; detalle: boolean;
+  notaAlEntregar: boolean; correctas: Evaluacion['mostrar_correctas'];
 };
 
 const aConfig = (e: Evaluacion): Config => ({
@@ -16,6 +17,7 @@ const aConfig = (e: Evaluacion): Config => ({
   tiempo: e.tiempo_limite_min ? String(e.tiempo_limite_min) : '', intentos: String(e.intentos), notaMax: String(e.nota_maxima),
   aleatPreg: e.aleatorio_preguntas, aleatOpc: e.aleatorio_opciones,
   maxArch: String(e.max_archivos), tamMax: String(e.tam_max_mb), detalle: e.mostrar_detalle,
+  notaAlEntregar: e.nota_al_entregar, correctas: e.mostrar_correctas,
 });
 
 export default function EvaluacionDetalle() {
@@ -61,7 +63,7 @@ export default function EvaluacionDetalle() {
       titulo: cfg.titulo.trim(), instrucciones: cfg.instrucciones,
       abre_en: deLocal(cfg.abre), cierra_en: deLocal(cfg.cierra),
     };
-    if (ev.tipo === 'examen') campos.mostrar_detalle = cfg.detalle;
+    if (ev.tipo === 'examen') Object.assign(campos, { mostrar_detalle: cfg.detalle, nota_al_entregar: cfg.notaAlEntregar, mostrar_correctas: cfg.correctas });
     if (borrador && ev.tipo === 'taller') {
       Object.assign(campos, {
         max_archivos: Number(cfg.maxArch) || 1, tam_max_mb: Number(cfg.tamMax) || 10, nota_maxima: Number(cfg.notaMax.replace(',', '.')) || 20,
@@ -167,7 +169,19 @@ export default function EvaluacionDetalle() {
             )}
             <div><label htmlFor="c-nm">Nota máxima</label><input id="c-nm" inputMode="decimal" value={cfg.notaMax} onChange={(e) => set('notaMax', e.target.value)} disabled={!borrador} /></div>
           </div>
-          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.detalle} onChange={(e) => set('detalle', e.target.checked)} /> Cuando publique las notas, el estudiante puede ver sus respuestas y el puntaje por pregunta (nunca la respuesta correcta)</label>}
+          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.detalle} onChange={(e) => set('detalle', e.target.checked)} /> Cuando publique las notas, el estudiante puede ver sus respuestas y el puntaje por pregunta (la respuesta correcta solo si lo permites abajo)</label>}
+          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.notaAlEntregar} onChange={(e) => set('notaAlEntregar', e.target.checked)} /> El estudiante ve su nota y su resultado por partes apenas entrega (sin esperar a «Publicar notas»)</label>}
+          {!taller && (
+            <>
+              <label htmlFor="cor">Respuestas correctas de sus errores</label>
+              <select id="cor" value={cfg.correctas} onChange={(e) => set('correctas', e.target.value as Config['correctas'])}>
+                <option value="nunca">Nunca se muestran</option>
+                <option value="al_entregar">Al entregar</option>
+                <option value="al_cerrar">Después del cierre del examen</option>
+              </select>
+              <p className="suave">Elige «después del cierre» si algún estudiante aún puede rendir: así nadie ve las respuestas antes de tiempo.</p>
+            </>
+          )}
           {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.aleatPreg} onChange={(e) => set('aleatPreg', e.target.checked)} disabled={!borrador} /> Orden aleatorio de preguntas</label>}
           {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.aleatOpc} onChange={(e) => set('aleatOpc', e.target.checked)} disabled={!borrador} /> Orden aleatorio de opciones</label>}
           {!taller && <p className="suave">El tiempo corre desde que el estudiante comienza y nunca pasa de la hora de cierre.</p>}

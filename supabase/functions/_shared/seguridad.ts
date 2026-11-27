@@ -47,6 +47,11 @@ export function generarCodigo(largo = 8): string {
   return salida;
 }
 
+/** Clave temporal: los últimos 4 dígitos de la cédula (V12345678 -> 5678). */
+export function ultimosCuatro(cedula: string): string {
+  return cedula.replace(/\D/g, '').slice(-4);
+}
+
 /** ABCD2345 -> ABCD-2345, solo para mostrar. */
 export function formatearCodigo(c: string): string {
   return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;

@@ -1,4 +1,4 @@
-# Plataforma de evaluaciones y talleres — Hitos 1 y 2
+# Plataforma de evaluaciones y talleres — Hitos 1 a 5
 
 Base del MVP: dos universidades aisladas en una misma instalación, acceso del docente (correo + clave + 2FA), acceso del estudiante (cédula + código), cursos, estudiantes (manual y CSV) y manejo de códigos. El hito 2 agrega banco de preguntas y exámenes en línea (ver abajo). Los talleres llegan en el hito 3.
 
@@ -61,7 +61,21 @@ Fórmulas (en el `.json`): `["+", ["*", 2, "n_srv"], "n_sw", 3]`. Operaciones: `
 
 Para otra evaluación del mismo tipo: copia `plantillas/eval3.json`, cambia el texto, las variables y las fórmulas, e impórtala.
 
-Pendiente (no incluido): calculadora dentro del examen, bloqueo al salir de la página y panel en vivo del docente.
+## Hito 5: experiencia del estudiante
+
+- **Clave de entrada temporal:** al agregar estudiantes marca «Usar los últimos 4 dígitos de la cédula como clave». Es una clave débil; sirve solo mientras se prueba. Si la misma cédula está en las dos universidades con la misma clave, la segunda se rechaza (el ingreso sería ambiguo); usa un código normal para esa.
+- **Examen por secciones** con barra de avance, instrucciones y ejemplo por sección, etiqueta de dificultad y revisión final por sección.
+- **Calculadora** dentro del examen (botón «Usar en el campo»). Se activa con `"calculadora": true` en la plantilla.
+- **Justificación en vivo** armada con las respuestas del estudiante (`justificacion` en la plantilla, con marcadores `{clave}`).
+- **Guardado seguro sin internet:** las respuestas se guardan en el dispositivo y el envío se reintenta solo al volver la conexión.
+- **Resultado:** al enviar, el estudiante ve su nota (si `nota_al_entregar`), las partes por sección y, según `mostrar_correctas` (`nunca`, `al_entregar`, `al_cerrar`), las respuestas correctas. Cada intento enviado tiene un **código de verificación** (XXXXX-XXXXX).
+- `/probar`: página para que el estudiante pruebe su teléfono antes del examen.
+
+Claves nuevas de la plantilla: `secciones` (`id`, `titulo`, `instrucciones`, `ejemplo`), `calculadora`, `justificacion` (`titulo`, `texto`, `requiere`). Claves nuevas por pregunta: `seccion`, `dificultad` (`facil|media|dificil`), `pide_justificacion`.
+
+Despliegue: ejecuta `0007_experiencia_estudiante.sql` y `0008_justificacion_en_vivo.sql`; vuelve a desplegar `estudiante-examen`, `estudiante-auth` y `admin-estudiantes` (con `--no-verify-jwt` las dos primeras).
+
+Pendiente (Hito 6): bloqueo al salir de la página, registro de eventos, panel en vivo, abrir/cerrar a mano y archivar/reiniciar un intento.
 
 ## Primer uso
 
@@ -94,7 +108,11 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/aislamiento.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/funciones.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/examenes.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito3.sql
+psql -f supabase/migrations/0007_experiencia_estudiante.sql
+psql -f supabase/migrations/0008_justificacion_en_vivo.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito4.sql   # ejecutar desde la raíz del proyecto
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql   # ejecutar desde la raíz del proyecto
+npm run test:calc                                     # calculadora
 ```
 
 ## Qué está probado y qué no
@@ -102,12 +120,13 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/hito4.sql   # ejecutar desde la raíz 
 Probado aquí:
 - Migraciones y aislamiento entre universidades (30 comprobaciones), funciones de seguridad, CSV y compilación de la app.
 - Hito 2 en SQL (97 comprobaciones): reglas de ventana, tiempo e intentos, autocorrección de los 4 tipos, ensayos pendientes, copia de preguntas, edición bloqueada tras publicar, aislamiento entre universidades y que el estudiante nunca recibe las respuestas correctas.
+- Hitos 4 y 5 en SQL (39 y 49 comprobaciones): plantillas, secciones, resultado por partes, correctas según permiso y código de verificación; más la calculadora (`test:calc`).
 - Hito 3 en SQL (108 comprobaciones): avisos sin duplicados, reglas para publicar notas, entregas (ventana, cantidad, tamaño, tipo, calificada), notas y detalle sin filtrar respuestas correctas, reportes, estadísticas y aislamiento entre universidades.
 - Las cuatro funciones del servidor pasan la revisión de tipos de Deno.
 - Pantallas del estudiante del hito 3 en navegador real con la API simulada: avisos, subida de archivos (rechazo por tamaño y tipo), quitar, notas y detalle.
 - La pantalla del estudiante en un navegador real (celular 390×844) con la API simulada: iniciar, responder, autoguardado, volver atrás, confirmar con preguntas sin responder, envío y envío automático al agotarse el tiempo.
 
-**No probado todavía:** la subida real de archivos al almacenamiento de Supabase, la descarga del docente, el flujo de 2FA con Supabase Auth, y las pantallas del docente (banco, evaluaciones, calificar, entregas, reporte) en un navegador. Antes del piloto haz una evaluación de punta a punta con tu proyecto: crear preguntas, armar y publicar, rendirla como estudiante de cada universidad, calificar un ensayo.
+**No probado todavía:** la pantalla nueva del estudiante (secciones, calculadora, justificación, resultado) en un navegador real; la subida real de archivos al almacenamiento de Supabase, la descarga del docente, el flujo de 2FA con Supabase Auth, y las pantallas del docente (banco, evaluaciones, calificar, entregas, reporte) en un navegador. Antes del piloto haz una evaluación de punta a punta con tu proyecto: crear preguntas, armar y publicar, rendirla como estudiante de cada universidad, calificar un ensayo.
 
 **Pendiente:** vista previa del examen como estudiante y avisos por correo (los avisos son solo dentro de la plataforma).
 

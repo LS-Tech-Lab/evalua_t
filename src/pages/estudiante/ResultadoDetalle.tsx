@@ -29,6 +29,7 @@ export default function ResultadoDetalle() {
               <li key={i}>
                 <p className="enunciado">{p.enunciado}</p>
                 <p><span className="suave">Tu respuesta:</span> {p.respuesta?.trim() ? p.respuesta : <em>Sin responder</em>}</p>
+                {p.correcta && p.puntaje != null && p.puntaje < p.puntaje_max && <p><span className="suave">Correcta:</span> <strong>{p.correcta}</strong></p>}
                 <p className="suave">{numero(p.puntaje ?? 0)} de {numero(p.puntaje_max)} puntos</p>
                 {p.comentario && <p>Comentario: {p.comentario}</p>}
               </li>

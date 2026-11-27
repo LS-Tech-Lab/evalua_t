@@ -1,5 +1,5 @@
 // Exámenes, talleres, notas y avisos del estudiante. Rutas (POST):
-//   /listar, /iniciar, /intento, /guardar, /enviar            (exámenes)
+//   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento   (exámenes)
 //   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar   (talleres)
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
@@ -15,6 +15,7 @@ const ERRORES: Record<string, [number, string]> = {
   sin_intentos: [403, 'Ya usaste todos tus intentos.'],
   intento_invalido: [404, 'No se encontró ese intento.'],
   intento_cerrado: [409, 'Este examen ya fue enviado.'],
+  intento_en_curso: [409, 'Este examen todavía no se ha enviado.'],
   datos_invalidos: [400, 'Las respuestas no tienen un formato válido.'],
   tipo_no_permitido: [400, 'Ese tipo de archivo no está permitido.'],
   archivo_grande: [400, 'El archivo está vacío o supera el tamaño máximo del taller.'],
@@ -99,6 +100,17 @@ Deno.serve(async (req) => {
     if (ruta === 'intento') {
       if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
       const { data, error } = await admin.rpc('datos_intento', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    // ------------------------------------------------- resultado de un intento enviado
+    // La base decide qué se muestra (nota, partes, respuestas correctas) según lo que permitió el docente.
+    if (ruta === 'resultado-intento') {
+      if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+      const { data, error } = await admin.rpc('resultado_intento', {
         p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
       });
       if (error) traducir(error);

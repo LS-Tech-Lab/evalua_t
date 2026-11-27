@@ -73,7 +73,9 @@ Para otra evaluación del mismo tipo: copia `plantillas/eval3.json`, cambia el t
 
 Claves nuevas de la plantilla: `secciones` (`id`, `titulo`, `instrucciones`, `ejemplo`), `calculadora`, `justificacion` (`titulo`, `texto`, `requiere`). Claves nuevas por pregunta: `seccion`, `dificultad` (`facil|media|dificil`), `pide_justificacion`.
 
-Despliegue: ejecuta `0007_experiencia_estudiante.sql` y `0008_justificacion_en_vivo.sql`; vuelve a desplegar `estudiante-examen`, `estudiante-auth` y `admin-estudiantes` (con `--no-verify-jwt` las dos primeras).
+Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vivo.sql` y `0009_modo_minimo_numerica.sql`; vuelve a desplegar `estudiante-examen`, `estudiante-auth` y `admin-estudiantes` (con `--no-verify-jwt` las dos primeras).
+
+**Evaluación 3 real (integración desde el repositorio `eval3`).** `plantillas/eval3.json` ya tiene las reglas del examen aplicado: 6 V/F de 0,5 puntos, 5 de selección, servidores de 6 a 12, seis disponibilidades (99,5 a 99,99), pesos del nivel 2/1/1/1 y paneles de parcheo con modo `min` («1 o más», `"calculo": {"expr": 1, "modo": "min"}`). Con esas reglas la plataforma calificó las 10 pruebas reales con notas idénticas.
 
 Pendiente (Hito 6): bloqueo al salir de la página, registro de eventos, panel en vivo, abrir/cerrar a mano y archivar/reiniciar un intento.
 
@@ -110,6 +112,7 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/examenes.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito3.sql
 psql -f supabase/migrations/0007_experiencia_estudiante.sql
 psql -f supabase/migrations/0008_justificacion_en_vivo.sql
+psql -f supabase/migrations/0009_modo_minimo_numerica.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito4.sql   # ejecutar desde la raíz del proyecto
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql   # ejecutar desde la raíz del proyecto
 npm run test:calc                                     # calculadora

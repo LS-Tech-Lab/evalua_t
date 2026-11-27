@@ -1,5 +1,5 @@
 -- Pruebas del hito 5: secciones, calculadora, resultado por partes, correctas y código de verificación.
--- Uso (después de las migraciones 0001 a 0008, desde la raíz del proyecto): psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql
+-- Uso (después de las migraciones 0001 a 0009, desde la raíz del proyecto): psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql
 \set doc `cat plantillas/eval3.json`
 begin;
 
@@ -209,14 +209,34 @@ update public.evaluacion set estado = 'publicada' where id = 'e5000000-0000-0000
 select public.iniciar_intento(:'beto', 'aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000002') as i_beto \gset
 create temp table db as select public.datos_intento(:'beto', 'aaaaaaaa-0000-0000-0000-000000000001', :'i_beto') as d;
 select pg_temp.eq('eval3: 5 secciones y calculadora', $q$select (jsonb_array_length((select d from db) -> 'secciones')::text || ' ' || ((select d from db) ->> 'calculadora'))$q$, '5 true');
-select pg_temp.eq('eval3: 19 preguntas y todas con sección',
-  $q$select (jsonb_array_length((select d from db) -> 'preguntas')::text || ' ' || (select count(*) from jsonb_array_elements((select d from db) -> 'preguntas') p where p ->> 'seccion' is not null)::text)$q$, '19 19');
-select pg_temp.eq('eval3: secciones de las preguntas, 3 V/F, 5 selección, 3 rack, 4 tel, 4 niv',
-  $q$select (select string_agg(s || '=' || n, ',' order by s) from (select p ->> 'seccion' s, count(*) n from jsonb_array_elements((select d from db) -> 'preguntas') p group by 1) t)$q$, 'mc=5,niv=4,rack=3,tel=4,vf=3');
+select pg_temp.eq('eval3: 22 preguntas y todas con sección',
+  $q$select (jsonb_array_length((select d from db) -> 'preguntas')::text || ' ' || (select count(*) from jsonb_array_elements((select d from db) -> 'preguntas') p where p ->> 'seccion' is not null)::text)$q$, '22 22');
+select pg_temp.eq('eval3: secciones de las preguntas, 6 V/F, 5 selección, 3 rack, 4 tel, 4 niv',
+  $q$select (select string_agg(s || '=' || n, ',' order by s) from (select p ->> 'seccion' s, count(*) n from jsonb_array_elements((select d from db) -> 'preguntas') p group by 1) t)$q$, 'mc=5,niv=4,rack=3,tel=4,vf=6');
 select pg_temp.eq('eval3: la justificación lleva la disponibilidad pedida y deja las respuestas por rellenar',
   $q$select ((select d from db) -> 'justificacion' ->> 'texto' ~ '^Elegimos \{nv\} porque su disponibilidad \(\{nv_disp\}\) supera el requisito de 99,[0-9]+ %; nivel anterior: \{nv_prev\}\.$')::text$q$, 'true');
 select pg_temp.eq('eval3: no sale ninguna respuesta correcta ni fórmula',
   $q$select ((select d from db)::text !~ '"correcta"|"calculo"|"expr"|"valor"')::text$q$, 'true');
+
+-- 7. Modo «min» (migración 0009): vale la respuesta igual o mayor al valor esperado
+insert into public.evaluacion (id, universidad_id, curso_id, titulo, nota_maxima, abre_en, cierra_en, plantilla)
+values ('e5000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-00000000000a', 'Prueba modo min', 20,
+        now() - interval '1 hour', now() + interval '2 hours', '{"variables":{"x":{"entre":[2,2]}}}');
+select pg_temp.debe_fallar('modo desconocido',
+  $q$insert into public.evaluacion_pregunta (universidad_id, evaluacion_id, orden, tipo, enunciado, puntaje, calculo, clave) values ('aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000003', 1, 'numerica', 'x', 1, '{"expr":2,"modo":"raro"}', 'z')$q$, '%modo%');
+insert into public.evaluacion_pregunta (universidad_id, evaluacion_id, orden, tipo, enunciado, puntaje, calculo, clave) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000003', 1, 'numerica', 'Como mínimo', 1, '{"expr":2,"modo":"min","tolerancia":0.01}', 'minimo_t'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000003', 2, 'numerica', 'Exacta', 1, '{"expr":2,"tolerancia":0.01}', 'exacto_t');
+update public.evaluacion set estado = 'publicada' where id = 'e5000000-0000-0000-0000-000000000003';
+select public.iniciar_intento(:'beto', 'aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000003') as i_min \gset
+select id as q_min from public.evaluacion_pregunta where clave = 'minimo_t' \gset
+select id as q_exa from public.evaluacion_pregunta where clave = 'exacto_t' \gset
+select pg_temp.eq('min: 2 vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"2"}')::text$q$, :'i_min', :'q_min'), 'true');
+select pg_temp.eq('min: 5 vale (mayor)', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"5"}')::text$q$, :'i_min', :'q_min'), 'true');
+select pg_temp.eq('min: 1 no vale (menor)', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"1"}')::text$q$, :'i_min', :'q_min'), 'false');
+select pg_temp.eq('sin modo sigue exacto: 5 no vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"5"}')::text$q$, :'i_min', :'q_exa'), 'false');
+select pg_temp.eq('sin modo sigue exacto: 2 vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"2"}')::text$q$, :'i_min', :'q_exa'), 'true');
+select pg_temp.eq('el texto de la correcta dice «o más» en modo min', format($q$select public.respuesta_correcta_texto(%L, %L)$q$, :'i_min', :'q_min'), '2 o más');
 
 do $$ begin raise notice 'TODAS LAS PRUEBAS DEL HITO 5 PASARON'; end $$;
 rollback;

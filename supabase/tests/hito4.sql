@@ -99,17 +99,17 @@ reset role;
 -- 2. Variantes: rangos, reparto y que 3 + 5 preguntas sean las elegidas
 -- =====================================================================
 select pg_temp.eq('en 300 semillas las variables respetan sus rangos',
-  $q$select (bool_and((v -> 'vars' ->> 'n_srv')::int between 3 and 8 and (v -> 'vars' ->> 'n_sw')::int between 1 and 3
-        and (v -> 'vars' ->> 'disp')::numeric in (99.65, 99.7, 99.9, 99.99)))::text
+  $q$select (bool_and((v -> 'vars' ->> 'n_srv')::int between 6 and 12 and (v -> 'vars' ->> 'n_sw')::int between 1 and 3
+        and (v -> 'vars' ->> 'disp')::numeric in (99.5, 99.6, 99.7, 99.9, 99.95, 99.99)))::text
      from (select public.generar_variantes('e4000000-0000-0000-0000-000000000001', s) v from generate_series(1, 300) s) t$q$, 'true');
-select pg_temp.eq('se alcanzan los 6 valores de n_srv y los 4 de disp',
-  $q$select (count(distinct v -> 'vars' ->> 'n_srv') = 6 and count(distinct v -> 'vars' ->> 'disp') = 4)::text
+select pg_temp.eq('se alcanzan los 7 valores de n_srv y los 6 de disp',
+  $q$select (count(distinct v -> 'vars' ->> 'n_srv') = 7 and count(distinct v -> 'vars' ->> 'disp') = 6)::text
      from (select public.generar_variantes('e4000000-0000-0000-0000-000000000001', s) v from generate_series(1, 300) s) t$q$, 'true');
-select pg_temp.eq('cada variante lleva 19 preguntas (3 V/F + 5 selección + 11 con números)',
-  $q$select (min(jsonb_array_length(v -> 'preguntas')) = 19 and max(jsonb_array_length(v -> 'preguntas')) = 19)::text
+select pg_temp.eq('cada variante lleva 22 preguntas (6 V/F + 5 selección + 11 con números)',
+  $q$select (min(jsonb_array_length(v -> 'preguntas')) = 22 and max(jsonb_array_length(v -> 'preguntas')) = 22)::text
      from (select public.generar_variantes('e4000000-0000-0000-0000-000000000001', s) v from generate_series(1, 100) s) t$q$, 'true');
-select pg_temp.eq('los grupos dan 3 V/F y 5 de selección',
-  $q$select (count(*) filter (where ep.clave like 'vf\_%') = 3 and count(*) filter (where ep.clave like 'mc\_%') = 5)::text
+select pg_temp.eq('los grupos dan 6 V/F y 5 de selección',
+  $q$select (count(*) filter (where ep.clave like 'vf\_%') = 6 and count(*) filter (where ep.clave like 'mc\_%') = 5)::text
      from public.evaluacion_pregunta ep
      where ep.id in (select (x #>> '{}')::uuid from jsonb_array_elements(public.generar_variantes('e4000000-0000-0000-0000-000000000001', 77) -> 'preguntas') x)$q$, 'true');
 select pg_temp.eq('la misma semilla da siempre lo mismo',
@@ -124,11 +124,11 @@ select pg_temp.eq('semillas distintas dan preguntas distintas',
 select public.iniciar_intento(:'ana', 'aaaaaaaa-0000-0000-0000-000000000001', 'e4000000-0000-0000-0000-000000000001') as i_ana \gset
 select pg_temp.eq('iniciar de nuevo retoma el mismo intento y no cambia las variables',
   format($q$select (public.iniciar_intento(%L, 'aaaaaaaa-0000-0000-0000-000000000001', 'e4000000-0000-0000-0000-000000000001') = %L)::text$q$, :'ana', :'i_ana'), 'true');
-select pg_temp.eq('el intento guardó variables y 19 preguntas',
-  format($q$select (variables ? 'vars' and jsonb_array_length(variables -> 'preguntas') = 19)::text from public.intento_examen where id = %L$q$, :'i_ana'), 'true');
+select pg_temp.eq('el intento guardó variables y 22 preguntas',
+  format($q$select (variables ? 'vars' and jsonb_array_length(variables -> 'preguntas') = 22)::text from public.intento_examen where id = %L$q$, :'i_ana'), 'true');
 
 create temp table dd as select public.datos_intento(:'ana', 'aaaaaaaa-0000-0000-0000-000000000001', :'i_ana') as d;
-select pg_temp.eq('el estudiante recibe 19 preguntas', $q$select jsonb_array_length((select d from dd) -> 'preguntas')::text$q$, '19');
+select pg_temp.eq('el estudiante recibe 22 preguntas', $q$select jsonb_array_length((select d from dd) -> 'preguntas')::text$q$, '22');
 select pg_temp.eq('los {marcadores} salen reemplazados en caso y preguntas',
   $q$select ((select d from dd) ->> 'caso' !~ '[{}]' and ((select d from dd) -> 'preguntas')::text !~ '\{n_srv\}|\{n_sw\}|\{disp\}')::text$q$, 'true');
 select pg_temp.eq('el caso nombra los servidores que le tocaron',
@@ -156,7 +156,7 @@ select ep.id as pid, ep.clave, ep.tipo,
   end as valor
 from public.evaluacion_pregunta ep, v
 where ep.id in (select public.preguntas_intento(:'i_ana'));
-select pg_temp.eq('el oráculo respondió las 19 preguntas', $q$select count(valor)::text from ans_ana$q$, '19');
+select pg_temp.eq('el oráculo respondió las 22 preguntas', $q$select count(valor)::text from ans_ana$q$, '22');
 
 -- Una pregunta que NO le tocó no se puede responder
 select pg_temp.debe_fallar('responder una pregunta que no le tocó',
@@ -196,11 +196,11 @@ from public.evaluacion_pregunta ep, v
 where ep.id in (select public.preguntas_intento(:'i_beto'));
 select public.enviar_intento(:'beto', 'aaaaaaaa-0000-0000-0000-000000000001', :'i_beto',
   (select jsonb_agg(jsonb_build_object('pregunta', pid, 'valor', valor)) from ans_beto where valor is not null));
--- Puntos: u1 1 + u2 1.5 + u3 1.5 (coma) + nv 0 + nv_disp 1 + nv_prev 1.5 + nv_h 1.5 = 8 de 20
-select pg_temp.eq('Beto: 8 puntos (nivel mal, pero lo encadenado coherente vale; coma decimal aceptada)',
-  format($q$select puntos_obtenidos::text from public.intento_examen where id = %L$q$, :'i_beto'), '8.00');
-select pg_temp.eq('Beto: nota sobre 20 = 8',
-  format($q$select nota::text from public.intento_examen where id = %L$q$, :'i_beto'), '8.00');
+-- Puntos: u1 1 + u2 1.5 + u3 1.5 (coma) + nv 0 + nv_disp 1 + nv_prev 1 + nv_h 1 = 7 de 20
+select pg_temp.eq('Beto: 7 puntos (nivel mal, pero lo encadenado coherente vale; coma decimal aceptada)',
+  format($q$select puntos_obtenidos::text from public.intento_examen where id = %L$q$, :'i_beto'), '7.00');
+select pg_temp.eq('Beto: nota sobre 20 = 7',
+  format($q$select nota::text from public.intento_examen where id = %L$q$, :'i_beto'), '7.00');
 select pg_temp.eq('lo no respondido o no numérico vale cero',
   format($q$select (count(*) filter (where es_correcta) )::text from public.respuesta r join public.evaluacion_pregunta ep on ep.id = r.evaluacion_pregunta_id
             where r.intento_id = %L and ep.clave in ('rt', 'fw', 'sw', 'nv')$q$, :'i_beto'), '0');
@@ -215,8 +215,8 @@ select public.publicar_notas('e4000000-0000-0000-0000-000000000001', true);
 reset role;
 
 create temp table dt as select public.detalle_resultado(:'ana', 'aaaaaaaa-0000-0000-0000-000000000001', 'e4000000-0000-0000-0000-000000000001') as d;
-select pg_temp.eq('el detalle de Ana trae 19 preguntas con los números ya puestos',
-  $q$select (jsonb_array_length((select d from dt) -> 'preguntas') = 19 and ((select d from dt))::text !~ '[{][a-z_]+[}]')::text$q$, 'true');
+select pg_temp.eq('el detalle de Ana trae 22 preguntas con los números ya puestos',
+  $q$select (jsonb_array_length((select d from dt) -> 'preguntas') = 22 and ((select d from dt))::text !~ '[{][a-z_]+[}]')::text$q$, 'true');
 select pg_temp.eq('el detalle no muestra fórmulas ni respuestas correctas',
   $q$select ((select d from dt)::text !~ '"correcta"|"calculo"|"expr"|umbral')::text$q$, 'true');
 select pg_temp.debe_fallar('Carla no presentó: sin detalle',

@@ -9,8 +9,8 @@
     "variables": {
       "n_srv": {
         "entre": [
-          3,
-          8
+          6,
+          12
         ]
       },
       "n_sw": {
@@ -21,16 +21,18 @@
       },
       "disp": {
         "de": [
-          99.65,
+          99.5,
+          99.6,
           99.7,
           99.9,
+          99.95,
           99.99
         ]
       }
     },
     "grupos": {
       "vf": {
-        "toma": 3
+        "toma": 6
       },
       "mc": {
         "toma": 5
@@ -85,7 +87,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Un servidor es simplemente una computadora de escritorio más potente.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -105,7 +107,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Una unidad de rack (1U) equivale a 1,75 pulgadas, unos 4,4 cm.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -125,7 +127,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Un rack de 42U debe llenarse por completo, hasta la última U.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -145,7 +147,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Los equipos más pesados se colocan en la parte baja del rack.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -165,7 +167,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "El switch es el equipo que conecta redes distintas y da salida a internet.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -185,7 +187,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "El firewall filtra el tráfico y deja pasar solo lo autorizado.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -205,7 +207,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "El panel de parcheo permite cambiar una conexión sin tocar el cableado fijo.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -225,7 +227,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Un nivel de disponibilidad más alto suele costar menos, porque necesita menos equipos.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -245,7 +247,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Rated-4 es el nivel de mayor disponibilidad de los cuatro niveles de TIA‑942.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -265,7 +267,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Para elegir el nivel TIA‑942 siempre se escoge el más alto, sin importar el requisito.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -285,7 +287,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "La redundancia es tener un respaldo para que la falla de una pieza no detenga el servicio.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -305,7 +307,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Un servidor blade se usa para tener mucha capacidad en poco espacio.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -325,7 +327,7 @@
       "grupo": "vf",
       "tipo": "verdadero_falso",
       "enunciado": "Un servidor de torre se monta dentro de un gabinete rack.",
-      "puntaje": 1,
+      "puntaje": 0.5,
       "opciones": [
         {
           "id": "v",
@@ -775,7 +777,8 @@
       "puntaje": 0.75,
       "calculo": {
         "expr": 1,
-        "tolerancia": 0.01
+        "tolerancia": 0.01,
+        "modo": "min"
       },
       "seccion": "tel",
       "dificultad": "facil"
@@ -784,7 +787,7 @@
       "clave": "nv",
       "tipo": "calculada_opcion",
       "enunciado": "Nivel TIA-942 · Nivel más bajo que cumple la disponibilidad pedida",
-      "puntaje": 1,
+      "puntaje": 2,
       "opciones": [
         {
           "id": "1",
@@ -883,7 +886,7 @@
       "clave": "nv_prev",
       "tipo": "calculada_opcion",
       "enunciado": "Nivel TIA-942 · Disponibilidad del nivel anterior al que elegiste",
-      "puntaje": 1.5,
+      "puntaje": 1,
       "opciones": [
         {
           "id": "p0",
@@ -933,7 +936,7 @@
       "clave": "nv_h",
       "tipo": "calculada_opcion",
       "enunciado": "Nivel TIA-942 · Horas de caída al año del nivel que elegiste (1 año = 8 760 h)",
-      "puntaje": 1.5,
+      "puntaje": 1,
       "opciones": [
         {
           "id": "h0",

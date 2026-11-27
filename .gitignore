@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+*.local
+tsconfig.tsbuildinfo
+# Respaldos con cédulas, nombres y notas: nunca al repositorio
+respaldo_*.json
+*.sql.bak

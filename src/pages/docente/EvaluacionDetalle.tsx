@@ -140,7 +140,7 @@ export default function EvaluacionDetalle() {
       <h1>{ev.titulo}</h1>
       <p className="suave">
         {curso ? `${curso.codigo} · ${curso.nombre}` : ''} · <span className={`etiqueta ${borrador ? '' : 'ok'}`}>{borrador ? 'Borrador' : ev.estado === 'publicada' ? 'Publicada' : 'Cerrada'}</span>
-        {!borrador && <> · {taller ? <Link to="entregas">Ver entregas y calificar</Link> : <Link to="calificar">Ver intentos y calificar</Link>} · <Link to="reporte">Reporte</Link></>}
+        {!borrador && <> · {taller ? <Link to="entregas">Ver entregas y calificar</Link> : <Link to="calificar">Ver intentos y calificar</Link>} · <Link to="reporte">Reporte</Link>{!taller && <> · <Link to="en-vivo">Panel en vivo</Link></>}</>}
       </p>
       <p className="error" role="alert">{error}</p>
       <p className="ok" role="status">{aviso}</p>

@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstudianteFila, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -79,9 +79,10 @@ export const estudianteApi = {
 
 // ------------------------------------------------------------ exámenes (estudiante)
 
-async function examen<T>(ruta: string, cuerpo?: unknown): Promise<T> {
+async function examen<T>(ruta: string, cuerpo?: unknown, keepalive = false): Promise<T> {
   const r = await fetch(`/api/examen/${ruta}`, {
     method: 'POST',
+    keepalive,
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'plataforma' },
     body: JSON.stringify(cuerpo ?? {}),
@@ -105,6 +106,9 @@ export const examenApi = {
     examen<{ ok: true; vence_en: string; ahora: string }>('guardar', { intento_id, respuestas }),
   enviar: (intento_id: string, respuestas: Respuestas) => examen<{ ok: true }>('enviar', { intento_id, respuestas }),
   resultado: (intento_id: string) => examen<ResultadoIntento>('resultado-intento', { intento_id }),
+  /** Avisa que el estudiante salió de la página (keepalive: llega aunque la pestaña se oculte). */
+  salida: (intento_id: string) => examen<EstadoSalida>('salida', { intento_id }, true),
+  justificar: (intento_id: string, texto: string) => examen<{ ok: true }>('justificar', { intento_id, texto }),
 };
 
 export const talleresApi = {
@@ -151,4 +155,16 @@ export const adminEvalApi = {
     adminEval<{ url: string }>({ accion: 'descargar_archivo', universidad_id, archivo_id }).then((r) => r.url),
   reporte: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ filas: FilaReporte[] }>({ accion: 'reporte', universidad_id, evaluacion_id }).then((r) => r.filas),
+  panel: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<{ filas: FilaPanel[]; ahora: string }>({ accion: 'panel', universidad_id, evaluacion_id }),
+  eventos: (universidad_id: string, intento_id: string) =>
+    adminEval<{ eventos: EventoIntento[] }>({ accion: 'eventos', universidad_id, intento_id }).then((r) => r.eventos),
+  desbloquear: (universidad_id: string, intento_id: string) =>
+    adminEval<{ ok: true }>({ accion: 'desbloquear_intento', universidad_id, intento_id }),
+  anular: (universidad_id: string, intento_id: string, motivo: string) =>
+    adminEval<{ ok: true }>({ accion: 'anular_intento', universidad_id, intento_id, motivo }),
+  abrirAhora: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<{ ok: true }>({ accion: 'abrir_ahora', universidad_id, evaluacion_id }),
+  cerrarAhora: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<{ ok: true; enviados: number }>({ accion: 'cerrar_ahora', universidad_id, evaluacion_id }),
 };

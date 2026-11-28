@@ -1,0 +1,39 @@
+# Plataforma de evaluaciones — guía para quien continúe el trabajo
+
+Responder siempre en español, con lenguaje simple y directo. Al entregar cambios en zip: solo archivos nuevos o modificados (con rutas relativas), más un título de commit sugerido y una descripción corta.
+
+## Qué es
+MVP para un docente-administrador en dos universidades (UNERMB y PSM) con aislamiento estricto de datos. Estudiantes y docente usan la misma app.
+Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con RLS, Auth con TOTP aal2 para el docente, Edge Functions en Deno, Storage `entregas`) · Vercel.
+
+## Reglas que no se rompen
+- Toda tabla lleva `universidad_id`; claves foráneas compuestas; las funciones auxiliares están revocadas a `public/anon/authenticated` y concedidas solo a `service_role`.
+- El estudiante nunca habla con la base: solo con Edge Functions (`estudiante-auth`, `estudiante-examen`) y la identidad sale de la cookie HttpOnly `est_sess`, nunca de lo que mande el navegador.
+- Las respuestas correctas nunca llegan al estudiante, salvo por `resultado_intento` / `detalle_resultado` y solo si `mostrar_correctas` lo permite (`nunca | al_entregar | al_cerrar`).
+- CSP `script-src 'self'`: no hay scripts en línea.
+- La auditoría es de solo inserción. Nada se borra: lo que se anula se archiva.
+- Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
+
+## Estructura
+- `supabase/migrations/` 0001–0010, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/functions/` (`_shared/` + 4 funciones). `estudiante-auth` y `estudiante-examen` se despliegan con `--no-verify-jwt`.
+- `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
+- `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
+- `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
+- `docs/` plan de migración de eval3 y estado de los hitos.
+
+## Comandos
+```
+npm run typecheck && npm run build   # build necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores falsos sirven)
+npm run test:csv && npm run test:barajar && npm run test:calc
+# SQL: ver sección «Pruebas» del README (todas deben pasar antes de aplicar una migración a producción)
+```
+
+## Trampas conocidas
+- `NULL` en cadenas booleanas de plpgsql; `psql :'var'` no se interpola dentro de `$q$`; un `jsonb ->` necesita entero; `CREATE OR REPLACE` conserva permisos, `CREATE FUNCTION` nuevo no (hay que conceder a `service_role`).
+- Deno: una respuesta 204 debe llevar cuerpo `null`.
+- Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar y 0009 para las numéricas).
+- Al desplegar una función hay que subir también sus archivos de `_shared/`.
+
+## Estado
+Ver `docs/ESTADO.md`. Plan de traer los datos y funciones de eval3: `docs/PLAN_MIGRACION_EVAL3.md`.

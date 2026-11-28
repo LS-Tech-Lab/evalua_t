@@ -1,5 +1,5 @@
 // Exámenes, talleres, notas y avisos del estudiante. Rutas (POST):
-//   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento   (exámenes)
+//   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento, /salida, /justificar   (exámenes)
 //   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar   (talleres)
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
@@ -16,6 +16,9 @@ const ERRORES: Record<string, [number, string]> = {
   intento_invalido: [404, 'No se encontró ese intento.'],
   intento_cerrado: [409, 'Este examen ya fue enviado.'],
   intento_en_curso: [409, 'Este examen todavía no se ha enviado.'],
+  intento_bloqueado: [423, 'Tu examen está bloqueado porque saliste de la página. Avisa a tu profesor para que lo desbloquee.'],
+  justificacion_pendiente: [428, 'Escribe por qué saliste de la página para poder continuar.'],
+  justificacion_invalida: [400, 'Escribe una explicación de entre 10 y 500 caracteres.'],
   datos_invalidos: [400, 'Las respuestas no tienen un formato válido.'],
   tipo_no_permitido: [400, 'Ese tipo de archivo no está permitido.'],
   archivo_grande: [400, 'El archivo está vacío o supera el tamaño máximo del taller.'],
@@ -103,7 +106,13 @@ Deno.serve(async (req) => {
         p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
       });
       if (error) traducir(error);
-      return json(req, data);
+
+      // Estado de salidas y bloqueo: lo decide la base, así que recargar la página no lo salta.
+      const { data: bloqueo, error: e2 } = await admin.rpc('estado_bloqueo', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
+      });
+      if (e2) traducir(e2);
+      return json(req, { ...(data as Record<string, unknown>), bloqueo });
     }
 
     // ------------------------------------------------- resultado de un intento enviado
@@ -115,6 +124,26 @@ Deno.serve(async (req) => {
       });
       if (error) traducir(error);
       return json(req, data);
+    }
+
+    // ----------------------------------------------- salida de la página y justificación
+    if (ruta === 'salida') {
+      if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+      const { data, error } = await admin.rpc('registrar_salida', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    if (ruta === 'justificar') {
+      if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+      if (typeof cuerpo.texto !== 'string' || cuerpo.texto.length > 2000) throw new ErrorHttp(400, ERRORES.justificacion_invalida[1]);
+      const { error } = await admin.rpc('justificar_salida', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id, p_texto: cuerpo.texto,
+      });
+      if (error) traducir(error);
+      return json(req, { ok: true });
     }
 
     // ---------------------------------------------------------------- guardar

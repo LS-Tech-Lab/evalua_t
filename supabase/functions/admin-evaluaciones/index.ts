@@ -1,8 +1,25 @@
 // Acciones del docente sobre talleres y reportes (solo docente con 2FA y acceso a la universidad).
-// Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte
+// Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
+//   panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora
 // La publicación de notas y la calificación se hacen directo en la base con el JWT del docente.
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import { descifrar } from '../_shared/seguridad.ts';
+
+// Errores de negocio de la base -> mensaje en español.
+const ERRORES: Record<string, [number, string]> = {
+  no_disponible: [404, 'Evaluación no encontrada o no está publicada.'],
+  intento_invalido: [404, 'No se encontró ese intento.'],
+  sin_bloqueo: [409, 'Ese intento no está bloqueado.'],
+  ya_anulado: [409, 'Ese intento ya está anulado.'],
+  motivo_invalido: [400, 'Escribe el motivo (de 3 a 300 caracteres).'],
+  notas_publicadas: [409, 'Oculta las notas antes de anular un intento ya enviado.'],
+  ventana_pasada: [409, 'La fecha de cierre ya pasó: cámbiala antes de abrir.'],
+};
+function traducir(e: { message?: string } | null): never {
+  const k = Object.keys(ERRORES).find((x) => e?.message?.includes(x));
+  if (k) throw new ErrorHttp(ERRORES[k][0], ERRORES[k][1]);
+  throw new Error(e?.message ?? 'Error desconocido');
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json(req, {}, 204);
@@ -47,6 +64,52 @@ Deno.serve(async (req) => {
           accion: 'exportar_reporte', entidad: 'evaluacion', entidad_id: cuerpo.evaluacion_id, detalle: { filas: filas.length },
         });
         return json(req, { filas });
+      }
+
+      // ---------------------------------------------------------- panel en vivo (Hito 6)
+      case 'panel': {
+        if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+        const { data, error } = await admin.rpc('panel_en_vivo', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id });
+        if (error) traducir(error);
+        return json(req, { filas: data ?? [], ahora: new Date().toISOString() });
+      }
+
+      case 'eventos': {
+        if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+        const { data, error } = await admin.rpc('eventos_intento', { p_universidad: universidadId, p_intento: cuerpo.intento_id });
+        if (error) traducir(error);
+        return json(req, { eventos: data ?? [] });
+      }
+
+      case 'desbloquear_intento': {
+        if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+        const { error } = await admin.rpc('desbloquear_intento', { p_universidad: universidadId, p_intento: cuerpo.intento_id, p_actor: docenteId });
+        if (error) traducir(error);
+        return json(req, { ok: true });
+      }
+
+      case 'anular_intento': {
+        if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+        if (typeof cuerpo.motivo !== 'string') throw new ErrorHttp(400, ERRORES.motivo_invalido[1]);
+        const { error } = await admin.rpc('anular_intento', {
+          p_universidad: universidadId, p_intento: cuerpo.intento_id, p_actor: docenteId, p_motivo: cuerpo.motivo,
+        });
+        if (error) traducir(error);
+        return json(req, { ok: true });
+      }
+
+      case 'abrir_ahora': {
+        if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+        const { error } = await admin.rpc('abrir_evaluacion_ahora', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_actor: docenteId });
+        if (error) traducir(error);
+        return json(req, { ok: true });
+      }
+
+      case 'cerrar_ahora': {
+        if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+        const { data, error } = await admin.rpc('cerrar_evaluacion_ahora', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_actor: docenteId });
+        if (error) traducir(error);
+        return json(req, { ok: true, enviados: data });
       }
 
       default:

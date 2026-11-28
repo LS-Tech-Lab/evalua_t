@@ -4,7 +4,7 @@ import Calculadora from '../../components/Calculadora';
 import ResultadoIntento from '../../components/ResultadoIntento';
 import { ErrorApi, examenApi, type Respuestas } from '../../lib/api';
 import { barajar, semillaDe } from '../../lib/barajar';
-import type { DatosIntento, PreguntaEstudiante, ResultadoIntento as Resultado, ValorRespuesta } from '../../lib/tipos';
+import type { Bloqueo, DatosIntento, PreguntaEstudiante, ResultadoIntento as Resultado, ValorRespuesta } from '../../lib/tipos';
 import { DIFICULTADES } from '../../lib/util';
 
 type Valor = ValorRespuesta;
@@ -26,6 +26,7 @@ const claveEnvio = (id: string) => `ev:envio:${id}`;
 const leerLocal = <T,>(k: string): T | null => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
 const escribirLocal = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: se sigue sin copia */ } };
 const borrarLocal = (k: string) => { try { localStorage.removeItem(k); } catch { /* nada */ } };
+const claveSalida = (id: string) => `ev:salida:${id}`;   // salida que aún no llegó al servidor (sin señal)
 
 export default function RendirExamen() {
   const { intentoId = '' } = useParams<{ intentoId: string }>();
@@ -42,6 +43,10 @@ export default function RendirExamen() {
   const [enviandoPend, setEnviandoPend] = useState(false);   // el envío no llegó: se reintenta solo
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [sinResultado, setSinResultado] = useState(false);
+  const [bloqueo, setBloqueo] = useState<Bloqueo>({ salidas: 0, maximo_salidas: 1, bloqueado: false, pendiente_justificacion: false });
+  const [textoJust, setTextoJust] = useState('');
+  const [errorJust, setErrorJust] = useState('');
+  const [enviandoJust, setEnviandoJust] = useState(false);
 
   // Estado "de fondo": no provoca renderizados y evita datos viejos dentro de los temporizadores.
   const respRef = useRef<Record<string, Valor>>({});
@@ -51,6 +56,9 @@ export default function RendirExamen() {
   const finalizando = useRef(false);
   const debounce = useRef<ReturnType<typeof setTimeout>>();
   const dialogo = useRef<HTMLDialogElement>(null);
+  const dlgJust = useRef<HTMLDialogElement>(null);
+  const bloqueoRef = useRef<Bloqueo>(bloqueo);
+  const salidaEnVuelo = useRef(false);   // evita avisar dos veces la misma salida
 
   // ------------------------------------------------------------- carga
   useEffect(() => {
@@ -66,6 +74,7 @@ export default function RendirExamen() {
       setResp(mezcla);
       setRestante(venceMs.current - (Date.now() + offset.current));
       setDatos(d);
+      if (d.bloqueo) { bloqueoRef.current = d.bloqueo; setBloqueo(d.bloqueo); }
       if (localStorage.getItem(claveEnvio(intentoId))) setEnviandoPend(true);
     }).catch((e) => {
       if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
@@ -98,6 +107,30 @@ export default function RendirExamen() {
     return datos.secciones.filter((s) => preguntas.some((p) => p.seccion === s.id));
   }, [datos, preguntas]);
 
+  // ------------------------------------------------- salidas y bloqueo
+  const aplicarBloqueo = useCallback((estado: number) => {
+    const nuevo = { ...bloqueoRef.current, bloqueado: estado === 423 ? true : bloqueoRef.current.bloqueado, pendiente_justificacion: estado === 428 ? true : bloqueoRef.current.pendiente_justificacion };
+    bloqueoRef.current = nuevo; setBloqueo(nuevo);
+  }, []);
+
+  /** Avisa al servidor que salió de la página. Si no hay señal, queda anotado y se reenvía al volver. */
+  const avisarSalida = useCallback(async () => {
+    if (finalizando.current || bloqueoRef.current.bloqueado || salidaEnVuelo.current) return;
+    salidaEnVuelo.current = true;
+    escribirLocal(claveSalida(intentoId), Date.now());
+    try {
+      const r = await examenApi.salida(intentoId);
+      borrarLocal(claveSalida(intentoId));
+      if (r.estado === 'ignorada') return;
+      const nuevo = { ...bloqueoRef.current, salidas: r.salidas, bloqueado: r.estado === 'bloqueado', pendiente_justificacion: r.estado === 'justificar' };
+      bloqueoRef.current = nuevo; setBloqueo(nuevo);
+    } catch (e) {
+      if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
+      else if (e instanceof ErrorApi && (e.estado === 409 || e.estado === 404)) borrarLocal(claveSalida(intentoId));   // ya enviado
+      /* sin conexión: queda anotado */
+    } finally { salidaEnVuelo.current = false; }
+  }, [intentoId, navegar]);
+
   // ------------------------------------------------------------ guardar
   const guardar = useCallback(async () => {
     if (finalizando.current || sucios.current.size === 0) return;
@@ -110,12 +143,13 @@ export default function RendirExamen() {
       setGuardado(sucios.current.size ? 'nada' : 'ok');
     } catch (e) {
       if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
+      else if (e instanceof ErrorApi && (e.estado === 423 || e.estado === 428)) { aplicarBloqueo(e.estado); setGuardado('nada'); }
       else if (e instanceof ErrorApi && e.estado === 409) {
         finalizando.current = true;
         setCierre((e as ErrorApi & { tiempoAgotado?: boolean }).tiempoAgotado ? 'tiempo' : 'enviado');
       } else setGuardado('error');   // sin conexión: se reintenta solo
     }
-  }, [intentoId, navegar]);
+  }, [intentoId, navegar, aplicarBloqueo]);
 
   const finalizar = useCallback(async (porTiempo: boolean) => {
     if (finalizando.current) return;
@@ -133,12 +167,18 @@ export default function RendirExamen() {
       setCierre(porTiempo ? 'tiempo' : 'enviado');
     } catch (e) {
       if (e instanceof ErrorApi && e.estado === 401) { navegar('/', { replace: true }); return; }
+      if (e instanceof ErrorApi && (e.estado === 423 || e.estado === 428)) {
+        // No se envió: el examen está bloqueado o falta justificar. Se envía cuando el estudiante lo pida de nuevo.
+        borrarLocal(claveEnvio(intentoId)); setEnviandoPend(false); setError(''); finalizando.current = false;
+        aplicarBloqueo(e.estado);
+        return;
+      }
       if (e instanceof ErrorApi && e.estado === 409) { borrarLocal(claveEnvio(intentoId)); setEnviandoPend(false); setCierre('enviado'); return; }
       setEnviandoPend(true);
       setError('El examen aún no llegó al servidor. No cierres esta página: se enviará solo cuando vuelva la señal.');
       finalizando.current = false;
     }
-  }, [intentoId, navegar]);
+  }, [intentoId, navegar, aplicarBloqueo]);
 
   // Reintento automático del envío pendiente: cada 6 s y apenas vuelve la conexión.
   useEffect(() => {
@@ -171,6 +211,62 @@ export default function RendirExamen() {
     window.addEventListener('beforeunload', salir);
     return () => { clearInterval(cada); document.removeEventListener('visibilitychange', oculto); window.removeEventListener('beforeunload', salir); };
   }, [datos, cierre, guardar, enviandoPend]);
+
+  // Salir de la página: pestaña oculta o ventana sin foco. Al volver, se reenvía lo que no llegó.
+  useEffect(() => {
+    if (!datos || cierre) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const alOcultar = () => { if (document.visibilityState === 'hidden') void avisarSalida(); };
+    const alPerderFoco = () => { clearTimeout(t); t = setTimeout(() => { if (!document.hasFocus()) void avisarSalida(); }, 300); };
+    const alVolver = () => { if (document.visibilityState === 'visible' && localStorage.getItem(claveSalida(intentoId))) void avisarSalida(); };
+    document.addEventListener('visibilitychange', alOcultar);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('blur', alPerderFoco);
+    window.addEventListener('online', alVolver);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', alOcultar);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('blur', alPerderFoco);
+      window.removeEventListener('online', alVolver);
+    };
+  }, [datos, cierre, avisarSalida, intentoId]);
+
+  // Bloqueado: se consulta cada 8 s si el profesor ya lo desbloqueó (o si el tiempo se acabó).
+  useEffect(() => {
+    if (!bloqueo.bloqueado || cierre) return;
+    const t = setInterval(() => {
+      examenApi.intento(intentoId).then((d) => {
+        if (d.estado !== 'en_curso') { setCierre('enviado'); return; }
+        if (d.bloqueo) { bloqueoRef.current = d.bloqueo; setBloqueo(d.bloqueo); }
+      }).catch((e) => { if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true }); });
+    }, 8000);
+    return () => clearInterval(t);
+  }, [bloqueo.bloqueado, cierre, intentoId, navegar]);
+
+  // Ventana de justificación: no se puede cerrar sin escribirla.
+  useEffect(() => {
+    const d = dlgJust.current;
+    if (!d) return;
+    const abrir = bloqueo.pendiente_justificacion && !bloqueo.bloqueado && !cierre;
+    if (abrir && !d.open) d.showModal();
+    if (!abrir && d.open) d.close();
+  }, [bloqueo.pendiente_justificacion, bloqueo.bloqueado, cierre, datos]);
+
+  async function enviarJustificacion() {
+    const t = textoJust.trim();
+    if (t.length < 10) { setErrorJust('Escribe al menos 10 caracteres.'); return; }
+    setEnviandoJust(true); setErrorJust('');
+    try {
+      await examenApi.justificar(intentoId, t);
+      const nuevo = { ...bloqueoRef.current, pendiente_justificacion: false };
+      bloqueoRef.current = nuevo; setBloqueo(nuevo); setTextoJust('');
+      void guardar();
+    } catch (e) {
+      if (e instanceof ErrorApi && e.estado === 423) aplicarBloqueo(423);
+      else setErrorJust(e instanceof Error ? e.message : 'No se pudo enviar. Intenta de nuevo.');
+    } finally { setEnviandoJust(false); }
+  }
 
   useEffect(() => {
     const d = dialogo.current;
@@ -222,6 +318,17 @@ export default function RendirExamen() {
     );
   }
 
+  if (bloqueo.bloqueado) {
+    return (
+      <main className="tarjeta-centrada bloqueo-examen" role="alert">
+        <h1>Tu examen está bloqueado</h1>
+        <p>Saliste de la página por segunda vez. Tus respuestas guardadas están a salvo.</p>
+        <p><strong>Avisa a tu profesor</strong> para que lo desbloquee. Esta pantalla se actualiza sola.</p>
+        <p className="suave">El tiempo del examen sigue corriendo{restante != null ? `: te quedan ${reloj(restante)}` : ''}.</p>
+      </main>
+    );
+  }
+
   const p = preguntas[idx];
   const sec = p.seccion ? secciones.find((s) => s.id === p.seccion) : undefined;
   const primeraDeSeccion = !!sec && preguntas.findIndex((q) => q.seccion === sec.id) === idx;
@@ -262,6 +369,7 @@ export default function RendirExamen() {
         </div>
       </header>
       {urgente && <p className="aviso-tiempo" role="status">Te quedan menos de 5 minutos.</p>}
+      <p className="suave aviso-salidas">Puedes salir de esta página 1 vez si lo justificas al volver. La segunda vez, tu examen se bloquea.</p>
       {enviandoPend && <p className="aviso-tiempo" role="alert">Enviando tu examen… No cierres esta página: si no hay señal, se enviará solo cuando vuelva.</p>}
 
       <div className="progreso" role="progressbar" aria-label="Progreso del examen" aria-valuemin={0} aria-valuemax={preguntas.length} aria-valuenow={hechas}>
@@ -368,6 +476,17 @@ export default function RendirExamen() {
       {datos.calculadora && (
         <Calculadora puedeUsar={p.tipo === 'numerica'} onUsar={(t) => cambiar(p.id, { texto: t })} />
       )}
+
+      <dialog ref={dlgJust} onCancel={(ev) => ev.preventDefault()} aria-labelledby="dlg-j" className="dialogo">
+        <h2 id="dlg-j">Saliste de la página</h2>
+        <p>Cuéntale a tu profesor por qué saliste. Si vuelves a salir, tu examen se bloqueará.</p>
+        <label htmlFor="just-salida">Motivo</label>
+        <textarea id="just-salida" rows={3} maxLength={500} value={textoJust} onChange={(ev) => setTextoJust(ev.target.value)} />
+        {errorJust && <p className="error" role="alert">{errorJust}</p>}
+        <div className="acciones">
+          <button className="primario" disabled={enviandoJust} onClick={() => void enviarJustificacion()}>Continuar con el examen</button>
+        </div>
+      </dialog>
 
       <dialog ref={dialogo} onClose={() => setConfirmando(false)} aria-labelledby="dlg-t" className="dialogo">
         <h2 id="dlg-t">¿Enviar el examen?</h2>

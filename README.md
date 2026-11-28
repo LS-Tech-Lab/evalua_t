@@ -1,4 +1,4 @@
-# Plataforma de evaluaciones y talleres — Hitos 1 a 5
+# Plataforma de evaluaciones y talleres — Hitos 1 a 6
 
 Base del MVP: dos universidades aisladas en una misma instalación, acceso del docente (correo + clave + 2FA), acceso del estudiante (cédula + código), cursos, estudiantes (manual y CSV) y manejo de códigos. El hito 2 agrega banco de preguntas y exámenes en línea (ver abajo). Los talleres llegan en el hito 3.
 
@@ -77,7 +77,18 @@ Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vi
 
 **Evaluación 3 real (integración desde el repositorio `eval3`).** `plantillas/eval3.json` ya tiene las reglas del examen aplicado: 6 V/F de 0,5 puntos, 5 de selección, servidores de 6 a 12, seis disponibilidades (99,5 a 99,99), pesos del nivel 2/1/1/1 y paneles de parcheo con modo `min` («1 o más», `"calculo": {"expr": 1, "modo": "min"}`). Con esas reglas la plataforma calificó las 10 pruebas reales con notas idénticas.
 
-Pendiente (Hito 6): bloqueo al salir de la página, registro de eventos, panel en vivo, abrir/cerrar a mano y archivar/reiniciar un intento.
+## Hito 6: control durante el examen
+
+- **Salidas de la página:** el estudiante puede salir **1 vez** si escribe una justificación al volver (mínimo 10 caracteres). La **segunda** salida bloquea el examen hasta que el docente lo desbloquee. El conteo y el bloqueo viven en el servidor: recargar la página no los salta. Si no hay señal al salir, el aviso se guarda y se envía al volver. El tiempo del examen no se detiene durante el bloqueo.
+- **Registro de eventos:** cada salida, justificación, bloqueo, desbloqueo y anulación queda guardado y no se puede editar ni borrar.
+- **Panel en vivo** (Evaluación → «Panel en vivo»): estado de cada estudiante (sin iniciar, en curso, justificando, bloqueado, envió), avance, salidas y última actividad; se actualiza cada 5 s. Desde ahí: **Desbloquear**, ver **Eventos**, **Reiniciar**, **Abrir ahora** y **Cerrar ahora**.
+- **Reiniciar:** el intento no se borra; queda anulado con su motivo y el estudiante empieza uno nuevo. No cuenta como intento usado ni sale en el reporte. Si el intento ya fue enviado y las notas están publicadas, primero hay que ocultar las notas.
+- **Cerrar ahora:** envía los intentos en curso con lo que tengan guardado.
+- Despliegue: migración `0010_hito6_salidas_bloqueo_panel.sql` y volver a desplegar `estudiante-examen` y `admin-evaluaciones`.
+- Pruebas: `psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql`.
+- Decisión pendiente: el bloqueo por 5 códigos errados en el ingreso (no se cambió; ver `docs/ESTADO.md`).
+
+Pendiente (Hito 7 y 8): Excel con sello y verificación pública; importar los datos de eval3.
 
 ## Primer uso
 
@@ -115,6 +126,8 @@ psql -f supabase/migrations/0008_justificacion_en_vivo.sql
 psql -f supabase/migrations/0009_modo_minimo_numerica.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito4.sql   # ejecutar desde la raíz del proyecto
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql   # ejecutar desde la raíz del proyecto
+psql -f supabase/migrations/0010_hito6_salidas_bloqueo_panel.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql
 npm run test:calc                                     # calculadora
 ```
 

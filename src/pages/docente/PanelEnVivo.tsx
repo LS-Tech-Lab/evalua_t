@@ -1,0 +1,175 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { adminEvalApi } from '../../lib/api';
+import { supabase } from '../../lib/supabase';
+import type { EventoIntento, Evaluacion, FilaPanel, Universidad } from '../../lib/tipos';
+import { numero } from '../../lib/util';
+
+const ESTADO: Record<FilaPanel['estado'], string> = {
+  bloqueado: 'Bloqueado', justificando: 'Justificando salida', en_curso: 'En curso', sin_iniciar: 'Sin iniciar', enviado: 'Envió',
+};
+const EVENTO: Record<EventoIntento['tipo'], string> = {
+  salida: 'Salió de la página', justificacion: 'Justificó', bloqueo: 'Se bloqueó el examen', desbloqueo: 'Lo desbloqueó el docente', anulacion: 'Intento anulado',
+};
+
+const hora = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
+const hace = (iso: string | null, ahora: number) => {
+  if (!iso) return '—';
+  const s = Math.max(0, Math.round((ahora - Date.parse(iso)) / 1000));
+  return s < 60 ? `hace ${s} s` : s < 3600 ? `hace ${Math.floor(s / 60)} min` : `hace ${Math.floor(s / 3600)} h`;
+};
+
+export default function PanelEnVivo() {
+  const uni = useOutletContext<Universidad>();
+  const { eid } = useParams<{ eid: string }>();
+  const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
+  const [filas, setFilas] = useState<FilaPanel[] | null>(null);
+  const [ahora, setAhora] = useState(Date.now());
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [auto, setAuto] = useState(true);
+  const [ocupado, setOcupado] = useState(false);
+  const [detalle, setDetalle] = useState<{ fila: FilaPanel; eventos: EventoIntento[] } | null>(null);
+  const [anulando, setAnulando] = useState<FilaPanel | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const dlg = useRef<HTMLDialogElement>(null);
+  const dlgAnular = useRef<HTMLDialogElement>(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      const r = await adminEvalApi.panel(uni.id, eid ?? '');
+      setFilas(r.filas); setAhora(Date.parse(r.ahora)); setError('');
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo actualizar el panel.'); }
+  }, [uni.id, eid]);
+
+  useEffect(() => {
+    supabase.from('evaluacion').select('*').eq('id', eid ?? '').eq('universidad_id', uni.id).maybeSingle()
+      .then(({ data }) => setEv((data as Evaluacion | null) ?? null));
+  }, [eid, uni.id]);
+  useEffect(() => { void cargar(); }, [cargar]);
+  useEffect(() => {
+    if (!auto) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void cargar(); }, 5000);
+    return () => clearInterval(t);
+  }, [auto, cargar]);
+
+  useEffect(() => {
+    const d = dlg.current; if (!d) return;
+    if (detalle && !d.open) d.showModal();
+    if (!detalle && d.open) d.close();
+  }, [detalle]);
+  useEffect(() => {
+    const d = dlgAnular.current; if (!d) return;
+    if (anulando && !d.open) d.showModal();
+    if (!anulando && d.open) d.close();
+  }, [anulando]);
+
+  async function ejecutar(f: () => Promise<unknown>, ok: string) {
+    setOcupado(true); setError(''); setAviso('');
+    try { await f(); setAviso(ok); await cargar(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la acción.'); }
+    finally { setOcupado(false); }
+  }
+
+  async function verEventos(fila: FilaPanel) {
+    if (!fila.intento_id) return;
+    try { setDetalle({ fila, eventos: await adminEvalApi.eventos(uni.id, fila.intento_id) }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar los eventos.'); }
+  }
+
+  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === null || ev.tipo !== 'examen') return <><h1>Examen no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
+
+  const lista = filas ?? [];
+  const cuenta = (e: FilaPanel['estado']) => lista.filter((f) => f.estado === e).length;
+  const abierto = ev.estado === 'publicada' && ev.abre_en && ev.cierra_en && Date.parse(ev.abre_en) <= ahora && Date.parse(ev.cierra_en) > ahora;
+  const cerrado = !!ev.cierra_en && Date.parse(ev.cierra_en) <= ahora;
+
+  return (
+    <>
+      <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
+      <h1>Panel en vivo</h1>
+      <p className="suave">
+        {abierto ? 'El examen está abierto.' : cerrado ? 'El examen está cerrado.' : ev.estado === 'publicada' ? 'El examen aún no abre.' : 'El examen no está publicado.'}
+        {' '}<label className="en-linea"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Actualizar cada 5 s</label>
+        {' '}<button className="enlace" onClick={() => void cargar()}>Actualizar ya</button>
+      </p>
+      <p className="error" role="alert">{error}</p>
+      <p className="ok" role="status">{aviso}</p>
+
+      <p className="resumen-panel">
+        <strong>{cuenta('bloqueado')}</strong> bloqueados · <strong>{cuenta('justificando')}</strong> justificando · <strong>{cuenta('en_curso')}</strong> en curso ·{' '}
+        <strong>{cuenta('enviado')}</strong> enviaron · <strong>{cuenta('sin_iniciar')}</strong> sin iniciar
+      </p>
+
+      {ev.estado === 'publicada' && (
+        <p className="acciones">
+          {!abierto && !cerrado && <button disabled={ocupado} onClick={() => void ejecutar(() => adminEvalApi.abrirAhora(uni.id, ev.id), 'Examen abierto.')}>Abrir ahora</button>}
+          {abierto && (
+            <button className="peligro" disabled={ocupado}
+              onClick={() => { if (window.confirm('Se cerrará el examen y se enviarán los intentos en curso con lo que tengan guardado. ¿Continuar?')) void ejecutar(() => adminEvalApi.cerrarAhora(uni.id, ev.id), 'Examen cerrado.'); }}>
+              Cerrar ahora
+            </button>
+          )}
+        </p>
+      )}
+
+      {filas === null ? <p role="status">Cargando…</p> : lista.length === 0 ? <p className="vacio">No hay estudiantes matriculados en el curso.</p> : (
+        <div className="tabla-envoltura">
+          <table className="tabla">
+            <thead><tr><th>Estudiante</th><th>Estado</th><th>Avance</th><th>Salidas</th><th>Última actividad</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
+            <tbody>
+              {lista.map((f) => (
+                <tr key={f.membresia_id} className={f.estado === 'bloqueado' ? 'fila-alerta' : ''}>
+                  <td>{f.nombre}{f.numero && f.numero > 1 ? <span className="suave"> (intento {f.numero})</span> : null}</td>
+                  <td><span className={`etiqueta ${f.estado === 'bloqueado' ? 'alerta' : f.estado === 'enviado' ? 'ok' : ''}`}>{ESTADO[f.estado]}</span>
+                    {f.estado === 'enviado' && f.nota != null && <span className="mono"> {numero(Number(f.nota))}</span>}</td>
+                  <td className="mono">{f.intento_id ? `${f.respondidas}/${f.total}` : '—'}</td>
+                  <td className="mono">{f.salidas}</td>
+                  <td>{f.estado === 'enviado' ? `Envió ${hora(f.enviado_en)}` : hace(f.ultima_actividad, ahora)}</td>
+                  <td className="acciones-fila">
+                    {f.estado === 'bloqueado' && f.intento_id && (
+                      <button className="primario" disabled={ocupado} onClick={() => void ejecutar(() => adminEvalApi.desbloquear(uni.id, f.intento_id!), `${f.nombre} desbloqueado.`)}>Desbloquear</button>
+                    )}
+                    {f.intento_id && <button className="enlace" onClick={() => void verEventos(f)}>Eventos</button>}
+                    {f.intento_id && <button className="enlace peligro" onClick={() => { setMotivo(''); setAnulando(f); }}>Reiniciar</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <dialog ref={dlg} onClose={() => setDetalle(null)} aria-labelledby="dlg-ev" className="dialogo">
+        <h2 id="dlg-ev">Eventos de {detalle?.fila.nombre}</h2>
+        {detalle && detalle.eventos.length === 0 ? <p className="vacio">Sin eventos: no salió de la página.</p> : (
+          <ul className="lista-eventos">
+            {detalle?.eventos.map((e, i) => (
+              <li key={i}>
+                <span className="mono">{hora(e.creado_en)}</span> {EVENTO[e.tipo]}
+                {e.tipo === 'justificacion' && <q> {String(e.detalle.texto ?? '')}</q>}
+                {e.tipo === 'anulacion' && <q> {String(e.detalle.motivo ?? '')}</q>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="acciones"><button onClick={() => setDetalle(null)}>Cerrar</button></div>
+      </dialog>
+
+      <dialog ref={dlgAnular} onClose={() => setAnulando(null)} aria-labelledby="dlg-an" className="dialogo">
+        <h2 id="dlg-an">Reiniciar el examen de {anulando?.nombre}</h2>
+        <p>El intento actual no se borra: queda anulado y registrado. El estudiante podrá empezar uno nuevo desde cero.</p>
+        <label htmlFor="motivo-anular">Motivo</label>
+        <input id="motivo-anular" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} placeholder="Por ejemplo: se cayó la conexión" />
+        <div className="acciones">
+          <button onClick={() => setAnulando(null)}>Cancelar</button>
+          <button className="peligro" disabled={ocupado || motivo.trim().length < 3}
+            onClick={() => { const f = anulando!; setAnulando(null); void ejecutar(() => adminEvalApi.anular(uni.id, f.intento_id!, motivo.trim()), `Examen de ${f.nombre} reiniciado.`); }}>
+            Reiniciar examen
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}

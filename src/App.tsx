@@ -19,6 +19,7 @@ import RendirExamen from './pages/estudiante/RendirExamen';
 import TallerEntrega from './pages/estudiante/TallerEntrega';
 import ResultadoDetalle from './pages/estudiante/ResultadoDetalle';
 import EntregasTaller from './pages/docente/EntregasTaller';
+import PanelEnVivo from './pages/docente/PanelEnVivo';
 import ReporteEvaluacion from './pages/docente/ReporteEvaluacion';
 
 function RutaDocente({ children }: { children: ReactNode }) {
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="evaluaciones/:eid/calificar" element={<CalificarEvaluacion />} />
         <Route path="evaluaciones/:eid/entregas" element={<EntregasTaller />} />
         <Route path="evaluaciones/:eid/reporte" element={<ReporteEvaluacion />} />
+        <Route path="evaluaciones/:eid/en-vivo" element={<PanelEnVivo />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

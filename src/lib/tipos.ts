@@ -178,7 +178,22 @@ export type DatosIntento = {
   aleatorio_opciones: boolean;
   preguntas: PreguntaEstudiante[];
   respuestas: Record<string, ValorRespuesta>;
+  bloqueo: Bloqueo;
 };
+
+/** Salidas de la página y bloqueo del intento (lo decide el servidor). */
+export type Bloqueo = { salidas: number; maximo_salidas: number; bloqueado: boolean; pendiente_justificacion: boolean };
+
+export type EstadoSalida = { estado: 'justificar' | 'bloqueado' | 'ignorada'; salidas: number };
+
+/** Fila del panel en vivo del docente. */
+export type FilaPanel = {
+  membresia_id: string; nombre: string; estado: 'sin_iniciar' | 'en_curso' | 'justificando' | 'bloqueado' | 'enviado';
+  intento_id: string | null; numero: number | null; salidas: number; bloqueado: boolean; pendiente_justificacion: boolean;
+  respondidas: number; total: number; iniciado_en: string | null; vence_en: string | null; enviado_en: string | null;
+  nota: number | null; ultima_actividad: string | null; anulados: number;
+};
+export type EventoIntento = { tipo: 'salida' | 'justificacion' | 'bloqueo' | 'desbloqueo' | 'anulacion'; detalle: Record<string, unknown>; creado_en: string };
 
 // ------------------------------------------------------------------ hito 3
 export type ArchivoEntrega = { id: string; nombre: string; tam_bytes: number; subido_en: string | null };

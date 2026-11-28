@@ -270,3 +270,18 @@ input.numero { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; ma
 .tarjeta h2 { margin-top: 0; font-size: 1.1rem; }
 .casilla { display: flex; gap: .5rem; align-items: center; margin: .75rem 0 .25rem; font-weight: 500; }
 .casilla input { width: auto; min-height: auto; accent-color: var(--acento); }
+
+/* ---- Hito 6: salidas, bloqueo y panel en vivo ---- */
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.aviso-salidas { margin: .25rem 0 .75rem; font-size: .9rem; }
+.bloqueo-examen { text-align: center; }
+.bloqueo-examen h1 { color: var(--alerta); }
+.en-linea { display: inline-flex; gap: .35rem; align-items: center; font-weight: 400; }
+.en-linea input { width: auto; min-height: auto; accent-color: var(--acento); }
+.resumen-panel { margin: .75rem 0; }
+.fila-alerta { background: color-mix(in srgb, var(--alerta) 12%, transparent); }
+.acciones-fila { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.peligro { color: var(--error); }
+button.peligro:not(.enlace) { border-color: var(--error); }
+.lista-eventos { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .5rem; }
+.lista-eventos q { display: block; margin-top: .15rem; color: var(--texto-suave, inherit); }

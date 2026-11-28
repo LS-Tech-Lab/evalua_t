@@ -15,7 +15,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0010, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/migrations/` 0001–0011, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
 - `supabase/functions/` (`_shared/` + 4 funciones). `estudiante-auth` y `estudiante-examen` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
@@ -32,7 +32,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc
 ## Trampas conocidas
 - `NULL` en cadenas booleanas de plpgsql; `psql :'var'` no se interpola dentro de `$q$`; un `jsonb ->` necesita entero; `CREATE OR REPLACE` conserva permisos, `CREATE FUNCTION` nuevo no (hay que conceder a `service_role`).
 - Deno: una respuesta 204 debe llevar cuerpo `null`.
-- Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar y 0009 para las numéricas).
+- Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar, 0009 para las numéricas y 0011 para desbloqueos y bloqueo de ingreso).
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
 
 ## Estado

@@ -39,13 +39,16 @@ export function json(req: Request, cuerpo: unknown, estado = 200, extra: Headers
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: h });
 }
 
+// IP del estudiante. Detrás del proxy de Vercel, cf-connecting-ip es la salida de Vercel (AWS), no el
+// estudiante; Vercel pone la IP real como primer valor de x-forwarded-for. Quien llame directo a la
+// función puede inventar ese encabezado: por eso el ingreso tiene además un tope general por estudiante.
 export function ipDe(req: Request): string {
   return (
-    req.headers.get('cf-connecting-ip') ??
-    req.headers.get('x-real-ip') ??
-    (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() ??
+    (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() ||
+    req.headers.get('x-real-ip') ||
+    req.headers.get('cf-connecting-ip') ||
     'desconocida'
-  ) || 'desconocida';
+  );
 }
 
 const MAX_CUERPO = 300_000; // bytes; un examen con ensayos largos cabe de sobra

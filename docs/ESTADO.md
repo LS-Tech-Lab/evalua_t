@@ -9,12 +9,16 @@
 | 8 | Importar los 11 estudiantes y 10 intentos reales de eval3, migrar el sello `e326fb9e…`, guardar eventos | Pendiente |
 
 ## Decisiones abiertas
-- Bloqueo del ingreso tras 5 códigos errados: hoy bloquea al estudiante aunque quien falló sea otra persona. Propuesta: contar los fallos por estudiante **y** dirección de red, o dejar entrar con el código correcto aunque esté bloqueado. Falta decidir (afecta la seguridad con la clave de 4 dígitos).
-- Al desbloquear un intento, el estudiante recupera su salida justificada (el contador vuelve a 0). Confirmar si prefiere que no.
 - Dirección pública de la página de verificación (Hito 7).
 - Confirmar supuestos de `plantillas/eval3.json`: nota al entregar sí, respuestas correctas al cerrar.
 
+## Decisiones tomadas
+- Al desbloquear un intento, el contador de salidas **no** vuelve a cero (0011): una salida nueva bloquea de inmediato.
+- Bloqueo de ingreso por estudiante **y** red (0011): 5 fallos por red = 15 min en esa red; tope general de 25 fallos en 15 min en cualquier red.
+
 ## Riesgos conocidos
+- Verificar tras un ingreso fallido que `intento_ingreso.ip` guarde la IP del estudiante y no una de AWS (salida de Vercel). Si guarda una de AWS, el bloqueo por red se reduce a bloqueo por estudiante.
+- Quien llame directo a la función `estudiante-auth` puede inventar `x-forwarded-for`; lo frena el tope general por estudiante.
 - La clave de entrada de 4 dígitos (últimos de la cédula) es temporal y débil. Cambiar a códigos normales antes de uso real.
 - Un estudiante sin conexión que sale de la página queda registrado recién al volver a tener señal. Pasada la hora de cierre el servidor envía el examen igual.
 - Diferencia a propósito con eval3: si un estudiante deja en blanco el nivel elegido, eval3 calificaba las 3 siguientes contra el nivel correcto; la plataforma las deja incorrectas.

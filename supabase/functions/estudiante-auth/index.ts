@@ -9,7 +9,7 @@ import { COOKIE, cookieBorrada, leerCookie } from '../_shared/sesion.ts';
 
 const HORAS = 8;
 const MENSAJE_GENERICO = 'Cédula o código incorrectos';
-const MAX_POR_IP = 20; // intentos por IP cada 10 minutos
+const MAX_POR_IP = 60; // intentos por IP cada 10 minutos (un salón entero puede salir por la misma red)
 
 const cookieSesion = (token: string) =>
   `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${HORAS * 3600}`;
@@ -47,7 +47,9 @@ Deno.serve(async (req) => {
       const { data: est } = await admin
         .from('estudiante').select('id, bloqueado_hasta').eq('cedula_busqueda', await busquedaCedula(cedula)).maybeSingle();
       if (!est) return await fallo();
-      if (est.bloqueado_hasta && new Date(est.bloqueado_hasta) > new Date()) return await fallo();
+      // Bloqueo por estudiante + red: 5 fallos desde la misma red bloquean solo desde esa red (15 min).
+      const { data: redBloqueada } = await admin.rpc('ingreso_bloqueado', { p_estudiante: est.id, p_ip: ip });
+      if (redBloqueada) return await fallo();
 
       const { data: membresias } = await admin
         .from('membresia').select('id, universidad_id').eq('estudiante_id', est.id).eq('estado', 'activa');
@@ -62,7 +64,7 @@ Deno.serve(async (req) => {
       if ((codigos ?? []).length === 0) await verificacionFalsa(codigo);
 
       if (aciertos.length !== 1) {
-        const bloqueadoHasta = await admin.rpc('registrar_fallo_ingreso', { p_estudiante: est.id });
+        const bloqueadoHasta = await admin.rpc('registrar_fallo_ingreso', { p_estudiante: est.id, p_ip: ip });
         const bloqueado = Boolean(bloqueadoHasta.data);
         for (const m of membresias ?? []) {
           await auditar(admin, {

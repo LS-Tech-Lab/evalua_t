@@ -1,5 +1,5 @@
 -- Pruebas del hito 6: salidas, bloqueo, eventos, panel en vivo, desbloqueo, reinicio y abrir/cerrar a mano.
--- Uso (después de las migraciones 0001 a 0010, desde la raíz del proyecto): psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql
+-- Uso (después de las migraciones 0001 a 0011, desde la raíz del proyecto): psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql
 begin;
 
 create function pg_temp.debe_fallar(p_nombre text, p_sql text, p_patron text default '%') returns void language plpgsql as $$
@@ -153,11 +153,20 @@ select pg_temp.debe_fallar('desbloquear a quien no está bloqueado',
 select pg_temp.ok('el docente desbloquea a Ana',
   format($q$select public.desbloquear_intento('aaaaaaaa-0000-0000-0000-000000000001', %L, %L)$q$, :'i_ana', :'doc'));
 select pg_temp.eq('Ana vuelve a poder trabajar',
-  format($q$select (bloqueado::text || ' ' || salidas::text || ' ' || pendiente_justificacion::text) from public.intento_examen where id = %L$q$, :'i_ana'), 'false 0 false');
+  format($q$select (bloqueado::text || ' ' || salidas::text || ' ' || pendiente_justificacion::text) from public.intento_examen where id = %L$q$, :'i_ana'), 'false 2 false');
 select pg_temp.ok('Ana guarda de nuevo',
   format($q$select public.guardar_respuestas(%L, 'aaaaaaaa-0000-0000-0000-000000000001', %L, '[]'::jsonb)$q$, :'ana', :'i_ana'));
+alter table public.evento_intento disable trigger evento_sin_update;
+update public.evento_intento set creado_en = creado_en - interval '1 minute';
+alter table public.evento_intento enable trigger evento_sin_update;
+select pg_temp.eq('otra salida tras el desbloqueo la bloquea de inmediato (sin segunda justificada)',
+  format($q$select public.registrar_salida(%L, 'aaaaaaaa-0000-0000-0000-000000000001', %L) ->> 'estado'$q$, :'ana', :'i_ana'), 'bloqueado');
+select pg_temp.eq('queda con 3 salidas y bloqueada',
+  format($q$select (salidas::text || ' ' || bloqueado::text) from public.intento_examen where id = %L$q$, :'i_ana'), '3 true');
+select pg_temp.ok('el docente la desbloquea otra vez',
+  format($q$select public.desbloquear_intento('aaaaaaaa-0000-0000-0000-000000000001', %L, %L)$q$, :'i_ana', :'doc'));
 select pg_temp.eq('desbloqueo registrado en eventos y auditoría',
-  format($q$select ((select count(*) from public.evento_intento where intento_id = %L and tipo = 'desbloqueo') || '/' || (select count(*) from public.registro_auditoria where accion = 'desbloquear_intento'))$q$, :'i_ana'), '1/1');
+  format($q$select ((select count(*) from public.evento_intento where intento_id = %L and tipo = 'desbloqueo') || '/' || (select count(*) from public.registro_auditoria where accion = 'desbloquear_intento'))$q$, :'i_ana'), '2/2');
 
 -- =====================================================================
 -- 6. Reinicio: anular y empezar de nuevo
@@ -177,7 +186,7 @@ select public.iniciar_intento(:'ana', 'aaaaaaaa-0000-0000-0000-000000000001', 'e
 select pg_temp.eq('Ana empieza uno nuevo, número 2, limpio',
   format($q$select (numero::text || ' ' || salidas::text || ' ' || bloqueado::text || ' ' || (id <> %L)::text) from public.intento_examen where id = %L$q$, :'i_ana', :'i_ana2'), '2 0 false true');
 select pg_temp.eq('el intento anulado conserva sus eventos',
-  format($q$select count(*)::text from public.evento_intento where intento_id = %L$q$, :'i_ana'), '6');
+  format($q$select count(*)::text from public.evento_intento where intento_id = %L$q$, :'i_ana'), '9');
 select pg_temp.eq('panel: muestra el intento nuevo y cuenta 1 anulado',
   $q$select (numero::text || ' ' || anulados::text) from public.panel_en_vivo('aaaaaaaa-0000-0000-0000-000000000001', 'e6000000-0000-0000-0000-000000000001') where nombre = 'Ana A'$q$, '2 1');
 select pg_temp.eq('anulación auditada', $q$select count(*)::text from public.registro_auditoria where accion = 'anular_intento'$q$, '1');

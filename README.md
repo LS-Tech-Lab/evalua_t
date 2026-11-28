@@ -79,14 +79,15 @@ Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vi
 
 ## Hito 6: control durante el examen
 
-- **Salidas de la página:** el estudiante puede salir **1 vez** si escribe una justificación al volver (mínimo 10 caracteres). La **segunda** salida bloquea el examen hasta que el docente lo desbloquee. El conteo y el bloqueo viven en el servidor: recargar la página no los salta. Si no hay señal al salir, el aviso se guarda y se envía al volver. El tiempo del examen no se detiene durante el bloqueo.
+- **Salidas de la página:** el estudiante puede salir **1 vez** si escribe una justificación al volver (mínimo 10 caracteres). La **segunda** salida bloquea el examen hasta que el docente lo desbloquee. Al desbloquear, **el contador no vuelve a cero**: no hay otra salida justificada y cualquier salida nueva lo bloquea de inmediato. El conteo y el bloqueo viven en el servidor: recargar la página no los salta. Si no hay señal al salir, el aviso se guarda y se envía al volver. El tiempo del examen no se detiene durante el bloqueo.
 - **Registro de eventos:** cada salida, justificación, bloqueo, desbloqueo y anulación queda guardado y no se puede editar ni borrar.
 - **Panel en vivo** (Evaluación → «Panel en vivo»): estado de cada estudiante (sin iniciar, en curso, justificando, bloqueado, envió), avance, salidas y última actividad; se actualiza cada 5 s. Desde ahí: **Desbloquear**, ver **Eventos**, **Reiniciar**, **Abrir ahora** y **Cerrar ahora**.
 - **Reiniciar:** el intento no se borra; queda anulado con su motivo y el estudiante empieza uno nuevo. No cuenta como intento usado ni sale en el reporte. Si el intento ya fue enviado y las notas están publicadas, primero hay que ocultar las notas.
 - **Cerrar ahora:** envía los intentos en curso con lo que tengan guardado.
 - Despliegue: migración `0010_hito6_salidas_bloqueo_panel.sql` y volver a desplegar `estudiante-examen` y `admin-evaluaciones`.
-- Pruebas: `psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql`.
-- Decisión pendiente: el bloqueo por 5 códigos errados en el ingreso (no se cambió; ver `docs/ESTADO.md`).
+- Pruebas: `psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql` (después de aplicar también la 0011).
+- **Ingreso por estudiante y red (migración 0011):** 5 códigos errados desde la misma red bloquean a ese estudiante solo desde esa red por 15 minutos; desde otra red puede entrar, y otro estudiante en la misma red no se afecta. Un ingreso correcto limpia esa red. Tope general: 25 fallos en 15 minutos desde cualquier red bloquean al estudiante en todas. El docente desbloquea en todas las redes. Se usa la IP que Vercel pone en `x-forwarded-for`; el límite general por IP es de 60 intentos cada 10 minutos.
+- Despliegue de la 0011: aplicar la migración y volver a desplegar `estudiante-auth` (con `--no-verify-jwt`). Pruebas: `supabase/tests/ingreso_red.sql`.
 
 Pendiente (Hito 7 y 8): Excel con sello y verificación pública; importar los datos de eval3.
 
@@ -127,7 +128,9 @@ psql -f supabase/migrations/0009_modo_minimo_numerica.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito4.sql   # ejecutar desde la raíz del proyecto
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql   # ejecutar desde la raíz del proyecto
 psql -f supabase/migrations/0010_hito6_salidas_bloqueo_panel.sql
-psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql
+psql -f supabase/migrations/0011_salidas_sin_reinicio_y_bloqueo_por_red.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql   # después de la 0011
+psql -v ON_ERROR_STOP=1 -f supabase/tests/ingreso_red.sql
 npm run test:calc                                     # calculadora
 ```
 

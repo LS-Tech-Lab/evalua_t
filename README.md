@@ -89,7 +89,15 @@ Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vi
 - **Ingreso por estudiante y red (migración 0011):** 5 códigos errados desde la misma red bloquean a ese estudiante solo desde esa red por 15 minutos; desde otra red puede entrar, y otro estudiante en la misma red no se afecta. Un ingreso correcto limpia esa red. Tope general: 25 fallos en 15 minutos desde cualquier red bloquean al estudiante en todas. El docente desbloquea en todas las redes. Se usa la IP que Vercel pone en `x-forwarded-for`; el límite general por IP es de 60 intentos cada 10 minutos.
 - Despliegue de la 0011: aplicar la migración y volver a desplegar `estudiante-auth` (con `--no-verify-jwt`). Pruebas: `supabase/tests/ingreso_red.sql`.
 
-Pendiente (Hito 7 y 8): Excel con sello y verificación pública; importar los datos de eval3.
+### Hito 7 · Excel con sello y verificación pública
+- En el reporte de cada evaluación, **«Descargar Excel con sello»**: el servidor lee el reporte, calcula una huella SHA-256 de su contenido (nombres, cédulas, estados y notas) y guarda el sello `R-XXXX-XXXX-XXXX` (tabla `sello_reporte`, solo inserción). El archivo trae hojas «Reporte» (con formato, promedio y pie), «Por pregunta» (si es examen) y «Verificación».
+- Antes de entregar el archivo, el navegador lo vuelve a leer y comprueba que coincide con el sello; si no, no lo descarga.
+- **Página pública `/verificar`** (sin ingresar): acepta el código de un examen (`XXXXX-XXXXX`: muestra nombre abreviado, evaluación, fecha y la nota solo si las notas están publicadas) o el sello de un reporte (muestra evaluación, fecha, total y promedio; nunca nombres ni cédulas). Si se elige el Excel, se lee en el navegador (no se sube) y se confirma si es idéntico al original o fue modificado.
+- Límite: 30 consultas por IP cada 10 minutos. La dirección del enlace del Excel sale de la dirección desde donde se descargó (hoy `https://plataforma-educativa-ruddy.vercel.app`; si cambia el dominio, no hay que tocar nada).
+- Despliegue: migración 0012; función nueva `verificar-publico` (`--no-verify-jwt`); volver a desplegar `admin-evaluaciones` (ahora usa `_shared/sello.ts`); `vercel.json` con la ruta `/api/verificar/*` y `font-src` en la CSP. Pruebas: `supabase/tests/hito7.sql`, `npm run test:sello`.
+- `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` deben ser idénticos (la prueba lo comprueba).
+
+Pendiente (Hito 8): importar los datos de eval3.
 
 ## Primer uso
 

@@ -14,7 +14,7 @@ export default function ResultadoIntento({ r, porTiempo }: Props) {
         <div className="codigo-verificacion">
           <span className="suave">Código de verificación</span>
           <strong aria-label={`Código de verificación ${r.codigo_verificacion}`}>{r.codigo_verificacion}</strong>
-          <span className="suave">Enviado el {fecha(r.enviado_en)}. Guárdalo como comprobante.</span>
+          <span className="suave">Enviado el {fecha(r.enviado_en)}. Guárdalo como comprobante. Cualquiera puede comprobarlo en <a href="/verificar">/verificar</a>.</span>
         </div>
       )}
 

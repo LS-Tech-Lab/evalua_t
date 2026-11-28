@@ -285,3 +285,13 @@ input.numero { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; ma
 button.peligro:not(.enlace) { border-color: var(--error); }
 .lista-eventos { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .5rem; }
 .lista-eventos q { display: block; margin-top: .15rem; color: var(--texto-suave, inherit); }
+
+/* Verificación pública */
+.ancho-verificar { max-width: 560px; }
+.veredicto { display: grid; gap: .35rem; padding: 1rem 1.15rem; margin: 1rem 0; border-radius: 16px; border: 2px solid var(--borde-fuerte); }
+.veredicto.si { border-color: var(--ok, #2e7d32); background: color-mix(in srgb, var(--ok, #2e7d32) 9%, var(--superficie)); }
+.veredicto.mal { border-color: var(--error); background: color-mix(in srgb, var(--error) 9%, var(--superficie)); }
+.veredicto h2 { margin: 0; font-size: 1.15rem; }
+.veredicto dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .9rem; margin: .4rem 0 0; }
+.veredicto dt { color: var(--suave); }
+.veredicto dd { margin: 0; font-weight: 600; }

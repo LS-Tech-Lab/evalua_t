@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -155,6 +155,8 @@ export const adminEvalApi = {
     adminEval<{ url: string }>({ accion: 'descargar_archivo', universidad_id, archivo_id }).then((r) => r.url),
   reporte: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ filas: FilaReporte[] }>({ accion: 'reporte', universidad_id, evaluacion_id }).then((r) => r.filas),
+  sellarReporte: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<SelloReporte>({ accion: 'sellar_reporte', universidad_id, evaluacion_id }),
   panel: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ filas: FilaPanel[]; ahora: string }>({ accion: 'panel', universidad_id, evaluacion_id }),
   eventos: (universidad_id: string, intento_id: string) =>
@@ -167,4 +169,19 @@ export const adminEvalApi = {
     adminEval<{ ok: true }>({ accion: 'abrir_ahora', universidad_id, evaluacion_id }),
   cerrarAhora: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ ok: true; enviados: number }>({ accion: 'cerrar_ahora', universidad_id, evaluacion_id }),
+};
+
+// ------------------------------------------------------------ verificación pública (sin sesión)
+
+export const verificarApi = {
+  consultar: async (codigo: string, huella?: string): Promise<ResultadoVerificacion> => {
+    const r = await fetch('/api/verificar/consultar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'plataforma' },
+      body: JSON.stringify({ codigo, huella }),
+    });
+    const datos = await r.json().catch(() => ({}));
+    if (!r.ok) throw new ErrorApi(r.status, datos?.error ?? 'No se pudo consultar. Intenta de nuevo.');
+    return datos as ResultadoVerificacion;
+  },
 };

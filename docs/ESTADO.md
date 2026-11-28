@@ -1,15 +1,15 @@
-# Estado de los hitos (27/11/2026, noche)
+# Estado de los hitos (28/11/2026)
 
 | Hito | Contenido | Estado |
 |---|---|---|
 | 1–4 | Base, exámenes, talleres y notas, plantillas con números propios | Hecho, en producción |
 | 5 | Experiencia del estudiante: secciones, calculadora, justificación en vivo, resultado, código de verificación, clave de 4 dígitos, modo «mínimo» | Hecho; migraciones 0001–0009 y funciones desplegadas. La pantalla nueva falta probarla en un navegador real |
 | 6 | Salidas de la página (1 justificada, la 2ª bloquea), desbloqueo por el docente, registro de eventos, panel en vivo, abrir/cerrar a mano, reinicio (anular) de intentos | Hecho y desplegado (migración 0010, `estudiante-examen` v7, `admin-evaluaciones` v2). Falta probar el panel del docente en un navegador real |
-| 7 | Excel con formato y sello de verificación, página pública de verificación | Pendiente |
+| 7 | Excel con formato y sello de verificación, página pública `/verificar` | Hecho en el repo; falta aplicar 0012 y desplegar (ver README) |
 | 8 | Importar los 11 estudiantes y 10 intentos reales de eval3, migrar el sello `e326fb9e…`, guardar eventos | Pendiente |
 
 ## Decisiones abiertas
-- Dirección pública de la página de verificación (Hito 7).
+- Dirección definitiva de la página pública (hoy temporal: https://plataforma-educativa-ruddy.vercel.app; el Excel toma la dirección desde donde se descarga).
 - Confirmar supuestos de `plantillas/eval3.json`: nota al entregar sí, respuestas correctas al cerrar.
 
 ## Decisiones tomadas

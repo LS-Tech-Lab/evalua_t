@@ -21,6 +21,7 @@ import ResultadoDetalle from './pages/estudiante/ResultadoDetalle';
 import EntregasTaller from './pages/docente/EntregasTaller';
 import PanelEnVivo from './pages/docente/PanelEnVivo';
 import ReporteEvaluacion from './pages/docente/ReporteEvaluacion';
+import Verificar from './pages/Verificar';
 
 function RutaDocente({ children }: { children: ReactNode }) {
   const { cargando, autorizado } = useDocente();
@@ -44,6 +45,8 @@ export default function App() {
       {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
       <Route path="/" element={<IngresoEstudiante />} />
       <Route path="/probar" element={<ProbarTelefono />} />
+      {/* Pública: cualquiera puede comprobar un código de intento o un sello de reporte */}
+      <Route path="/verificar" element={<Verificar />} />
       <Route path="/mis-evaluaciones" element={<MisEvaluaciones />} />
       <Route path="/rendir/:intentoId" element={<RendirExamen />} />
       <Route path="/taller/:evaluacionId" element={<TallerEntrega />} />

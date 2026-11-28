@@ -15,8 +15,8 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0011, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
-- `supabase/functions/` (`_shared/` + 4 funciones). `estudiante-auth` y `estudiante-examen` se despliegan con `--no-verify-jwt`.
+- `supabase/migrations/` 0001–0012, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/functions/` (`_shared/` + 5 funciones). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
@@ -34,6 +34,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc
 - Deno: una respuesta 204 debe llevar cuerpo `null`.
 - Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar, 0009 para las numéricas y 0011 para desbloqueos y bloqueo de ingreso).
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
+- `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
 
 ## Estado
 Ver `docs/ESTADO.md`. Plan de traer los datos y funciones de eval3: `docs/PLAN_MIGRACION_EVAL3.md`.

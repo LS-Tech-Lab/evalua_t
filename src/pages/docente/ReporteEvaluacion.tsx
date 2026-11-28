@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { adminEvalApi } from '../../lib/api';
 import { descargar, generarCsv } from '../../lib/csv';
+import { huellaDe } from '../../lib/sello';
 import { supabase } from '../../lib/supabase';
 import type { EstadisticaPregunta, Evaluacion, FilaReporte, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero } from '../../lib/util';
@@ -17,6 +18,8 @@ export default function ReporteEvaluacion() {
   const [filas, setFilas] = useState<FilaReporte[] | null>(null);
   const [stats, setStats] = useState<EstadisticaPregunta[]>([]);
   const [error, setError] = useState('');
+  const [sellando, setSellando] = useState(false);
+  const [ultimoSello, setUltimoSello] = useState('');
 
   const cargar = useCallback(async () => {
     const { data: e } = await supabase.from('evaluacion').select('*').eq('id', eid ?? '').eq('universidad_id', uni.id).maybeSingle();
@@ -49,6 +52,35 @@ export default function ReporteEvaluacion() {
     descargar(`reporte-${uni.nombre}-${ev.titulo}.csv`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_'), csv);
   }
 
+  // Excel sellado: el servidor lee el reporte, lo firma y guarda el sello; aquí se arma el archivo con esas mismas filas.
+  async function exportarExcel() {
+    if (!ev) return;
+    setError(''); setSellando(true);
+    try {
+      const sello = await adminEvalApi.sellarReporte(uni.id, ev.id);
+      const { construirExcel } = await import('../../lib/excel');
+      const buf = await construirExcel({
+        universidad: uni.nombre, evaluacion: ev.titulo, notaMaxima: Number(ev.nota_maxima), codigo: sello.codigo,
+        generadoEn: new Date(sello.generado_en), urlVerificacion: `${window.location.origin}/verificar`,
+        filas: sello.filas.map((f) => ({ ...f, nota: f.nota === null ? null : Number(f.nota), nota_maxima: Number(f.nota_maxima) })),
+        preguntas: stats, tipos: TIPOS,
+      });
+      // Se comprueba aquí mismo que el archivo coincide con lo sellado antes de entregarlo.
+      const { leerExcel } = await import('../../lib/excel');
+      const releido = await leerExcel(buf);
+      const hDentro = await huellaDe(releido.filas);
+      if (releido.codigo !== sello.codigo || hDentro !== sello.huella) throw new Error('El archivo no coincide con el sello. No se descargó; avisa al administrador.');
+      const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `reporte-${uni.nombre}-${ev.titulo}-${sello.codigo}.xlsx`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_');
+      a.click();
+      URL.revokeObjectURL(url);
+      setUltimoSello(sello.codigo);
+    } catch (er) { setError(er instanceof Error ? er.message : 'No se pudo generar el Excel.'); }
+    finally { setSellando(false); }
+  }
+
   return (
     <>
       <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
@@ -61,7 +93,11 @@ export default function ReporteEvaluacion() {
             <div className="tile destacado"><strong>{numero(promedio)}</strong><span>Promedio de {numero(ev.nota_maxima)}</span></div>
             <div className="tile"><strong>{aprobados}<small> de {conNota.length}</small></strong><span>Con la mitad o más</span></div>
           </div>
-          <p><button className="primario" onClick={exportar}>Exportar a CSV (Excel)</button></p>
+          <p>
+            <button className="primario" onClick={() => void exportarExcel()} disabled={sellando}>{sellando ? 'Generando…' : 'Descargar Excel con sello'}</button>{' '}
+            <button onClick={exportar}>Exportar a CSV</button>
+          </p>
+          {ultimoSello && <p className="ok" role="status">Excel generado. Sello: <strong>{ultimoSello}</strong>. Se verifica en <a href="/verificar" target="_blank" rel="noreferrer">/verificar</a>.</p>}
           <div className="tabla-envoltura">
             <table>
               <thead><tr><th>Estudiante</th><th>Cédula</th><th>Estado</th><th>Nota</th><th>Última actividad</th></tr></thead>

@@ -1,9 +1,10 @@
 // Acciones del docente sobre talleres y reportes (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
-//   panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora
+//   sellar_reporte, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora
 // La publicación de notas y la calificación se hacen directo en la base con el JWT del docente.
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import { descifrar } from '../_shared/seguridad.ts';
+import { codigoSelloNuevo, ESTADOS_REPORTE, huellaDe, ordenar } from '../_shared/sello.ts';
 
 // Errores de negocio de la base -> mensaje en español.
 const ERRORES: Record<string, [number, string]> = {
@@ -64,6 +65,39 @@ Deno.serve(async (req) => {
           accion: 'exportar_reporte', entidad: 'evaluacion', entidad_id: cuerpo.evaluacion_id, detalle: { filas: filas.length },
         });
         return json(req, { filas });
+      }
+
+      // ---------------------------------------------------------- reporte sellado (Hito 7)
+      // Lee el reporte de la base, lo firma (SHA-256 de su contenido visible) y guarda el sello.
+      // El navegador arma el Excel con EXACTAMENTE estas filas, por eso el archivo coincide con la huella.
+      case 'sellar_reporte': {
+        if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+        const { data, error } = await admin.rpc('reporte_evaluacion', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id });
+        if (error) traducir(error);
+        const crudas = await Promise.all((data ?? []).map(async (r: Record<string, unknown>) => ({
+          membresia_id: r.membresia_id as string, nombre: r.nombre as string, cedula: await descifrar(r.cedula_cifrada as string),
+          estado: r.estado as string, intentos: r.intentos as number,
+          nota: r.nota === null ? null : Number(r.nota), nota_maxima: Number(r.nota_maxima), ultima_actividad: r.ultima_actividad as string | null,
+        })));
+        const filas = ordenar(crudas);
+        // La huella usa la etiqueta visible del estado («Calificado»), que es lo que queda escrito en el Excel.
+        const huella = await huellaDe(filas.map((f) => ({ ...f, estado: ESTADOS_REPORTE[f.estado] ?? f.estado })));
+        const notas = filas.filter((f) => f.nota !== null).map((f) => f.nota as number);
+        const promedio = notas.length ? Math.round((notas.reduce((a, b) => a + b, 0) / notas.length) * 100) / 100 : null;
+        let codigo = '';
+        for (let intento = 0; intento < 5; intento++) {
+          codigo = codigoSelloNuevo();
+          const { error: e2 } = await admin.rpc('crear_sello_reporte', {
+            p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_codigo: codigo, p_huella: huella,
+            p_filas: filas.length, p_promedio: promedio, p_actor: docenteId,
+          });
+          if (!e2) return json(req, {
+            codigo, huella, generado_en: new Date().toISOString(),
+            filas,
+          });
+          if (!e2.message?.includes('duplicate')) traducir(e2);
+        }
+        throw new Error('No se pudo generar un código único');
       }
 
       // ---------------------------------------------------------- panel en vivo (Hito 6)

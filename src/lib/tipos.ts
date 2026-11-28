@@ -274,3 +274,21 @@ export type EstadisticaPregunta = {
   promedio: number | null;
   pct_correcto: number | null;
 };
+
+export type SelloReporte = {
+  codigo: string;
+  huella: string;
+  generado_en: string;
+  filas: FilaReporte[];
+};
+
+export type ResultadoVerificacion =
+  | { valido: false }
+  | {
+      valido: true; tipo: 'reporte'; codigo: string; universidad: string; evaluacion: string; generado_en: string;
+      estudiantes: number; promedio: number | null; coincide: boolean | null;
+    }
+  | {
+      valido: true; tipo: 'intento'; codigo: string; universidad: string; evaluacion: string; estudiante: string; enviado_en: string;
+      nota: number | null; nota_maxima: number | null;
+    };

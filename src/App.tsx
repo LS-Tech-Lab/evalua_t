@@ -1,27 +1,29 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDocente } from './context/Docente';
 import { configurado } from './lib/supabase';
 import IngresoEstudiante from './pages/estudiante/IngresoEstudiante';
-import MisEvaluaciones from './pages/estudiante/MisEvaluaciones';
-import DocenteIngresar from './pages/docente/DocenteIngresar';
-import Universidades from './pages/docente/Universidades';
-import LayoutUniversidad from './pages/docente/LayoutUniversidad';
-import Cursos from './pages/docente/Cursos';
-import CursoDetalle from './pages/docente/CursoDetalle';
-import Estudiantes from './pages/docente/Estudiantes';
-import BancoPreguntas from './pages/docente/BancoPreguntas';
-import Evaluaciones from './pages/docente/Evaluaciones';
-import EvaluacionDetalle from './pages/docente/EvaluacionDetalle';
-import CalificarEvaluacion from './pages/docente/CalificarEvaluacion';
-import ProbarTelefono from './pages/estudiante/ProbarTelefono';
-import RendirExamen from './pages/estudiante/RendirExamen';
-import TallerEntrega from './pages/estudiante/TallerEntrega';
-import ResultadoDetalle from './pages/estudiante/ResultadoDetalle';
-import EntregasTaller from './pages/docente/EntregasTaller';
-import PanelEnVivo from './pages/docente/PanelEnVivo';
-import ReporteEvaluacion from './pages/docente/ReporteEvaluacion';
-import Verificar from './pages/Verificar';
+
+// Cada pantalla se descarga solo cuando se necesita: el estudiante no baja el código del docente.
+const MisEvaluaciones = lazy(() => import('./pages/estudiante/MisEvaluaciones'));
+const DocenteIngresar = lazy(() => import('./pages/docente/DocenteIngresar'));
+const Universidades = lazy(() => import('./pages/docente/Universidades'));
+const LayoutUniversidad = lazy(() => import('./pages/docente/LayoutUniversidad'));
+const Cursos = lazy(() => import('./pages/docente/Cursos'));
+const CursoDetalle = lazy(() => import('./pages/docente/CursoDetalle'));
+const Estudiantes = lazy(() => import('./pages/docente/Estudiantes'));
+const BancoPreguntas = lazy(() => import('./pages/docente/BancoPreguntas'));
+const Evaluaciones = lazy(() => import('./pages/docente/Evaluaciones'));
+const EvaluacionDetalle = lazy(() => import('./pages/docente/EvaluacionDetalle'));
+const CalificarEvaluacion = lazy(() => import('./pages/docente/CalificarEvaluacion'));
+const ProbarTelefono = lazy(() => import('./pages/estudiante/ProbarTelefono'));
+const RendirExamen = lazy(() => import('./pages/estudiante/RendirExamen'));
+const TallerEntrega = lazy(() => import('./pages/estudiante/TallerEntrega'));
+const ResultadoDetalle = lazy(() => import('./pages/estudiante/ResultadoDetalle'));
+const EntregasTaller = lazy(() => import('./pages/docente/EntregasTaller'));
+const PanelEnVivo = lazy(() => import('./pages/docente/PanelEnVivo'));
+const ReporteEvaluacion = lazy(() => import('./pages/docente/ReporteEvaluacion'));
+const Verificar = lazy(() => import('./pages/Verificar'));
 
 function RutaDocente({ children }: { children: ReactNode }) {
   const { cargando, autorizado } = useDocente();
@@ -41,6 +43,7 @@ export default function App() {
   }
 
   return (
+    <Suspense fallback={<p className="centrado" role="status">Cargando…</p>}>
     <Routes>
       {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
       <Route path="/" element={<IngresoEstudiante />} />
@@ -71,5 +74,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

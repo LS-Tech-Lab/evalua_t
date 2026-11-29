@@ -100,6 +100,8 @@ export type IntentoDocente = {
   puntos_posibles: number;
   pendientes: number;
   nota: number | null;
+  /** Preguntas sorteadas y números propios de este estudiante (exámenes con plantilla). */
+  variables?: { vars?: Record<string, number>; preguntas?: string[] } | null;
 };
 
 export type RespuestaDocente = {

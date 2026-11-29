@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, Universidad } from '../../lib/tipos';
@@ -80,7 +80,7 @@ export default function CalificarEvaluacion() {
 
       {abierto && (
         <RevisionIntento key={abierto} uni={uni} intento={intentos.find((i) => i.id === abierto)!} nombre={nombres[intentos.find((i) => i.id === abierto)!.membresia_id] ?? ''}
-          preguntas={preguntas} onCambio={cargar} onError={setError} />
+          preguntas={preguntas} onCambio={cargar} onError={setError} onCerrar={() => setAbierto(null)} />
       )}
     </>
   );
@@ -88,11 +88,19 @@ export default function CalificarEvaluacion() {
 
 // ----------------------------------------------------------------- revisión
 
-function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError }: {
+function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, onCerrar }: {
   uni: Universidad; intento: IntentoDocente; nombre: string; preguntas: EvaluacionPregunta[];
-  onCambio: () => Promise<void>; onError: (m: string) => void;
+  onCambio: () => Promise<void>; onError: (m: string) => void; onCerrar: () => void;
 }) {
   const [resp, setResp] = useState<Record<string, RespuestaDocente> | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  // Solo las preguntas que le tocaron a este estudiante (en exámenes con sorteo) y con sus números propios.
+  const sorteadas = intento.variables?.preguntas;
+  const lista = sorteadas && sorteadas.length ? preguntas.filter((p) => sorteadas.includes(p.id)) : preguntas;
+  const vars = intento.variables?.vars ?? {};
+
+  // Al abrir, baja hasta la revisión: aparece debajo de la tabla y podía quedar fuera de la pantalla.
+  useEffect(() => { panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, []);
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('respuesta').select('*').eq('intento_id', intento.id).eq('universidad_id', uni.id);
@@ -102,16 +110,17 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError }:
   useEffect(() => { void cargar(); }, [cargar]);
 
   return (
-    <section className="panel" aria-label={`Respuestas de ${nombre}`}>
+    <section className="panel" ref={panel} aria-label={`Respuestas de ${nombre}`}>
       <h2>{nombre} · intento {intento.numero}</h2>
+      <p><button onClick={onCerrar}>Cerrar revisión</button></p>
       <p className="suave">
         {numero(intento.puntos_obtenidos)} de {numero(intento.puntos_posibles)} puntos
         {intento.nota != null ? ` · nota ${numero(intento.nota)}` : ' · la nota se calcula al terminar de calificar'}
       </p>
       {!resp ? <p role="status">Cargando…</p> : (
         <ol className="lista-preguntas">
-          {preguntas.map((p) => (
-            <TarjetaRespuesta key={p.id} pregunta={p} respuesta={resp[p.id]}
+          {lista.map((p) => (
+            <TarjetaRespuesta key={p.id} pregunta={p} respuesta={resp[p.id]} vars={vars}
               onGuardado={async () => { await cargar(); await onCambio(); }} onError={onError} />
           ))}
         </ol>
@@ -120,8 +129,8 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError }:
   );
 }
 
-function TarjetaRespuesta({ pregunta: p, respuesta: r, onGuardado, onError }: {
-  pregunta: EvaluacionPregunta; respuesta?: RespuestaDocente; onGuardado: () => Promise<void>; onError: (m: string) => void;
+function TarjetaRespuesta({ pregunta: p, respuesta: r, vars, onGuardado, onError }: {
+  pregunta: EvaluacionPregunta; respuesta?: RespuestaDocente; vars: Record<string, number>; onGuardado: () => Promise<void>; onError: (m: string) => void;
 }) {
   const [puntaje, setPuntaje] = useState(r?.puntaje == null ? '' : String(r.puntaje));
   const [comentario, setComentario] = useState(r?.comentario ?? '');
@@ -152,7 +161,7 @@ function TarjetaRespuesta({ pregunta: p, respuesta: r, onGuardado, onError }: {
         {r?.es_correcta === false && p.tipo !== 'ensayo' && <span className="etiqueta alerta">Incorrecta</span>}
         {pendiente && <span className="etiqueta alerta">Por calificar</span>}
       </div>
-      <p className="enunciado">{p.enunciado}</p>
+      <p className="enunciado">{p.enunciado.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]).replace('.', ',') : m))}</p>
       <p><strong>Respuesta del estudiante:</strong></p>
       <blockquote className="respuesta-estudiante">{textoRespuesta.trim() ? textoRespuesta : <em className="suave">(en blanco)</em>}</blockquote>
       {p.tipo !== 'ensayo' && <p className="suave">Esperada: {respuestaEsperada(p)}</p>}

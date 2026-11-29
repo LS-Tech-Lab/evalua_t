@@ -2,13 +2,15 @@
 // Cookie de sesión HttpOnly; en la base solo se guarda el SHA-256 del token.
 import { auditar, clienteAdmin, ErrorHttp, ipDe, json, leerJson, responderError } from '../_shared/comun.ts';
 import {
-  busquedaCedula, normalizarCedula, normalizarCodigo, sha256Hex, tokenAleatorio,
-  verificacionFalsa, verificarCodigo,
+  busquedaCedula, descifrar, hashCodigo, normalizarCedula, normalizarCodigo, sha256Hex, tokenAleatorio,
+  validarCodigoPersonalizado, verificacionFalsa, verificarCodigo,
 } from '../_shared/seguridad.ts';
 import { COOKIE, cookieBorrada, leerCookie } from '../_shared/sesion.ts';
 
 const HORAS = 8;
 const MENSAJE_GENERICO = 'Cédula o código incorrectos';
+// Las claves normales tienen 8 caracteres o más; la temporal (4 últimos dígitos de la cédula) es más corta.
+const LARGO_CLAVE_NORMAL = 8;
 const MAX_POR_IP = 60; // intentos por IP cada 10 minutos (un salón entero puede salir por la misma red)
 
 const cookieSesion = (token: string) =>
@@ -79,13 +81,15 @@ Deno.serve(async (req) => {
       }
 
       const { c } = aciertos[0];
+      const claveTemporal = codigo.length < LARGO_CLAVE_NORMAL;
       const token = tokenAleatorio();
       const { error } = await admin.rpc('crear_sesion_estudiante', {
         p_membresia: c.membresia_id, p_universidad: c.universidad_id, p_token_hash: await sha256Hex(token),
         p_ip: ip, p_agente: req.headers.get('user-agent') ?? '', p_codigo: c.id, p_horas: HORAS,
+        p_debe_cambiar: claveTemporal,
       });
       if (error) throw error;
-      return json(req, { ok: true }, 200, { 'Set-Cookie': cookieSesion(token) });
+      return json(req, { ok: true, debe_cambiar_clave: claveTemporal }, 200, { 'Set-Cookie': cookieSesion(token) });
     }
 
     // ------------------------------------------------------------------- me
@@ -95,6 +99,8 @@ Deno.serve(async (req) => {
       const { data: ses } = await admin.rpc('validar_sesion_estudiante', { p_token_hash: await sha256Hex(token) });
       const s = Array.isArray(ses) ? ses[0] : ses;
       if (!s) return json(req, { error: 'Sesión vencida' }, 401, { 'Set-Cookie': cookieBorrada });
+      // Sesión restringida: no se entrega nada más que el aviso de que debe crear su clave.
+      if (s.debe_cambiar_clave) return json(req, { debe_cambiar_clave: true });
 
       // Todo se filtra por la membresía Y la universidad de la sesión; nunca por parámetros del cliente.
       const [{ data: mem }, { data: uni }, { data: mats }] = await Promise.all([
@@ -107,6 +113,44 @@ Deno.serve(async (req) => {
         ? await admin.from('curso').select('id, nombre, codigo, periodo').in('id', cursoIds).eq('universidad_id', s.universidad_id).order('nombre')
         : { data: [] };
       return json(req, { nombre: mem?.nombre, universidad: uni?.nombre, cursos: cursos ?? [] });
+    }
+
+    // -------------------------------------------------- cambiar la clave temporal
+    // Solo sirve con una sesión restringida (la que se abre al entrar con la clave temporal).
+    if (ruta === 'cambiar-clave') {
+      const token = leerCookie(req);
+      if (!token) throw new ErrorHttp(401, 'Sin sesión');
+      const tokenHash = await sha256Hex(token);
+      const { data: ses } = await admin.rpc('validar_sesion_estudiante', { p_token_hash: tokenHash });
+      const s = Array.isArray(ses) ? ses[0] : ses;
+      if (!s) return json(req, { error: 'Sesión vencida' }, 401, { 'Set-Cookie': cookieBorrada });
+      if (!s.debe_cambiar_clave) throw new ErrorHttp(409, 'Tu clave ya fue cambiada.');
+
+      const cuerpo = await leerJson(req);
+      const nueva = normalizarCodigo(cuerpo.clave);
+      const { data: mem } = await admin.from('membresia').select('estudiante_id').eq('id', s.membresia_id).eq('universidad_id', s.universidad_id).single();
+      const { data: est } = await admin.from('estudiante').select('id, cedula_cifrada').eq('id', mem!.estudiante_id).single();
+      const aviso = validarCodigoPersonalizado(nueva, await descifrar(est!.cedula_cifrada));
+      if (aviso) throw new ErrorHttp(400, aviso);
+
+      // La misma cédula no puede tener la misma clave en dos universidades: el ingreso no sabría a cuál entrar.
+      const { data: otras } = await admin.from('membresia').select('id').eq('estudiante_id', est!.id).neq('id', s.membresia_id);
+      const ids = (otras ?? []).map((m) => m.id);
+      if (ids.length) {
+        const { data: cods } = await admin.from('codigo_acceso').select('hash').in('membresia_id', ids).eq('estado', 'activo');
+        for (const c of cods ?? []) {
+          if (await verificarCodigo(nueva, c.hash)) throw new ErrorHttp(400, 'Esa clave ya la usas en otra universidad. Elige otra.');
+        }
+      }
+
+      const { error } = await admin.rpc('cambiar_clave_estudiante', {
+        p_membresia: s.membresia_id, p_universidad: s.universidad_id, p_token_hash: tokenHash, p_hash: await hashCodigo(nueva),
+      });
+      if (error) {
+        if (error.message?.includes('cambio_no_permitido')) throw new ErrorHttp(409, 'No se pudo cambiar la clave. Vuelve a ingresar.');
+        throw error;
+      }
+      return json(req, { ok: true });
     }
 
     // --------------------------------------------------------------- logout

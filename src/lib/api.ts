@@ -54,9 +54,14 @@ export type PerfilEstudiante = {
 };
 
 export class ErrorApi extends Error {
-  constructor(public estado: number, mensaje: string) {
+  constructor(public estado: number, mensaje: string, public codigo?: string) {
     super(mensaje);
   }
+}
+
+/** Entró con la clave temporal: el servidor no le entrega nada hasta que cree la suya. */
+function pedirCambioDeClave(datos: { codigo?: string } | null | undefined) {
+  if (datos?.codigo === 'cambiar_clave' && window.location.pathname !== '/cambiar-clave') window.location.assign('/cambiar-clave');
 }
 
 async function estudiante<T>(ruta: string, cuerpo?: unknown): Promise<T> {
@@ -67,13 +72,17 @@ async function estudiante<T>(ruta: string, cuerpo?: unknown): Promise<T> {
     body: JSON.stringify(cuerpo ?? {}),
   });
   const datos = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ErrorApi(r.status, datos?.error ?? 'No se pudo completar la acción.');
+  if (!r.ok) {
+    pedirCambioDeClave(datos);
+    throw new ErrorApi(r.status, datos?.error ?? 'No se pudo completar la acción.', datos?.codigo);
+  }
   return datos as T;
 }
 
 export const estudianteApi = {
-  ingresar: (cedula: string, codigo: string) => estudiante<{ ok: true }>('login', { cedula, codigo }),
-  perfil: () => estudiante<PerfilEstudiante>('me'),
+  ingresar: (cedula: string, codigo: string) => estudiante<{ ok: true; debe_cambiar_clave: boolean }>('login', { cedula, codigo }),
+  perfil: () => estudiante<PerfilEstudiante | { debe_cambiar_clave: true }>('me'),
+  cambiarClave: (clave: string) => estudiante<{ ok: true }>('cambiar-clave', { clave }),
   salir: () => estudiante<{ ok: true }>('logout'),
 };
 
@@ -89,7 +98,8 @@ async function examen<T>(ruta: string, cuerpo?: unknown, keepalive = false): Pro
   });
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const err = new ErrorApi(r.status, datos?.error ?? 'No se pudo completar la acción.');
+    pedirCambioDeClave(datos);
+    const err = new ErrorApi(r.status, datos?.error ?? 'No se pudo completar la acción.', datos?.codigo);
     (err as ErrorApi & { tiempoAgotado?: boolean }).tiempoAgotado = Boolean(datos?.tiempo_agotado);
     throw err;
   }

@@ -107,6 +107,12 @@ Botón «Borrar» en la lista de evaluaciones. Si nadie la ha usado (sin intento
 - Pruebas: `supabase/tests/hito8.sql`, `npm run test:sello` (incluye `tests/sello_legado.test.ts`).
 - Despliegue: migración 0013 y volver a desplegar `verificar-publico` (acepta códigos de hasta 80 caracteres).
 
+### Cambio obligatorio de la clave temporal (migración 0015)
+- Quien entra con la clave temporal (los 4 últimos dígitos de la cédula) recibe una **sesión restringida**: solo puede crear su clave nueva o salir. Mientras no la cambie, el servidor responde 403 `cambiar_clave` a todo lo demás (la pantalla lo manda a `/cambiar-clave`). La clave nueva: mínimo 8 caracteres, solo letras y números, no puede ser la cédula ni una clave común ni la que ya use en otra universidad. Al guardarla, la clave temporal queda reemplazada y se cierran las otras sesiones.
+- Se reconoce la clave temporal por su largo (las normales tienen 8 o más). Si el docente usa «Regenerar», el estudiante recibe un código normal y no tiene que cambiarlo.
+- Límite conocido: hasta el primer ingreso de cada estudiante, la clave de 4 dígitos sigue siendo adivinable. Conviene que entren pronto o usar «Regenerar» para quienes aún no han entrado.
+- Despliegue: aplicar la migración 0015 y volver a desplegar `estudiante-auth` y `estudiante-examen` (con `--no-verify-jwt` y su carpeta `_shared/`; ambas usan `_shared/sesion.ts` y `_shared/comun.ts`). Prueba: `supabase/tests/cambio_clave.sql` (después de la 0015).
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.
@@ -153,6 +159,8 @@ psql -f supabase/migrations/0013_hito8_historico_eval3.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito8.sql
 psql -f supabase/migrations/0014_borrar_evaluacion.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito9_borrar.sql
+psql -f supabase/migrations/0015_cambio_clave_primer_ingreso.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/cambio_clave.sql
 npm run test:calc                                     # calculadora
 ```
 

@@ -10,6 +10,8 @@
 
 | — | Borrar evaluaciones de prueba o en borrador | Hecho y desplegado (0014, `admin-evaluaciones` v4). Falta probar el botón en el navegador |
 
+| — | Cambio obligatorio de la clave temporal en el primer ingreso | Hecho en el repositorio (0015, `estudiante-auth`, `/cambiar-clave`). Falta aplicar la migración y redesplegar `estudiante-auth` y `estudiante-examen` |
+
 ## Decisiones abiertas
 - Dirección definitiva de la página pública (hoy temporal: https://plataforma-educativa-ruddy.vercel.app; el Excel toma la dirección desde donde se descarga).
 - Confirmar supuestos de `plantillas/eval3.json`: nota al entregar sí, respuestas correctas al cerrar.

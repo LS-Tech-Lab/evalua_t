@@ -15,8 +15,9 @@ export default function IngresoEstudiante() {
     setError('');
     setEnviando(true);
     try {
-      await estudianteApi.ingresar(cedula, codigo);
-      navegar('/mis-evaluaciones', { replace: true });
+      const r = await estudianteApi.ingresar(cedula, codigo);
+      // Con la clave temporal, lo único que puede hacer es crear la suya.
+      navegar(r.debe_cambiar_clave ? '/cambiar-clave' : '/mis-evaluaciones', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo ingresar.');
       setCodigo('');

@@ -1,5 +1,5 @@
 // Verificación pública de códigos (sin sesión). Ruta: /consultar
-// Cuerpo: { codigo, huella? }. Responde solo lo mínimo (ver verificar_codigo_publico en la migración 0012).
+// Cuerpo: { codigo, huella? }. Responde solo lo mínimo (ver verificar_codigo_publico en la migración 0012 y 0013: incluye los sellos y códigos de eval3).
 // Se despliega con --no-verify-jwt. Límite: 30 consultas por IP cada 10 minutos.
 import { clienteAdmin, ErrorHttp, ipDe, json, leerJson, responderError } from '../_shared/comun.ts';
 
@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     if (ruta !== 'consultar') throw new ErrorHttp(404, 'No encontrado');
 
     const cuerpo = await leerJson(req);
-    const codigo = typeof cuerpo.codigo === 'string' ? cuerpo.codigo.slice(0, 40) : '';
+    const codigo = typeof cuerpo.codigo === 'string' ? cuerpo.codigo.slice(0, 80) : '';
     const huella = typeof cuerpo.huella === 'string' && /^[0-9a-fA-F]{16,128}$/.test(cuerpo.huella) ? cuerpo.huella : null;
     if (!codigo.trim()) throw new ErrorHttp(400, 'Escribe el código.');
 

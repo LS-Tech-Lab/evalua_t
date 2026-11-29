@@ -24,16 +24,29 @@ export default function Verificar() {
       let huella: string | undefined;
       if (archivo) {
         // El Excel se lee aquí, en el navegador: el archivo no se sube a ningún lado.
-        const { leerExcel } = await import('../lib/excel');
-        const leido = await leerExcel(await archivo.arrayBuffer());
-        if (!leido.codigo) throw new Error('Este archivo no trae un sello de la plataforma.');
-        if (!cod) cod = leido.codigo;
-        else if (cod.replace(/[\s-]/g, '').toUpperCase() !== leido.codigo.replace(/-/g, '')) {
-          setAviso(`El archivo trae el sello ${leido.codigo}, no el que escribiste.`);
+        const datos = await archivo.arrayBuffer();
+        const { leerExcelLegado, huellaLegada } = await import('../lib/sello_legado');
+        const viejo = await leerExcelLegado(datos);
+        if (viejo) {
+          // Excel de la Evaluación 3 hecho con el sistema anterior (eval3).
+          if (!/^[0-9a-f]{64}$/.test(viejo.sello)) throw new Error('Este archivo de eval3 no trae un sello válido.');
+          if (viejo.filas.length === 0) throw new Error('No se encontraron estudiantes en la hoja «Notas» de este archivo.');
+          if (cod && cod.toLowerCase() !== viejo.sello) setAviso('El archivo trae otro sello distinto al que escribiste.');
+          else cod = viejo.sello;
+          huella = await huellaLegada(viejo.filas, viejo.iso);
+          setCodigo(cod);
+        } else {
+          const { leerExcel } = await import('../lib/excel');
+          const leido = await leerExcel(datos);
+          if (!leido.codigo) throw new Error('Este archivo no trae un sello de la plataforma.');
+          if (!cod) cod = leido.codigo;
+          else if (cod.replace(/[\s-]/g, '').toUpperCase() !== leido.codigo.replace(/-/g, '')) {
+            setAviso(`El archivo trae el sello ${leido.codigo}, no el que escribiste.`);
+          }
+          if (leido.filas.length === 0) throw new Error('No se encontró la hoja «Reporte» con estudiantes en este archivo.');
+          huella = await huellaDe(leido.filas);
+          setCodigo(cod);
         }
-        if (leido.filas.length === 0) throw new Error('No se encontró la hoja «Reporte» con estudiantes en este archivo.');
-        huella = await huellaDe(leido.filas);
-        setCodigo(cod);
       }
       if (!cod) throw new Error('Escribe el código o elige el archivo.');
       setResultado(await verificarApi.consultar(cod, huella));
@@ -54,7 +67,7 @@ export default function Verificar() {
       <BotonTema flotante />
       <h1>Verificar un código</h1>
       <p className="suave">
-        Escribe el código de verificación de un examen (<code>XXXXX-XXXXX</code>) o el sello de un reporte en Excel (<code>R-XXXX-XXXX-XXXX</code>).
+        Escribe el código de verificación de un examen (<code>XXXXX-XXXXX</code>) o el sello de un reporte en Excel (<code>R-XXXX-XXXX-XXXX</code>). También sirven los códigos y archivos de la Evaluación 3 hechos con el sistema anterior.
         Solo se muestran datos mínimos, sin cédulas.
       </p>
 
@@ -115,7 +128,7 @@ function Veredicto({ r, conArchivo }: { r: ResultadoVerificacion; conArchivo: bo
       <dl>
         <dt>Evaluación</dt><dd>{r.evaluacion}</dd>
         <dt>Universidad</dt><dd>{r.universidad}</dd>
-        <dt>Generado</dt><dd>{fecha(r.generado_en)}</dd>
+        <dt>Generado</dt><dd>{fecha(r.generado_en)}{r.origen === 'eval3' ? ' (sistema anterior, eval3)' : ''}</dd>
         <dt>Estudiantes</dt><dd>{r.estudiantes}</dd>
         {r.promedio !== null && (<><dt>Promedio</dt><dd>{numero(r.promedio)}</dd></>)}
       </dl>

@@ -285,7 +285,7 @@ export type SelloReporte = {
 export type ResultadoVerificacion =
   | { valido: false }
   | {
-      valido: true; tipo: 'reporte'; codigo: string; universidad: string; evaluacion: string; generado_en: string;
+      valido: true; tipo: 'reporte'; codigo: string; origen?: 'plataforma' | 'eval3'; universidad: string; evaluacion: string; generado_en: string;
       estudiantes: number; promedio: number | null; coincide: boolean | null;
     }
   | {

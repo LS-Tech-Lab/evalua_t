@@ -15,7 +15,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0012, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/migrations/` 0001–0013, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
 - `supabase/functions/` (`_shared/` + 5 funciones). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).

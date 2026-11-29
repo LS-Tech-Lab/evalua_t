@@ -97,7 +97,12 @@ Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vi
 - Despliegue: migración 0012; función nueva `verificar-publico` (`--no-verify-jwt`); volver a desplegar `admin-evaluaciones` (ahora usa `_shared/sello.ts`); `vercel.json` con la ruta `/api/verificar/*` y `font-src` en la CSP. Pruebas: `supabase/tests/hito7.sql`, `npm run test:sello`.
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` deben ser idénticos (la prueba lo comprueba).
 
-Pendiente (Hito 8): importar los datos de eval3.
+### Hito 8 · Resultados reales de eval3 dentro de la plataforma
+- Migración 0013: eventos `inicio`, `entrega` y `reanudar`; `registrar_sello_historico` (sello de eval3, origen `eval3`); `/verificar` entiende el sello de 64 caracteres y los códigos de entrega de 8 caracteres de eval3; `nombre_abreviado` ignora marcas como «(GOB)».
+- Los 10 intentos reales (con sus respuestas, variantes, horas, códigos originales y 25 eventos) se importaron a una evaluación **nueva y cerrada** hecha con `plantillas/eval3.json` (reglas reales del examen). La plataforma recalculó cada nota y las 10 salieron iguales a las de eval3. Los datos con cédulas y el respaldo **no** están en el repositorio.
+- `/verificar` también lee el Excel viejo de eval3 (hojas «Notas» y «Verificación») en el navegador, con la misma fórmula del verificador original (`src/lib/sello_legado.ts`).
+- Pruebas: `supabase/tests/hito8.sql`, `npm run test:sello` (incluye `tests/sello_legado.test.ts`).
+- Despliegue: migración 0013 y volver a desplegar `verificar-publico` (acepta códigos de hasta 80 caracteres).
 
 ## Primer uso
 
@@ -139,6 +144,10 @@ psql -f supabase/migrations/0010_hito6_salidas_bloqueo_panel.sql
 psql -f supabase/migrations/0011_salidas_sin_reinicio_y_bloqueo_por_red.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito6.sql   # después de la 0011
 psql -v ON_ERROR_STOP=1 -f supabase/tests/ingreso_red.sql
+psql -f supabase/migrations/0012_hito7_sello_y_verificacion.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito7.sql
+psql -f supabase/migrations/0013_hito8_historico_eval3.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito8.sql
 npm run test:calc                                     # calculadora
 ```
 

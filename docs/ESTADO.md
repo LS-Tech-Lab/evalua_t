@@ -5,8 +5,8 @@
 | 1–4 | Base, exámenes, talleres y notas, plantillas con números propios | Hecho, en producción |
 | 5 | Experiencia del estudiante: secciones, calculadora, justificación en vivo, resultado, código de verificación, clave de 4 dígitos, modo «mínimo» | Hecho; migraciones 0001–0009 y funciones desplegadas. La pantalla nueva falta probarla en un navegador real |
 | 6 | Salidas de la página (1 justificada, la 2ª bloquea), desbloqueo por el docente, registro de eventos, panel en vivo, abrir/cerrar a mano, reinicio (anular) de intentos | Hecho y desplegado (migración 0010, `estudiante-examen` v7, `admin-evaluaciones` v2). Falta probar el panel del docente en un navegador real |
-| 7 | Excel con formato y sello de verificación, página pública `/verificar` | Hecho en el repo; falta aplicar 0012 y desplegar (ver README) |
-| 8 | Importar los 11 estudiantes y 10 intentos reales de eval3, migrar el sello `e326fb9e…`, guardar eventos | Pendiente |
+| 7 | Excel con formato y sello de verificación, página pública `/verificar` | Hecho y desplegado (0012, `verificar-publico`, `admin-evaluaciones` v3). Falta probar «Descargar Excel con sello» con un inicio de sesión real |
+| 8 | Importar los 11 estudiantes y 10 intentos reales de eval3, migrar el sello `e326fb9e…`, guardar eventos | Hecho (0013): 10 intentos y 25 eventos importados a una evaluación nueva y cerrada, notas idénticas a eval3; sello `e326fb9e…` registrado; `verificar-publico` v2. Falta que el docente lo verifique en `/verificar` |
 
 ## Decisiones abiertas
 - Dirección definitiva de la página pública (hoy temporal: https://plataforma-educativa-ruddy.vercel.app; el Excel toma la dirección desde donde se descarga).
@@ -15,6 +15,9 @@
 ## Decisiones tomadas
 - Al desbloquear un intento, el contador de salidas **no** vuelve a cero (0011): una salida nueva bloquea de inmediato.
 - Bloqueo de ingreso por estudiante **y** red (0011): 5 fallos por red = 15 min en esa red; tope general de 25 fallos en 15 min en cualquier red.
+
+- La evaluación vieja de prueba (publicada, con reglas anteriores y un intento de prueba anulable) se dejó intacta; la importación real está en una evaluación nueva «Evaluación 3 - 2do Corte (10%)» en estado cerrada.
+- Las notas importadas están **sin publicar**: `/verificar` no muestra nota hasta que el docente las publique.
 
 ## Riesgos conocidos
 - Verificar tras un ingreso fallido que `intento_ingreso.ip` guarde la IP del estudiante y no una de AWS (salida de Vercel). Si guarda una de AWS, el bloqueo por red se reduce a bloqueo por estudiante.

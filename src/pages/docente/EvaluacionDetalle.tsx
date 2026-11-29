@@ -58,6 +58,15 @@ export default function EvaluacionDetalle() {
   const nombre = taller ? 'taller' : 'examen';
   const editable = borrador && !ev?.plantilla;
   const total = preguntas.reduce((s, p) => s + Number(p.puntaje), 0);
+  // Con plantilla, cada estudiante recibe solo una parte de cada grupo: lo que vale SU examen es menor que el banco completo.
+  const grupos = ev.plantilla?.grupos ?? {};
+  const porEstudiante = ev.plantilla
+    ? preguntas.reduce((s, p) => {
+        if (!p.grupo || !grupos[p.grupo]) return s + Number(p.puntaje);
+        const delGrupo = preguntas.filter((q) => q.grupo === p.grupo);
+        return s + (Number(p.puntaje) * grupos[p.grupo].toma) / delGrupo.length;
+      }, 0)
+    : total;
 
   async function guardarConfig(e: FormEvent) {
     e.preventDefault();
@@ -243,7 +252,7 @@ export default function EvaluacionDetalle() {
                 <>
                   <div><dt>Tiempo límite</dt><dd>{ev.tiempo_limite_min ? `${ev.tiempo_limite_min} min` : 'Sin límite'}</dd></div>
                   <div><dt>Intentos</dt><dd>{ev.intentos}</dd></div>
-                  <div><dt>Preguntas</dt><dd>{preguntas.length} · {numero(total)} puntos</dd></div>
+                  <div><dt>Preguntas</dt><dd>{ev.plantilla ? `${preguntas.length} en el banco · cada estudiante recibe un examen de ${numero(porEstudiante)} puntos` : `${preguntas.length} · ${numero(total)} puntos`}</dd></div>
                 </>
               )}
               <div><dt>Nota máxima</dt><dd>{numero(ev.nota_maxima)}</dd></div>
@@ -263,8 +272,18 @@ export default function EvaluacionDetalle() {
 
       {sec === 'preguntas' && !taller && (
         <section className="panel" role="tabpanel" id="s-preguntas" aria-labelledby="t-preguntas">
-          <h2>{preguntas.length} {preguntas.length === 1 ? 'pregunta' : 'preguntas'} · {numero(total)} puntos</h2>
-          <p className="suave">La nota se calcula sobre {numero(ev.nota_maxima)}: puntos obtenidos ÷ {numero(total)} × {numero(ev.nota_maxima)}.</p>
+          {ev.plantilla ? (
+            <>
+              <h2>{preguntas.length} preguntas en el banco de la plantilla</h2>
+              <p>No todos los estudiantes reciben las {preguntas.length}. En los grupos {Object.entries(grupos).map(([g, v]) => `«${g}» (toma ${v.toma})`).join(' y ') || '—'} se sortean algunas preguntas por estudiante; las demás las reciben todos. Por eso cada examen vale {numero(porEstudiante)} puntos y no {numero(total)}.</p>
+              <p className="suave">Los {numero(total)} puntos son la suma de todo el banco, solo para referencia. La nota se calcula sobre {numero(ev.nota_maxima)} con los puntos del examen de cada estudiante.</p>
+            </>
+          ) : (
+            <>
+              <h2>{preguntas.length} {preguntas.length === 1 ? 'pregunta' : 'preguntas'} · {numero(total)} puntos</h2>
+              <p className="suave">La nota se calcula sobre {numero(ev.nota_maxima)}: puntos obtenidos ÷ {numero(total)} × {numero(ev.nota_maxima)}.</p>
+            </>
+          )}
 
           {!borrador && !ev.plantilla && <p className="vacio">Las preguntas solo se pueden cambiar en borrador.</p>}
           {ev.plantilla && <p className="vacio">Esta evaluación viene de una plantilla: cada estudiante recibe sus propios números y un grupo de preguntas distinto. Para cambiarla, importa la plantilla de nuevo.</p>}

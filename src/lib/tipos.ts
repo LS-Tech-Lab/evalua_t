@@ -86,6 +86,7 @@ export type EvaluacionPregunta = ContenidoPregunta & {
   evaluacion_id: string;
   orden: number;
   pregunta_origen_id: string | null;
+  grupo?: string | null;
 };
 
 export type IntentoDocente = {

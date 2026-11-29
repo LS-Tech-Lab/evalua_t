@@ -8,7 +8,7 @@ export function clienteAdmin(): SupabaseClient {
 }
 
 export class ErrorHttp extends Error {
-  constructor(public estado: number, mensaje: string) {
+  constructor(public estado: number, mensaje: string, public codigo?: string) {
     super(mensaje);
   }
 }
@@ -105,7 +105,7 @@ export async function auditar(
 
 /** Convierte cualquier error en una respuesta sin filtrar detalles internos. */
 export function responderError(req: Request, e: unknown): Response {
-  if (e instanceof ErrorHttp) return json(req, { error: e.message }, e.estado);
+  if (e instanceof ErrorHttp) return json(req, e.codigo ? { error: e.message, codigo: e.codigo } : { error: e.message }, e.estado);
   console.error(e);
   return json(req, { error: 'Error interno' }, 500);
 }

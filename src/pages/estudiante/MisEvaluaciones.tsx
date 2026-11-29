@@ -19,6 +19,7 @@ export default function MisEvaluaciones() {
 
   const alFallar = useCallback((e: unknown, porDefecto: string) => {
     if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
+    else if (e instanceof ErrorApi && e.codigo === 'cambiar_clave') navegar('/cambiar-clave', { replace: true });
     else setError(e instanceof Error ? e.message : porDefecto);
   }, [navegar]);
 
@@ -27,6 +28,7 @@ export default function MisEvaluaciones() {
       const [p, l, t, n, a] = await Promise.all([
         estudianteApi.perfil(), examenApi.listar(), talleresApi.listar(), talleresApi.resultados(), talleresApi.avisos(),
       ]);
+      if ('debe_cambiar_clave' in p) { navegar('/cambiar-clave', { replace: true }); return; }
       setPerfil(p); setEvals(l); setTalleres(t); setNotas(n); setAvisos(a);
     } catch (e) { alFallar(e, 'No se pudo cargar tu información. Intenta de nuevo.'); }
   }, [alFallar]);

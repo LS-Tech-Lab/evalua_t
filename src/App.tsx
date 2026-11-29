@@ -5,6 +5,7 @@ import { configurado } from './lib/supabase';
 import IngresoEstudiante from './pages/estudiante/IngresoEstudiante';
 
 // Cada pantalla se descarga solo cuando se necesita: el estudiante no baja el código del docente.
+const CambiarClave = lazy(() => import('./pages/estudiante/CambiarClave'));
 const MisEvaluaciones = lazy(() => import('./pages/estudiante/MisEvaluaciones'));
 const DocenteIngresar = lazy(() => import('./pages/docente/DocenteIngresar'));
 const Universidades = lazy(() => import('./pages/docente/Universidades'));
@@ -50,6 +51,7 @@ export default function App() {
       <Route path="/probar" element={<ProbarTelefono />} />
       {/* Pública: cualquiera puede comprobar un código de intento o un sello de reporte */}
       <Route path="/verificar" element={<Verificar />} />
+      <Route path="/cambiar-clave" element={<CambiarClave />} />
       <Route path="/mis-evaluaciones" element={<MisEvaluaciones />} />
       <Route path="/rendir/:intentoId" element={<RendirExamen />} />
       <Route path="/taller/:evaluacionId" element={<TallerEntrega />} />

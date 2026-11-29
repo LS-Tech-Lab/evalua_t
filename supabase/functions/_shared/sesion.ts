@@ -21,5 +21,7 @@ export async function exigirEstudiante(req: Request, admin: SupabaseClient): Pro
   const { data } = await admin.rpc('validar_sesion_estudiante', { p_token_hash: await sha256Hex(token) });
   const s = Array.isArray(data) ? data[0] : data;
   if (!s) throw new ErrorHttp(401, 'Sesión vencida');
+  // Entró con la clave temporal: hasta que cree la suya, el servidor no le entrega nada más.
+  if (s.debe_cambiar_clave) throw new ErrorHttp(403, 'Primero crea tu clave nueva.', 'cambiar_clave');
   return { membresiaId: s.membresia_id as string, universidadId: s.universidad_id as string };
 }

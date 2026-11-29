@@ -97,6 +97,9 @@ Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vi
 - Despliegue: migración 0012; función nueva `verificar-publico` (`--no-verify-jwt`); volver a desplegar `admin-evaluaciones` (ahora usa `_shared/sello.ts`); `vercel.json` con la ruta `/api/verificar/*` y `font-src` en la CSP. Pruebas: `supabase/tests/hito7.sql`, `npm run test:sello`.
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` deben ser idénticos (la prueba lo comprueba).
 
+### Borrar evaluaciones (migración 0014)
+Botón «Borrar» en la lista de evaluaciones. Si nadie la ha usado (sin intentos ni entregas), se elimina con sus preguntas. Si ya tiene intentos o entregas, **se archiva**: queda cerrada y oculta (esos registros no se destruyen). Si tiene reporte sellado o notas publicadas, no se toca. Todo queda en la auditoría. Despliegue: migración 0014 y volver a desplegar `admin-evaluaciones`. Prueba: `supabase/tests/hito9_borrar.sql`.
+
 ### Hito 8 · Resultados reales de eval3 dentro de la plataforma
 - Migración 0013: eventos `inicio`, `entrega` y `reanudar`; `registrar_sello_historico` (sello de eval3, origen `eval3`); `/verificar` entiende el sello de 64 caracteres y los códigos de entrega de 8 caracteres de eval3; `nombre_abreviado` ignora marcas como «(GOB)».
 - Los 10 intentos reales (con sus respuestas, variantes, horas, códigos originales y 25 eventos) se importaron a una evaluación **nueva y cerrada** hecha con `plantillas/eval3.json` (reglas reales del examen). La plataforma recalculó cada nota y las 10 salieron iguales a las de eval3. Los datos con cédulas y el respaldo **no** están en el repositorio.
@@ -148,6 +151,8 @@ psql -f supabase/migrations/0012_hito7_sello_y_verificacion.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito7.sql
 psql -f supabase/migrations/0013_hito8_historico_eval3.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito8.sql
+psql -f supabase/migrations/0014_borrar_evaluacion.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito9_borrar.sql
 npm run test:calc                                     # calculadora
 ```
 

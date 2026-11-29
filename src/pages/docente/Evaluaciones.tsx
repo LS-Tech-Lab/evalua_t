@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
+import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
@@ -20,7 +21,7 @@ export default function Evaluaciones() {
   const archivo = useRef<HTMLInputElement>(null);
 
   const cargar = useCallback(async () => {
-    const { data, error: e } = await supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).order('creado_en', { ascending: false });
+    const { data, error: e } = await supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).is('borrada_en', null).order('creado_en', { ascending: false });
     if (e) setError('No se pudieron cargar las evaluaciones.'); else setLista(data as Evaluacion[]);
   }, [uni.id]);
 
@@ -29,6 +30,25 @@ export default function Evaluaciones() {
       .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoId((x) => x || c[0]?.id || ''); });
     void cargar();
   }, [uni.id, cargar]);
+
+  const [aviso, setAviso] = useState('');
+  const [borrando, setBorrando] = useState('');
+
+  // Borra la evaluación (o la archiva si ya tiene intentos o entregas). El servidor decide y avisa.
+  async function borrar(e: Evaluacion) {
+    const texto = e.estado === 'borrador'
+      ? `¿Borrar «${e.titulo}»? No se puede deshacer.`
+      : `¿Borrar «${e.titulo}»? Si nadie la ha usado se elimina; si ya tiene intentos o entregas se archiva (se oculta y se cierra). No se puede deshacer.`;
+    if (!window.confirm(texto)) return;
+    setError(''); setAviso(''); setBorrando(e.id);
+    try {
+      const r = await adminEvalApi.borrarEvaluacion(uni.id, e.id);
+      setAviso(r === 'borrada' ? 'Evaluación borrada.' : 'Evaluación archivada: ya tenía intentos o entregas, por eso no se elimina del todo.');
+      await cargar();
+    } catch (er) {
+      setError(er instanceof Error ? er.message : 'No se pudo borrar la evaluación.');
+    } finally { setBorrando(''); }
+  }
 
   async function crear(ev: FormEvent) {
     ev.preventDefault();
@@ -86,6 +106,7 @@ export default function Evaluaciones() {
     <>
       <h1>Evaluaciones</h1>
       <p className="error" role="alert">{error}</p>
+      {aviso && <p className="ok" role="status">{aviso}</p>}
 
       {!lista ? <p role="status">Cargando…</p> : lista.length === 0 ? (
         <p className="vacio">Todavía no hay evaluaciones en {uni.nombre}. Crea el primero abajo.</p>
@@ -105,6 +126,7 @@ export default function Evaluaciones() {
                       ? <Link to={`${e.id}/entregas`}>Entregas</Link>
                       : <Link to={`${e.id}/calificar`}>Calificar</Link>)}
                     {e.estado !== 'borrador' && <Link to={`${e.id}/reporte`}>Reporte</Link>}
+                    <button className="peligro" disabled={borrando === e.id} onClick={() => void borrar(e)}>Borrar</button>
                   </td>
                 </tr>
               ))}

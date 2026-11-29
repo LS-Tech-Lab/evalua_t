@@ -8,6 +8,8 @@
 | 7 | Excel con formato y sello de verificación, página pública `/verificar` | Hecho y desplegado (0012, `verificar-publico`, `admin-evaluaciones` v3). Falta probar «Descargar Excel con sello» con un inicio de sesión real |
 | 8 | Importar los 11 estudiantes y 10 intentos reales de eval3, migrar el sello `e326fb9e…`, guardar eventos | Hecho (0013): 10 intentos y 25 eventos importados a una evaluación nueva y cerrada, notas idénticas a eval3; sello `e326fb9e…` registrado; `verificar-publico` v2. Falta que el docente lo verifique en `/verificar` |
 
+| — | Borrar evaluaciones de prueba o en borrador | Hecho y desplegado (0014, `admin-evaluaciones` v4). Falta probar el botón en el navegador |
+
 ## Decisiones abiertas
 - Dirección definitiva de la página pública (hoy temporal: https://plataforma-educativa-ruddy.vercel.app; el Excel toma la dirección desde donde se descarga).
 - Confirmar supuestos de `plantillas/eval3.json`: nota al entregar sí, respuestas correctas al cerrar.

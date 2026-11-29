@@ -157,6 +157,8 @@ export const adminEvalApi = {
     adminEval<{ filas: FilaReporte[] }>({ accion: 'reporte', universidad_id, evaluacion_id }).then((r) => r.filas),
   sellarReporte: (universidad_id: string, evaluacion_id: string) =>
     adminEval<SelloReporte>({ accion: 'sellar_reporte', universidad_id, evaluacion_id }),
+  borrarEvaluacion: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<{ resultado: 'borrada' | 'archivada' }>({ accion: 'borrar_evaluacion', universidad_id, evaluacion_id }).then((r) => r.resultado),
   panel: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ filas: FilaPanel[]; ahora: string }>({ accion: 'panel', universidad_id, evaluacion_id }),
   eventos: (universidad_id: string, intento_id: string) =>

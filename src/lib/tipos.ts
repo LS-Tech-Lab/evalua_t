@@ -67,6 +67,7 @@ export type Evaluacion = {
   tam_max_mb: number;
   mostrar_detalle: boolean;
   notas_publicadas: boolean;
+  borrada_en?: string | null;
   /** Ver la nota apenas se entrega (sin esperar a «Publicar notas»). */
   nota_al_entregar: boolean;
   /** Cuándo el estudiante ve las respuestas correctas de sus errores. */

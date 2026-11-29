@@ -1,6 +1,6 @@
 // Acciones del docente sobre talleres y reportes (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
-//   sellar_reporte, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora
+//   sellar_reporte, borrar_evaluacion, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora
 // La publicación de notas y la calificación se hacen directo en la base con el JWT del docente.
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import { descifrar } from '../_shared/seguridad.ts';
@@ -15,6 +15,7 @@ const ERRORES: Record<string, [number, string]> = {
   motivo_invalido: [400, 'Escribe el motivo (de 3 a 300 caracteres).'],
   notas_publicadas: [409, 'Oculta las notas antes de anular un intento ya enviado.'],
   ventana_pasada: [409, 'La fecha de cierre ya pasó: cámbiala antes de abrir.'],
+  con_sello: [409, 'No se puede borrar: ya tiene un reporte sellado.'],
 };
 function traducir(e: { message?: string } | null): never {
   const k = Object.keys(ERRORES).find((x) => e?.message?.includes(x));
@@ -98,6 +99,14 @@ Deno.serve(async (req) => {
           if (!e2.message?.includes('duplicate')) traducir(e2);
         }
         throw new Error('No se pudo generar un código único');
+      }
+
+      // Borra la evaluación si nadie la ha usado; si ya tiene intentos o entregas, la archiva (se oculta y se cierra).
+      case 'borrar_evaluacion': {
+        if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+        const { data, error } = await admin.rpc('borrar_evaluacion', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_actor: docenteId });
+        if (error) traducir(error);
+        return json(req, { resultado: data });
       }
 
       // ---------------------------------------------------------- panel en vivo (Hito 6)

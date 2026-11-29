@@ -217,7 +217,14 @@ export default function RendirExamen() {
     if (!datos || cierre) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const alOcultar = () => { if (document.visibilityState === 'hidden') void avisarSalida(); };
-    const alPerderFoco = () => { clearTimeout(t); t = setTimeout(() => { if (!document.hasFocus()) void avisarSalida(); }, 300); };
+    // En celulares y tabletas la ventana pierde el foco sin que el estudiante salga (barra de notificaciones,
+    // pantalla dividida, menú de compartir, teclado). Allí solo cuenta cuando la pestaña queda oculta.
+    const tactil = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const alPerderFoco = () => {
+      if (tactil) return;
+      clearTimeout(t);
+      t = setTimeout(() => { if (!document.hasFocus()) void avisarSalida(); }, 300);
+    };
     const alVolver = () => { if (document.visibilityState === 'visible' && localStorage.getItem(claveSalida(intentoId))) void avisarSalida(); };
     document.addEventListener('visibilitychange', alOcultar);
     document.addEventListener('visibilitychange', alVolver);

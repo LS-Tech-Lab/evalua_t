@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, EvaluacionPregunta, Pregunta, Universidad } from '../../lib/tipos';
 import { TIPOS, aLocal, deLocal, mensajeError, numero, respuestaEsperada } from '../../lib/util';
+
+type Pestana = 'resumen' | 'preguntas' | 'config';
 
 type Config = {
   titulo: string; instrucciones: string; abre: string; cierra: string;
@@ -29,6 +31,8 @@ export default function EvaluacionDetalle() {
   const [cfg, setCfg] = useState<Config | null>(null);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('tab') ?? 'resumen') as Pestana;
   const [modo, setModo] = useState<null | 'nueva' | 'banco' | { editar: EvaluacionPregunta }>(null);
 
   const cargar = useCallback(async () => {
@@ -134,134 +138,237 @@ export default function EvaluacionDetalle() {
 
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setCfg({ ...cfg, [k]: v });
 
+  const paso = ev.notas_publicadas ? 3 : ev.estado === 'publicada' ? 1 : borrador ? 0 : 2;
+  const estadoTxt = ['Borrador', 'Publicada', 'Cerrada', 'Notas publicadas'][paso];
+  const PASOS = ['Borrador', 'Publicada', 'Cerrada', 'Notas publicadas'];
+  const fecha = (v: string | null) => (v ? new Date(v).toLocaleString('es-VE', { dateStyle: 'medium', timeStyle: 'short' }) : 'Sin definir');
+  const pestanas: { id: Pestana; texto: string }[] = [
+    { id: 'resumen', texto: 'Resumen' },
+    ...(taller ? [] : [{ id: 'preguntas' as Pestana, texto: `Preguntas (${preguntas.length})` }]),
+    { id: 'config', texto: 'Configuración' },
+  ];
+  const sec: Pestana = pestanas.some((p) => p.id === tab) ? tab : 'resumen';
+  const irA = (t: Pestana) => setParams(t === 'resumen' ? {} : { tab: t }, { replace: true });
+
+  // Siguiente paso recomendado, según el estado.
+  let siguiente: { titulo: string; texto: string; boton: React.ReactNode };
+  if (borrador) {
+    const falta = !taller && preguntas.length === 0;
+    siguiente = {
+      titulo: `Prepara y publica el ${nombre}`,
+      texto: falta ? 'Aún no tiene preguntas. Agrégalas y luego publica.'
+        : `Revisa la configuración. Al publicar, los estudiantes del curso lo verán desde la fecha de apertura y recibirán un aviso. ${taller ? 'Necesita fechas de apertura y cierre.' : 'Necesita fechas de apertura y cierre.'}`,
+      boton: falta
+        ? <button className="primario" onClick={() => irA('preguntas')}>Agregar preguntas</button>
+        : <button className="primario" onClick={() => void cambiarEstado('publicada')}>Publicar {nombre}</button>,
+    };
+  } else if (paso === 1) {
+    siguiente = {
+      titulo: 'Los estudiantes ya pueden entregar',
+      texto: taller ? 'Cuando cierre el plazo, califica las entregas y publica las notas.' : 'Sigue el avance en vivo. Cuando cierre el plazo, califica lo pendiente y publica las notas.',
+      boton: taller ? <Link className="boton primario" to="entregas">Ver entregas</Link> : <Link className="boton primario" to="en-vivo">Abrir panel en vivo</Link>,
+    };
+  } else if (paso === 2) {
+    siguiente = {
+      titulo: 'Publica las notas cuando termines de calificar',
+      texto: taller ? 'Todas las entregas deben estar calificadas.' : 'No puede haber respuestas sin calificar. Al publicar, los estudiantes reciben un aviso.',
+      boton: <button className="primario" onClick={() => void alternarNotas(true)}>Publicar notas</button>,
+    };
+  } else {
+    siguiente = {
+      titulo: 'Las notas están publicadas',
+      texto: 'Los estudiantes ya ven su resultado en «Mis notas». Puedes ocultarlas si necesitas corregir algo.',
+      boton: <button onClick={() => void alternarNotas(false)}>Ocultar notas</button>,
+    };
+  }
+
   return (
     <>
-      <p><Link to="../evaluaciones">← Evaluaciones</Link></p>
-      <h1>{ev.titulo}</h1>
-      <p className="suave">
-        {curso ? `${curso.codigo} · ${curso.nombre}` : ''} · <span className={`etiqueta ${borrador ? '' : 'ok'}`}>{borrador ? 'Borrador' : ev.estado === 'publicada' ? 'Publicada' : 'Cerrada'}</span>
-        {!borrador && <> · {taller ? <Link to="entregas">Ver entregas y calificar</Link> : <Link to="calificar">Ver intentos y calificar</Link>} · <Link to="reporte">Reporte</Link>{!taller && <> · <Link to="en-vivo">Panel en vivo</Link></>}</>}
-      </p>
-      <p className="error" role="alert">{error}</p>
-      <p className="ok" role="status">{aviso}</p>
-      {!borrador && <p className="vacio">Está publicado: solo puedes cambiar el título, las instrucciones y las fechas. Para cambiar preguntas o configuración, vuelve a borrador (solo si nadie lo ha empezado).</p>}
-
-      <section className="panel" aria-labelledby="cfg">
-        <h2 id="cfg">Configuración</h2>
-        <form onSubmit={guardarConfig}>
-          <label htmlFor="c-tit">Título</label>
-          <input id="c-tit" value={cfg.titulo} onChange={(e) => set('titulo', e.target.value)} required maxLength={160} />
-          <label htmlFor="c-ins">Instrucciones</label>
-          <textarea id="c-ins" rows={3} value={cfg.instrucciones} onChange={(e) => set('instrucciones', e.target.value)} maxLength={5000} />
-          <div className="formulario fila">
-            <div><label htmlFor="c-ab">Abre</label><input id="c-ab" type="datetime-local" value={cfg.abre} onChange={(e) => set('abre', e.target.value)} /></div>
-            <div><label htmlFor="c-ci">Cierra</label><input id="c-ci" type="datetime-local" value={cfg.cierra} onChange={(e) => set('cierra', e.target.value)} /></div>
-            {taller ? (
-              <>
-                <div><label htmlFor="c-ma">Archivos máximos (1–5)</label><input id="c-ma" inputMode="numeric" value={cfg.maxArch} onChange={(e) => set('maxArch', e.target.value)} disabled={!borrador} /></div>
-                <div><label htmlFor="c-tm">Tamaño máximo por archivo (MB, 1–25)</label><input id="c-tm" inputMode="numeric" value={cfg.tamMax} onChange={(e) => set('tamMax', e.target.value)} disabled={!borrador} /></div>
-              </>
-            ) : (
-              <>
-                <div><label htmlFor="c-ti">Tiempo límite (min)</label><input id="c-ti" inputMode="numeric" value={cfg.tiempo} onChange={(e) => set('tiempo', e.target.value)} disabled={!borrador} placeholder="Sin límite" /></div>
-                <div><label htmlFor="c-in">Intentos</label><input id="c-in" inputMode="numeric" value={cfg.intentos} onChange={(e) => set('intentos', e.target.value)} disabled={!borrador} /></div>
-              </>
-            )}
-            <div><label htmlFor="c-nm">Nota máxima</label><input id="c-nm" inputMode="decimal" value={cfg.notaMax} onChange={(e) => set('notaMax', e.target.value)} disabled={!borrador} /></div>
+      <nav aria-label="Ruta" className="migas"><Link to="../evaluaciones">Evaluaciones</Link><span aria-hidden="true">/</span><span>{ev.titulo}</span></nav>
+      <header className="cab-eval">
+        <div>
+          <h1>{ev.titulo}</h1>
+          <p className="suave">{curso ? `${curso.codigo} · ${curso.nombre}` : ''}{' '}<span className={`etiqueta ${paso > 0 ? 'ok' : ''}`}>{estadoTxt}</span></p>
+        </div>
+        {!borrador && (
+          <div className="acciones-cab">
+            <Link className="boton" to={taller ? 'entregas' : 'calificar'}>Calificar</Link>
+            <Link className="boton" to="reporte">Reporte</Link>
+            {!taller && <Link className="boton" to="en-vivo">En vivo</Link>}
           </div>
-          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.detalle} onChange={(e) => set('detalle', e.target.checked)} /> Cuando publique las notas, el estudiante puede ver sus respuestas y el puntaje por pregunta (la respuesta correcta solo si lo permites abajo)</label>}
-          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.notaAlEntregar} onChange={(e) => set('notaAlEntregar', e.target.checked)} /> El estudiante ve su nota y su resultado por partes apenas entrega (sin esperar a «Publicar notas»)</label>}
-          {!taller && (
-            <>
-              <label htmlFor="cor">Respuestas correctas de sus errores</label>
-              <select id="cor" value={cfg.correctas} onChange={(e) => set('correctas', e.target.value as Config['correctas'])}>
-                <option value="nunca">Nunca se muestran</option>
-                <option value="al_entregar">Al entregar</option>
-                <option value="al_cerrar">Después del cierre del examen</option>
-              </select>
-              <p className="suave">Elige «después del cierre» si algún estudiante aún puede rendir: así nadie ve las respuestas antes de tiempo.</p>
-            </>
+        )}
+      </header>
+
+      <ol className="pasos" aria-label="Avance de la evaluación">
+        {PASOS.map((t, i) => (
+          <li key={t} className={i < paso ? 'hecho' : i === paso ? 'actual' : ''} aria-current={i === paso ? 'step' : undefined}>
+            <span className="punto" aria-hidden="true">{i < paso ? '✓' : i + 1}</span>{t}
+          </li>
+        ))}
+      </ol>
+
+      <div className="avisos" aria-live="polite">
+        {error && <p className="error" role="alert">{error}</p>}
+        {aviso && <p className="ok" role="status">{aviso}</p>}
+      </div>
+
+      <div className="pestanas" role="tablist" aria-label="Secciones">
+        {pestanas.map((p) => (
+          <button key={p.id} role="tab" id={`t-${p.id}`} aria-selected={sec === p.id} aria-controls={`s-${p.id}`}
+            className={sec === p.id ? 'activa' : ''} onClick={() => irA(p.id)}>{p.texto}</button>
+        ))}
+      </div>
+
+      {sec === 'resumen' && (
+        <div role="tabpanel" id="s-resumen" aria-labelledby="t-resumen">
+          <section className="panel siguiente">
+            <div>
+              <h2>{siguiente.titulo}</h2>
+              <p>{siguiente.texto}</p>
+            </div>
+            <div className="siguiente-boton">{siguiente.boton}</div>
+          </section>
+
+          <section className="panel" aria-labelledby="datos">
+            <h2 id="datos">Datos clave</h2>
+            <dl className="datos-clave">
+              <div><dt>Abre</dt><dd>{fecha(ev.abre_en)}</dd></div>
+              <div><dt>Cierra</dt><dd>{fecha(ev.cierra_en)}</dd></div>
+              {taller ? (
+                <>
+                  <div><dt>Archivos por entrega</dt><dd>hasta {ev.max_archivos}</dd></div>
+                  <div><dt>Tamaño por archivo</dt><dd>hasta {ev.tam_max_mb} MB</dd></div>
+                </>
+              ) : (
+                <>
+                  <div><dt>Tiempo límite</dt><dd>{ev.tiempo_limite_min ? `${ev.tiempo_limite_min} min` : 'Sin límite'}</dd></div>
+                  <div><dt>Intentos</dt><dd>{ev.intentos}</dd></div>
+                  <div><dt>Preguntas</dt><dd>{preguntas.length} · {numero(total)} puntos</dd></div>
+                </>
+              )}
+              <div><dt>Nota máxima</dt><dd>{numero(ev.nota_maxima)}</dd></div>
+            </dl>
+            <p className="suave"><button className="enlace-btn" onClick={() => irA('config')}>Cambiar configuración</button></p>
+          </section>
+
+          {!borrador && (
+            <section className="panel" aria-labelledby="mas">
+              <h2 id="mas">Otras opciones</h2>
+              <p className="suave">Volver a borrador solo es posible si nadie ha empezado y las notas no están publicadas. Así puedes cambiar preguntas y reglas.</p>
+              <button onClick={() => void cambiarEstado('borrador')} disabled={ev.notas_publicadas}>Volver a borrador</button>
+            </section>
           )}
-          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.aleatPreg} onChange={(e) => set('aleatPreg', e.target.checked)} disabled={!borrador} /> Orden aleatorio de preguntas</label>}
-          {!taller && <label className="radio-linea"><input type="checkbox" checked={cfg.aleatOpc} onChange={(e) => set('aleatOpc', e.target.checked)} disabled={!borrador} /> Orden aleatorio de opciones</label>}
-          {!taller && <p className="suave">El tiempo corre desde que el estudiante comienza y nunca pasa de la hora de cierre.</p>}
-          <button className="primario">Guardar configuración</button>
-        </form>
-      </section>
+        </div>
+      )}
 
-      {!taller && <section className="panel" aria-labelledby="pre">
-        <h2 id="pre">Preguntas ({preguntas.length}) · {numero(total)} puntos</h2>
-        <p className="suave">La nota se calcula sobre {numero(ev.nota_maxima)}: puntos obtenidos ÷ {numero(total)} × {numero(ev.nota_maxima)}.</p>
+      {sec === 'preguntas' && !taller && (
+        <section className="panel" role="tabpanel" id="s-preguntas" aria-labelledby="t-preguntas">
+          <h2>{preguntas.length} {preguntas.length === 1 ? 'pregunta' : 'preguntas'} · {numero(total)} puntos</h2>
+          <p className="suave">La nota se calcula sobre {numero(ev.nota_maxima)}: puntos obtenidos ÷ {numero(total)} × {numero(ev.nota_maxima)}.</p>
 
-        {ev.plantilla && <p className="vacio">Esta evaluación viene de una plantilla: cada estudiante recibe sus propios números y un grupo de preguntas distinto. Para cambiarla, importa la plantilla de nuevo.</p>}
+          {!borrador && !ev.plantilla && <p className="vacio">Las preguntas solo se pueden cambiar en borrador.</p>}
+          {ev.plantilla && <p className="vacio">Esta evaluación viene de una plantilla: cada estudiante recibe sus propios números y un grupo de preguntas distinto. Para cambiarla, importa la plantilla de nuevo.</p>}
 
-        {preguntas.length === 0 ? <p className="vacio">Aún no hay preguntas.</p> : (
-          <ol className="lista-preguntas">
-            {preguntas.map((p, i) => (
-              <li key={p.id}>
-                <div className="meta"><span className="etiqueta">{TIPOS[p.tipo]}</span><span className="suave">{numero(p.puntaje)} pt</span></div>
-                <p className="enunciado">{p.enunciado}</p>
-                <p className="suave">Correcta: {respuestaEsperada(p)}</p>
-                {editable && (
-                  <div className="acciones">
-                    <button onClick={() => void mover(i, -1)} disabled={i === 0} aria-label="Subir pregunta">↑</button>
-                    <button onClick={() => void mover(i, 1)} disabled={i === preguntas.length - 1} aria-label="Bajar pregunta">↓</button>
-                    <button onClick={() => setModo({ editar: p })}>Editar</button>
-                    <button onClick={() => void quitar(p)}>Quitar</button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
+          {preguntas.length === 0 ? <p className="vacio">Aún no hay preguntas.</p> : (
+            <ol className="lista-preguntas">
+              {preguntas.map((p, i) => (
+                <li key={p.id}>
+                  <div className="meta"><span className="etiqueta">{TIPOS[p.tipo]}</span><span className="suave">{numero(p.puntaje)} pt</span></div>
+                  <p className="enunciado">{p.enunciado}</p>
+                  <p className="suave">Correcta: {respuestaEsperada(p)}</p>
+                  {editable && (
+                    <div className="acciones">
+                      <button onClick={() => void mover(i, -1)} disabled={i === 0} aria-label="Subir pregunta">↑</button>
+                      <button onClick={() => void mover(i, 1)} disabled={i === preguntas.length - 1} aria-label="Bajar pregunta">↓</button>
+                      <button onClick={() => setModo({ editar: p })}>Editar</button>
+                      <button onClick={() => void quitar(p)}>Quitar</button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
 
-        {editable && modo === null && (
-          <p className="acciones">
-            <button onClick={() => setModo('nueva')}>+ Nueva pregunta</button>
-            <button onClick={() => setModo('banco')}>+ Agregar del banco</button>
-          </p>
-        )}
-        {editable && modo === 'nueva' && (
-          <EditorPregunta conEtiquetas={false} etiquetaBoton="Agregar al examen" onGuardar={agregarNueva} onCancelar={() => setModo(null)} />
-        )}
-        {editable && modo && typeof modo === 'object' && 'editar' in modo && (
-          <EditorPregunta key={modo.editar.id} inicial={modo.editar} conEtiquetas={false} etiquetaBoton="Guardar cambios"
-            onGuardar={(d) => editarExistente(modo.editar, d)} onCancelar={() => setModo(null)} />
-        )}
-        {editable && modo === 'banco' && (
-          <SelectorBanco uni={uni} cursoId={ev.curso_id} yaUsadas={preguntas.map((p) => p.pregunta_origen_id).filter(Boolean) as string[]}
-            siguienteOrden={preguntas.length ? Math.max(...preguntas.map((p) => p.orden)) + 1 : 1} evaluacionId={ev.id}
-            onListo={async () => { setModo(null); await cargar(); }} onCancelar={() => setModo(null)} />
-        )}
-      </section>}
-
-      <section className="panel" aria-labelledby="pub">
-        <h2 id="pub">Publicación</h2>
-        {borrador ? (
-          <>
-            <p>Al publicar, los estudiantes matriculados en el curso verán {nombre === 'taller' ? 'el taller' : 'el examen'} desde la fecha de apertura y recibirán un aviso. {taller ? 'Debe tener fechas de apertura y cierre.' : 'Debe tener al menos una pregunta y fechas de apertura y cierre.'}</p>
-            <button className="primario" onClick={() => void cambiarEstado('publicada')}>Publicar {nombre}</button>
-          </>
-        ) : (
-          <button onClick={() => void cambiarEstado('borrador')} disabled={ev.notas_publicadas}>Volver a borrador</button>
-        )}
-      </section>
-
-      {!borrador && (
-        <section className="panel" aria-labelledby="notas">
-          <h2 id="notas">Notas</h2>
-          {ev.notas_publicadas ? (
-            <>
-              <p className="ok">Las notas están publicadas: los estudiantes ya las ven.</p>
-              <button onClick={() => void alternarNotas(false)}>Ocultar notas</button>
-            </>
-          ) : (
-            <>
-              <p>Cuando termines de calificar, publica las notas. {taller ? 'Todas las entregas deben estar calificadas.' : 'El examen debe haber cerrado y no tener respuestas sin calificar.'}</p>
-              <button className="primario" onClick={() => void alternarNotas(true)}>Publicar notas</button>
-            </>
+          {editable && modo === null && (
+            <p className="acciones">
+              <button className="primario" onClick={() => setModo('nueva')}>+ Nueva pregunta</button>
+              <button onClick={() => setModo('banco')}>+ Agregar del banco</button>
+            </p>
+          )}
+          {editable && modo === 'nueva' && (
+            <EditorPregunta conEtiquetas={false} etiquetaBoton="Agregar al examen" onGuardar={agregarNueva} onCancelar={() => setModo(null)} />
+          )}
+          {editable && modo && typeof modo === 'object' && 'editar' in modo && (
+            <EditorPregunta key={modo.editar.id} inicial={modo.editar} conEtiquetas={false} etiquetaBoton="Guardar cambios"
+              onGuardar={(d) => editarExistente(modo.editar, d)} onCancelar={() => setModo(null)} />
+          )}
+          {editable && modo === 'banco' && (
+            <SelectorBanco uni={uni} cursoId={ev.curso_id} yaUsadas={preguntas.map((p) => p.pregunta_origen_id).filter(Boolean) as string[]}
+              siguienteOrden={preguntas.length ? Math.max(...preguntas.map((p) => p.orden)) + 1 : 1} evaluacionId={ev.id}
+              onListo={async () => { setModo(null); await cargar(); }} onCancelar={() => setModo(null)} />
           )}
         </section>
+      )}
+
+      {sec === 'config' && (
+        <form onSubmit={guardarConfig} role="tabpanel" id="s-config" aria-labelledby="t-config">
+          {!borrador && <p className="vacio">Ya está publicado: solo puedes cambiar el título, las instrucciones, las fechas y lo que ven los estudiantes. Lo demás está bloqueado para que nadie sea evaluado con reglas distintas.</p>}
+
+          <section className="panel">
+            <h2>General</h2>
+            <label htmlFor="c-tit">Título</label>
+            <input id="c-tit" value={cfg.titulo} onChange={(e) => set('titulo', e.target.value)} required maxLength={160} />
+            <label htmlFor="c-ins">Instrucciones para el estudiante</label>
+            <textarea id="c-ins" rows={3} value={cfg.instrucciones} onChange={(e) => set('instrucciones', e.target.value)} maxLength={5000} />
+          </section>
+
+          <section className="panel">
+            <h2>Fechas y reglas</h2>
+            <div className="formulario fila">
+              <div><label htmlFor="c-ab">Abre</label><input id="c-ab" type="datetime-local" value={cfg.abre} onChange={(e) => set('abre', e.target.value)} /></div>
+              <div><label htmlFor="c-ci">Cierra</label><input id="c-ci" type="datetime-local" value={cfg.cierra} onChange={(e) => set('cierra', e.target.value)} /></div>
+              {taller ? (
+                <>
+                  <div><label htmlFor="c-ma">Archivos máximos (1–5)</label><input id="c-ma" inputMode="numeric" value={cfg.maxArch} onChange={(e) => set('maxArch', e.target.value)} disabled={!borrador} /></div>
+                  <div><label htmlFor="c-tm">Tamaño por archivo (MB, 1–25)</label><input id="c-tm" inputMode="numeric" value={cfg.tamMax} onChange={(e) => set('tamMax', e.target.value)} disabled={!borrador} /></div>
+                </>
+              ) : (
+                <>
+                  <div><label htmlFor="c-ti">Tiempo límite (min)</label><input id="c-ti" inputMode="numeric" value={cfg.tiempo} onChange={(e) => set('tiempo', e.target.value)} disabled={!borrador} placeholder="Sin límite" /></div>
+                  <div><label htmlFor="c-in">Intentos</label><input id="c-in" inputMode="numeric" value={cfg.intentos} onChange={(e) => set('intentos', e.target.value)} disabled={!borrador} /></div>
+                </>
+              )}
+              <div><label htmlFor="c-nm">Nota máxima</label><input id="c-nm" inputMode="decimal" value={cfg.notaMax} onChange={(e) => set('notaMax', e.target.value)} disabled={!borrador} /></div>
+            </div>
+            {!taller && (
+              <>
+                <label className="radio-linea"><input type="checkbox" checked={cfg.aleatPreg} onChange={(e) => set('aleatPreg', e.target.checked)} disabled={!borrador} /> Orden aleatorio de preguntas</label>
+                <label className="radio-linea"><input type="checkbox" checked={cfg.aleatOpc} onChange={(e) => set('aleatOpc', e.target.checked)} disabled={!borrador} /> Orden aleatorio de opciones</label>
+                <p className="suave">El tiempo corre desde que el estudiante comienza y nunca pasa de la hora de cierre.</p>
+              </>
+            )}
+          </section>
+
+          {!taller && (
+            <section className="panel">
+              <h2>Qué ve el estudiante</h2>
+              <label className="radio-linea"><input type="checkbox" checked={cfg.notaAlEntregar} onChange={(e) => set('notaAlEntregar', e.target.checked)} /> Ver su nota apenas entrega, sin esperar a «Publicar notas»</label>
+              <label className="radio-linea"><input type="checkbox" checked={cfg.detalle} onChange={(e) => set('detalle', e.target.checked)} /> Ver sus respuestas y el puntaje por pregunta cuando publique las notas</label>
+              <label htmlFor="cor">Mostrar la respuesta correcta de sus errores</label>
+              <select id="cor" value={cfg.correctas} onChange={(e) => set('correctas', e.target.value as Config['correctas'])}>
+                <option value="nunca">Nunca</option>
+                <option value="al_entregar">Al entregar</option>
+                <option value="al_cerrar">Después del cierre</option>
+              </select>
+              <p className="suave">Elige «después del cierre» si algún estudiante aún puede rendir: así nadie ve las respuestas antes de tiempo.</p>
+            </section>
+          )}
+
+          <div className="barra-guardar">
+            <button type="button" onClick={() => setCfg(aConfig(ev))}>Descartar cambios</button>
+            <button className="primario">Guardar cambios</button>
+          </div>
+        </form>
       )}
     </>
   );

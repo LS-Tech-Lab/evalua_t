@@ -19,6 +19,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, { error: 'Método no permitido' }, 405);
 
   try {
+    // Defensa extra contra peticiones desde otros sitios (igual que en estudiante-examen).
+    if (req.headers.get('x-requested-with') !== 'plataforma') throw new ErrorHttp(400, 'Petición no válida');
+
     const admin = clienteAdmin();
     const ruta = new URL(req.url).pathname.split('/').filter(Boolean).pop();
 

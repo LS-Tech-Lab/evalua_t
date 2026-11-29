@@ -355,3 +355,50 @@ button.peligro:not(.enlace) { border-color: var(--error); }
   .veredicto.si { background: rgba(46, 125, 50, .09); }
   .veredicto.mal { background: rgba(198, 40, 40, .09); }
 }
+
+/* Tablas como tarjetas en pantallas angostas: cada fila es una tarjeta y cada celda muestra el nombre de su columna. */
+@media (max-width: 640px) {
+  .tabla-envoltura { overflow: visible; background: none; border: 0; box-shadow: none; border-radius: 0; }
+  .tabla-envoltura table, .tabla-envoltura tbody, .tabla-envoltura tr, .tabla-envoltura td { display: block; width: 100%; }
+  .tabla-envoltura thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabla-envoltura tr { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-tile); box-shadow: var(--sombra); margin: 0 0 .75rem; padding: .35rem 0; overflow: hidden; }
+  .tabla-envoltura tr.fila-error { background: rgba(198, 40, 40, .10); background: color-mix(in srgb, var(--error) 10%, var(--superficie)); }
+  .tabla-envoltura tr.fila-alerta { background: rgba(180, 83, 9, .12); background: color-mix(in srgb, var(--alerta) 12%, var(--superficie)); }
+  .tabla-envoltura td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 1rem; border-bottom: 0; text-align: right; overflow-wrap: anywhere; }
+  .tabla-envoltura td::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--suave); font-size: .8rem; font-weight: 500; text-align: left; }
+  .tabla-envoltura td:not([data-label]) { justify-content: flex-start; text-align: left; }
+  .tabla-envoltura td:first-child { font-weight: 600; font-size: 1.02rem; padding-top: .7rem; }
+  .tabla-envoltura td.acciones, .tabla-envoltura td .acciones-fila { justify-content: flex-start; flex-wrap: wrap; }
+  .tabla-envoltura td:empty { display: none; }
+}
+
+/* Tableta vertical */
+@media (max-width: 768px) {
+  h1 { font-size: 1.65rem; }
+  .contenido { padding: 0 .25rem 3rem; }
+  .tarjeta-centrada { margin: 6vh auto; }
+  .acciones-cab { flex-wrap: wrap; }
+}
+
+/* Teléfonos pequeños (360 px o menos) */
+@media (max-width: 380px) {
+  h1 { font-size: 1.45rem; }
+  .tarjeta-centrada { padding: 1.5rem 1.1rem; }
+  .pagina-estrecha, .examen { padding-left: .9rem; padding-right: .9rem; }
+  .enunciado-grande { font-size: 1.15rem; }
+  .tile strong { font-size: 1.55rem; }
+  .opcion { padding: .6rem .85rem; }
+  button, .boton { padding-left: 1rem; padding-right: 1rem; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+}
+
+/* Impresión (reporte y resultado): sin menús ni botones */
+@media print {
+  :root, :root[data-tema="oscuro"] { color-scheme: light; --fondo: #fff; --superficie: #fff; --texto: #000; --suave: #333; --borde: #bbb; }
+  body { background: #fff; }
+  .cabecera, .nav-pildora, .migas, .acciones-cab, .pestanas, .pasos, .calc-flotante, button, .boton, .acciones { display: none !important; }
+  .marco { padding: 0; min-height: 0; }
+  .contenido { max-width: none; padding: 0; }
+  .tabla-envoltura { overflow: visible; box-shadow: none; border-color: #bbb; }
+  tr { break-inside: avoid; }
+}

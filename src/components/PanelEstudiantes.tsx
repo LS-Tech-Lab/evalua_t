@@ -49,8 +49,8 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
 
   return (
     <>
-      <p className="error" role="alert">{error}</p>
-      <p className="ok" role="status">{aviso}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {aviso && <p className="ok" role="status">{aviso}</p>}
 
       {recien.length > 0 && (
         <section className="aviso-codigos" aria-labelledby="rc">

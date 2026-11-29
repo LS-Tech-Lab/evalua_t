@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { adminEvalApi } from '../../lib/api';
+import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EntregaFila, Evaluacion, Universidad } from '../../lib/tipos';
 import { fecha, mensajeError, numero } from '../../lib/util';
@@ -44,8 +45,9 @@ export default function EntregasTaller() {
   const entregaron = filas.filter((f) => f.archivos.length > 0).length;
   return (
     <>
-      <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
-      <h1>Entregas: {ev.titulo}</h1>
+      <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'Entregas' }]}
+        titulo={ev.titulo} sub="Entregas del taller" />
+      <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo="taller" />
       <div className="tiles">
         <div className="tile destacado">
           <strong>{entregaron}<small> de {filas.length}</small></strong><span>Entregaron</span>
@@ -62,7 +64,6 @@ export default function EntregasTaller() {
         {ev.notas_publicadas
           ? <><span className="etiqueta ok">Notas publicadas</span><button onClick={() => void publicar(false)}>Ocultar notas</button></>
           : <button className="primario" onClick={() => void publicar(true)}>Publicar notas</button>}
-        <Link className="boton" to={`../evaluaciones/${ev.id}/reporte`}>Reporte</Link>
       </p>
 
       <div className="tabla-envoltura">

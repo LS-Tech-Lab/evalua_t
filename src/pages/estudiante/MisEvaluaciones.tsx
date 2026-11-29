@@ -53,7 +53,7 @@ export default function MisEvaluaciones() {
     setIniciando(null);
   }
 
-  if (!perfil && error) return <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main>;
+  if (!perfil && error) return <main className="tarjeta-centrada">{error && <p className="error" role="alert">{error}</p>}</main>;
   if (!perfil || !evals) return <p className="centrado" role="status">Cargando…</p>;
 
   const vigentes = evals.filter((e) => e.ventana !== 'cerrada' || e.intento_en_curso);
@@ -79,7 +79,7 @@ export default function MisEvaluaciones() {
       </div>
 
       {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
-      <p className="error" role="alert">{error}</p>
+      {error && <p className="error" role="alert">{error}</p>}
 
       {avisos.length > 0 && (
         <section aria-labelledby="avi">

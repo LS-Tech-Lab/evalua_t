@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero, respuestaEsperada } from '../../lib/util';
@@ -44,8 +45,9 @@ export default function CalificarEvaluacion() {
 
   return (
     <>
-      <p><Link to="..">← {ev.titulo}</Link></p>
-      <h1>Calificar: {ev.titulo}</h1>
+      <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'Calificar' }]}
+        titulo={ev.titulo} sub="Calificar intentos" />
+      <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo="examen" />
       <p className="suave">
         {intentos.length} intentos · {enviados.length} enviados · {enviados.filter((i) => i.pendientes > 0).length} por calificar
         {promedio != null && <> · promedio {numero(promedio)} / {numero(ev.nota_maxima)}</>}

@@ -3,6 +3,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { adminEvalApi } from '../../lib/api';
 import { descargar, generarCsv } from '../../lib/csv';
 import { huellaDe } from '../../lib/sello';
+import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EstadisticaPregunta, Evaluacion, FilaReporte, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero } from '../../lib/util';
@@ -83,8 +84,9 @@ export default function ReporteEvaluacion() {
 
   return (
     <>
-      <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
-      <h1>Reporte: {ev.titulo}</h1>
+      <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'Reporte' }]}
+        titulo={ev.titulo} sub="Reporte y notas" />
+      <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo={ev.tipo === 'taller' ? 'taller' : 'examen'} />
       <p className="error" role="alert">{error}</p>
       {!filas ? <p role="status">Cargando…</p> : (
         <>

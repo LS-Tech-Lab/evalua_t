@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { Encabezado } from '../../components/Encabezado';
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Dificultad, Pregunta, TipoPregunta, Universidad } from '../../lib/tipos';
@@ -56,11 +57,12 @@ export default function BancoPreguntas() {
 
   return (
     <>
-      <h1>Banco de preguntas</h1>
-      <p className="suave">Preguntas de {uni.nombre}, por curso. Al agregar una a un examen se copia, así que editarla aquí no cambia exámenes ya armados.</p>
-      <p className="error" role="alert">{error}</p>
+      <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
+        acciones={!editando && <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button>} />
+      {error && <p className="error" role="alert">{error}</p>}
+      {cursos.length === 0 && <p className="vacio">Crea un curso primero.</p>}
 
-      <div className="formulario fila filtros">
+      <div className="formulario fila filtros panel">
         <div><label htmlFor="f-curso">Curso</label>
           <select id="f-curso" value={filtro.curso} onChange={(e) => setFiltro({ ...filtro, curso: e.target.value })}>
             <option value="">Todos</option>{cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.periodo}</option>)}
@@ -97,10 +99,7 @@ export default function BancoPreguntas() {
             onCancelar={() => setEditando(null)}
           />
         </section>
-      ) : (
-        <p><button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button>
-          {cursos.length === 0 && <span className="suave"> Crea un curso primero.</span>}</p>
-      )}
+      ) : null}
 
       {!preguntas ? <p role="status">Cargando…</p> : preguntas.length === 0 ? (
         <p className="vacio">No hay preguntas con esos filtros.</p>

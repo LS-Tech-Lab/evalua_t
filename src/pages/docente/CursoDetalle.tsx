@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { Encabezado } from '../../components/Encabezado';
 import PanelEstudiantes from '../../components/PanelEstudiantes';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Universidad } from '../../lib/tipos';
@@ -20,9 +21,7 @@ export default function CursoDetalle() {
 
   return (
     <>
-      <p><Link to="../cursos">← Cursos</Link></p>
-      <h1>{curso.nombre}</h1>
-      <p className="suave">{curso.codigo} · {curso.periodo}</p>
+      <Encabezado migas={[{ texto: 'Cursos', a: '../cursos' }, { texto: curso.nombre }]} titulo={curso.nombre} sub={`${curso.codigo} · ${curso.periodo}`} />
       <h2>Estudiantes</h2>
       <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />
     </>

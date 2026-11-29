@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { adminEvalApi } from '../../lib/api';
+import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EventoIntento, Evaluacion, FilaPanel, Universidad } from '../../lib/tipos';
 import { numero } from '../../lib/util';
@@ -87,8 +88,9 @@ export default function PanelEnVivo() {
 
   return (
     <>
-      <p><Link to={`../evaluaciones/${ev.id}`}>← {ev.titulo}</Link></p>
-      <h1>Panel en vivo</h1>
+      <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'En vivo' }]}
+        titulo={ev.titulo} sub="Panel en vivo" />
+      <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo="examen" />
       <p className="suave">
         {abierto ? 'El examen está abierto.' : cerrado ? 'El examen está cerrado.' : ev.estado === 'publicada' ? 'El examen aún no abre.' : 'El examen no está publicado.'}
         {' '}<label className="en-linea"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Actualizar cada 5 s</label>

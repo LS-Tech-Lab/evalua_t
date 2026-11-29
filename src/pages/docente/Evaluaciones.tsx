@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Encabezado } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
 import { adminEvalApi } from '../../lib/api';
@@ -19,6 +20,8 @@ export default function Evaluaciones() {
   const [creando, setCreando] = useState(false);
   const [importando, setImportando] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
+  const [nuevo, setNuevo] = useState(false);
+  const [filtro, setFiltro] = useState<'todas' | 'borrador' | 'publicada' | 'cerrada'>('todas');
 
   const cargar = useCallback(async () => {
     const { data, error: e } = await supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).is('borrada_en', null).order('creado_en', { ascending: false });
@@ -102,62 +105,81 @@ export default function Evaluaciones() {
 
   const codigo = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
 
+  const todas = lista ?? [];
+  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => e.estado === f).length);
+  const visibles = filtro === 'todas' ? todas : todas.filter((e) => e.estado === filtro);
+  const FILTROS: { id: typeof filtro; texto: string }[] = [
+    { id: 'todas', texto: 'Todas' }, { id: 'borrador', texto: 'Borradores' }, { id: 'publicada', texto: 'Publicadas' }, { id: 'cerrada', texto: 'Cerradas' },
+  ];
+
   return (
     <>
-      <h1>Evaluaciones</h1>
-      <p className="error" role="alert">{error}</p>
+      <Encabezado titulo="Evaluaciones" sub={uni.nombre}
+        acciones={<button className="primario" onClick={() => setNuevo((v) => !v)} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nueva evaluación'}</button>} />
+      {error && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="ok" role="status">{aviso}</p>}
 
+      {nuevo && (
+        <section className="panel" aria-labelledby="ne">
+          <h2 id="ne">Nueva evaluación</h2>
+          {cursos.length === 0 ? <p className="vacio">Crea un curso primero.</p> : (
+            <>
+              <form onSubmit={crear} className="formulario fila">
+                <div><label htmlFor="ex-curso">Curso</label>
+                  <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
+                    {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
+                  </select></div>
+                <div><label htmlFor="ex-tipo">Tipo</label>
+                  <select id="ex-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'examen' | 'taller')}>
+                    <option value="examen">Examen (en línea)</option><option value="taller">Taller (entrega de archivos)</option>
+                  </select></div>
+                <div><label htmlFor="ex-tit">Título</label>
+                  <input id="ex-tit" value={titulo} onChange={(e) => setTitulo(e.target.value)} required maxLength={160} placeholder="Examen 1" /></div>
+                <button className="primario" disabled={creando}>Crear borrador</button>
+              </form>
+              <details>
+                <summary>O importar una plantilla (.json)</summary>
+                <p className="suave">Carga un archivo con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en el curso elegido arriba, con números propios para cada estudiante.</p>
+                <input ref={archivo} type="file" accept="application/json,.json" onChange={(ch) => void importar(ch)} hidden />
+                <p><button onClick={() => archivo.current?.click()} disabled={importando}>{importando ? 'Importando…' : 'Elegir archivo .json'}</button></p>
+              </details>
+            </>
+          )}
+        </section>
+      )}
+
       {!lista ? <p role="status">Cargando…</p> : lista.length === 0 ? (
-        <p className="vacio">Todavía no hay evaluaciones en {uni.nombre}. Crea el primero abajo.</p>
+        <p className="vacio">Todavía no hay evaluaciones en {uni.nombre}. Usa «+ Nueva evaluación» para crear la primera.</p>
       ) : (
-        <div className="tabla-envoltura">
-          <table>
-            <thead><tr><th>Título</th><th>Tipo</th><th>Curso</th><th>Estado</th><th>Abre</th><th>Cierra</th><th></th></tr></thead>
-            <tbody>
-              {lista.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.titulo}</td><td>{e.tipo === 'taller' ? 'Taller' : 'Examen'}</td><td>{codigo(e.curso_id)}</td>
-                  <td><span className={`etiqueta ${e.estado === 'publicada' ? 'ok' : ''}`}>{ESTADOS[e.estado]}</span></td>
-                  <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
-                  <td className="acciones">
-                    <Link to={e.id}>Abrir</Link>
-                    {e.estado !== 'borrador' && (e.tipo === 'taller'
-                      ? <Link to={`${e.id}/entregas`}>Entregas</Link>
-                      : <Link to={`${e.id}/calificar`}>Calificar</Link>)}
-                    {e.estado !== 'borrador' && <Link to={`${e.id}/reporte`}>Reporte</Link>}
-                    <button className="peligro" disabled={borrando === e.id} onClick={() => void borrar(e)}>Borrar</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <h2>Nueva evaluación</h2>
-      {cursos.length === 0 ? <p className="vacio">Crea un curso primero.</p> : (
-        <form onSubmit={crear} className="formulario fila">
-          <div><label htmlFor="ex-curso">Curso</label>
-            <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
-              {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
-            </select></div>
-          <div><label htmlFor="ex-tipo">Tipo</label>
-            <select id="ex-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'examen' | 'taller')}>
-              <option value="examen">Examen (en línea)</option><option value="taller">Taller (entrega de archivos)</option>
-            </select></div>
-          <div><label htmlFor="ex-tit">Título</label>
-            <input id="ex-tit" value={titulo} onChange={(e) => setTitulo(e.target.value)} required maxLength={160} placeholder="Examen 1" /></div>
-          <button className="primario" disabled={creando}>Crear borrador</button>
-        </form>
-      )}
-
-      {cursos.length > 0 && (
         <>
-          <h2>Importar plantilla</h2>
-          <p className="suave">Carga un archivo .json con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en el curso elegido arriba, con números propios para cada estudiante.</p>
-          <input ref={archivo} type="file" accept="application/json,.json" onChange={(ch) => void importar(ch)} hidden />
-          <p><button onClick={() => archivo.current?.click()} disabled={importando}>{importando ? 'Importando…' : 'Elegir archivo .json'}</button></p>
+          <div className="pestanas" role="group" aria-label="Filtrar por estado">
+            {FILTROS.map((f) => (
+              <button key={f.id} className={filtro === f.id ? 'activa' : ''} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.texto} ({cuenta(f.id)})</button>
+            ))}
+          </div>
+          {visibles.length === 0 ? <p className="vacio">No hay evaluaciones en este estado.</p> : (
+            <div className="tabla-envoltura" style={{ marginTop: '1rem' }}>
+              <table>
+                <thead><tr><th>Evaluación</th><th>Curso</th><th>Estado</th><th>Abre</th><th>Cierra</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
+                <tbody>
+                  {visibles.map((e) => (
+                    <tr key={e.id}>
+                      <td><Link className="enlace-fila" to={e.id}>{e.titulo}</Link><div className="suave">{e.tipo === 'taller' ? 'Taller' : 'Examen'}</div></td>
+                      <td>{codigo(e.curso_id)}</td>
+                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[e.estado]}</span></td>
+                      <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
+                      <td>
+                        <div className="acciones">
+                          <Link to={e.id}>Abrir</Link>
+                          <button className="peligro" disabled={borrando === e.id} onClick={() => void borrar(e)}>Borrar</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
     </>

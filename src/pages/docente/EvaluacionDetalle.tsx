@@ -185,7 +185,7 @@ export default function EvaluacionDetalle() {
   return (
     <>
       <nav aria-label="Ruta" className="migas"><Link to="../evaluaciones">Evaluaciones</Link><span aria-hidden="true">/</span><span>{ev.titulo}</span></nav>
-      <header className="cab-eval">
+      <header className="cab-pagina">
         <div>
           <h1>{ev.titulo}</h1>
           <p className="suave">{curso ? `${curso.codigo} · ${curso.nombre}` : ''}{' '}<span className={`etiqueta ${paso > 0 ? 'ok' : ''}`}>{estadoTxt}</span></p>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { calcular, cerrarParentesis, formatear } from '../lib/calc';
 
 const TECLAS = ['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', ',', '=', '+'];
@@ -15,6 +15,14 @@ type Props = {
 /** Calculadora flotante: el estudiante no necesita salir de la página (salir puede bloquear el examen). */
 export default function Calculadora({ puedeUsar, onUsar }: Props) {
   const [abierta, setAbierta] = useState(false);
+  const botonRef = useRef<HTMLButtonElement>(null);
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+  const yaAbrio = useRef(false);
+  // El foco acompaña al panel: entra al abrir y vuelve al botón flotante al cerrar (teclado y lectores de pantalla).
+  useEffect(() => {
+    if (abierta) { yaAbrio.current = true; cerrarRef.current?.focus(); }
+    else if (yaAbrio.current) botonRef.current?.focus();
+  }, [abierta]);
   const [expr, setExpr] = useState('');
   const [fresco, setFresco] = useState(false);   // justo después de «=»: el próximo dígito empieza de cero
   const [nota, setNota] = useState('');
@@ -48,7 +56,7 @@ export default function Calculadora({ puedeUsar, onUsar }: Props) {
 
   return (
     <>
-      <button type="button" className={`calc-flotante ${abierta ? 'abierta' : ''}`} onClick={() => setAbierta((a) => !a)}
+      <button ref={botonRef} type="button" className={`calc-flotante ${abierta ? 'abierta' : ''}`} onClick={() => setAbierta((a) => !a)}
         aria-label={abierta ? 'Cerrar calculadora' : 'Abrir calculadora'} aria-expanded={abierta}>
         {abierta ? '✕' : '🖩'}
       </button>
@@ -68,7 +76,7 @@ export default function Calculadora({ puedeUsar, onUsar }: Props) {
           <div className="acciones">
             <button type="button" className="primario" onClick={usar} disabled={!puedeUsar || !expr}
               title={puedeUsar ? undefined : 'Esta pregunta no se responde con un número'}>Usar en el campo</button>
-            <button type="button" onClick={() => setAbierta(false)}>Cerrar</button>
+            <button ref={cerrarRef} type="button" onClick={() => setAbierta(false)}>Cerrar</button>
           </div>
         </div>
       )}

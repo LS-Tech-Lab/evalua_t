@@ -1,4 +1,5 @@
 import BotonTema from '../../components/BotonTema';
+import { IconoEvaluaciones } from '../../components/Iconos';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { estudianteApi } from '../../lib/api';
@@ -30,6 +31,7 @@ export default function IngresoEstudiante() {
   return (
     <main className="tarjeta-centrada">
       <BotonTema flotante />
+      <div className="marca-ingreso"><span className="marca" aria-hidden="true"><IconoEvaluaciones /></span><span>Plataforma de evaluaciones</span></div>
       <h1>Ingresar</h1>
       <p className="suave">Escribe tu cédula y tu clave. Si es tu primer ingreso, tu clave son los últimos 4 dígitos de tu cédula; después te pediremos crear una propia.</p>
       <form onSubmit={enviar} noValidate>

@@ -497,7 +497,7 @@ export default function RendirExamen() {
 
       <dialog ref={dialogo} onClose={() => setConfirmando(false)} aria-labelledby="dlg-t" className="dialogo">
         <h2 id="dlg-t">¿Enviar el examen?</h2>
-        <p>{sinResponder === 0 ? 'Respondiste todas las preguntas.' : `Te faltan ${sinResponder} pregunta${sinResponder === 1 ? '' : 's'} por responder.`}</p>
+        <p>{sinResponder === 0 ? 'Respondiste todas las preguntas.' : (sinResponder === 1 ? 'Te falta 1 pregunta por responder.' : `Te faltan ${sinResponder} preguntas por responder.`)}</p>
         {resumenSecciones.length > 1 && (
           <ul className="revision">
             {resumenSecciones.map(({ s, total, hechas: h, irA }) => (

@@ -5,6 +5,7 @@ import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregu
 import { supabase } from '../../lib/supabase';
 import type { Curso, Dificultad, Pregunta, TipoPregunta, Universidad } from '../../lib/tipos';
 import { DIFICULTADES, TIPOS, mensajeError, numero, respuestaEsperada } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 export default function BancoPreguntas() {
   const uni = useOutletContext<Universidad>();
@@ -101,7 +102,7 @@ export default function BancoPreguntas() {
         </section>
       ) : null}
 
-      {!preguntas ? <p role="status">Cargando…</p> : preguntas.length === 0 ? (
+      {!preguntas ? <Cargando /> : preguntas.length === 0 ? (
         <p className="vacio">No hay preguntas con esos filtros.</p>
       ) : (
         <ul className="lista-preguntas">

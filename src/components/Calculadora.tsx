@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IconoCalculadora, IconoCerrar } from './Iconos';
 import { calcular, cerrarParentesis, formatear } from '../lib/calc';
 
 const TECLAS = ['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', ',', '=', '+'];
@@ -58,7 +59,7 @@ export default function Calculadora({ puedeUsar, onUsar }: Props) {
     <>
       <button ref={botonRef} type="button" className={`calc-flotante ${abierta ? 'abierta' : ''}`} onClick={() => setAbierta((a) => !a)}
         aria-label={abierta ? 'Cerrar calculadora' : 'Abrir calculadora'} aria-expanded={abierta}>
-        {abierta ? '✕' : '🖩'}
+        {abierta ? <IconoCerrar /> : <IconoCalculadora />}
       </button>
       {abierta && (
         <div className="calc-panel" role="dialog" aria-label="Calculadora">

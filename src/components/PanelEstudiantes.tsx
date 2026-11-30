@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { adminApi, TANDA } from '../lib/api';
 import { decodificarCsv, descargar, generarCsv, parsearCsv, type FilaCsv } from '../lib/csv';
 import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
+import Cargando from './Cargando';
 
 type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
 
@@ -72,7 +73,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
         <input type="search" aria-label="Buscar estudiante" placeholder="Buscar por nombre o cédula" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
 
-      {!filas ? <p role="status">Cargando…</p> : visibles.length === 0 ? (
+      {!filas ? <Cargando /> : visibles.length === 0 ? (
         <p className="vacio">{filas.length === 0 ? 'Aún no hay estudiantes.' : 'Nada coincide con la búsqueda.'}</p>
       ) : (
         <div className="tabla-envoltura">

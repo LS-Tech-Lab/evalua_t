@@ -5,6 +5,7 @@ import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EntregaFila, Evaluacion, Universidad } from '../../lib/tipos';
 import { fecha, mensajeError, numero } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
@@ -39,7 +40,7 @@ export default function EntregasTaller() {
     if (er) setError(mensajeError(er, 'No se pudo cambiar la publicación.')); else { setAviso(publicar ? 'Notas publicadas.' : 'Notas ocultas.'); await cargar(); }
   }
 
-  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === undefined) return <Cargando />;
   if (ev === null) return <><h1>Taller no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
 
   const entregaron = filas.filter((f) => f.archivos.length > 0).length;

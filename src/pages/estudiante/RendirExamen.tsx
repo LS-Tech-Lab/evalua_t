@@ -6,6 +6,7 @@ import { ErrorApi, examenApi, type Respuestas } from '../../lib/api';
 import { barajar, semillaDe } from '../../lib/barajar';
 import type { Bloqueo, DatosIntento, PreguntaEstudiante, ResultadoIntento as Resultado, ValorRespuesta } from '../../lib/tipos';
 import { DIFICULTADES } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 type Valor = ValorRespuesta;
 type Cierre = null | 'enviado' | 'tiempo';
@@ -307,7 +308,7 @@ export default function RendirExamen() {
   if (error && !datos) {
     return <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p><button onClick={() => navegar('/mis-evaluaciones')}>Volver</button></main>;
   }
-  if (!datos) return <p className="centrado" role="status">Cargando…</p>;
+  if (!datos) return <Cargando pantalla />;
 
   if (cierre) {
     return (
@@ -473,9 +474,9 @@ export default function RendirExamen() {
       <p className="error" role="alert">{error}</p>
 
       <div className="navegacion-examen">
-        <button onClick={() => setIdx((i) => i - 1)} disabled={idx === 0}>← Anterior</button>
+        <button onClick={() => setIdx((i) => i - 1)} disabled={idx === 0}><span aria-hidden="true">← </span>Anterior</button>
         {idx < preguntas.length - 1
-          ? <button className="primario" onClick={() => setIdx((i) => i + 1)}>Siguiente →</button>
+          ? <button className="primario" onClick={() => setIdx((i) => i + 1)}>Siguiente<span aria-hidden="true"> →</span></button>
           : <button className="primario" onClick={() => { void guardar(); setConfirmando(true); }}>Revisar y enviar</button>}
       </div>
       <p className="centrado-texto"><button className="enlace" onClick={() => { void guardar(); setConfirmando(true); }}>Enviar examen</button></p>

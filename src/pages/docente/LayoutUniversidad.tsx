@@ -5,6 +5,7 @@ import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoMarc
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
+import Cargando from '../../components/Cargando';
 
 /** Marco del docente: la universidad activa sale de la URL y se valida contra lo que la base le deja ver. */
 export default function LayoutUniversidad() {
@@ -17,7 +18,7 @@ export default function LayoutUniversidad() {
     supabase.from('universidad').select('id, nombre, sigla').order('nombre').then(({ data }) => setTodas((data ?? []) as Universidad[]));
   }, []);
 
-  if (!todas) return <p className="centrado" role="status">Cargando…</p>;
+  if (!todas) return <Cargando pantalla />;
   const activa = todas.find((u) => u.id === uid);
   if (!activa) {
     // La base no devolvió esa universidad: no existe o no es del docente.
@@ -34,6 +35,7 @@ export default function LayoutUniversidad() {
 
   return (
     <div className="marco" data-acento={acento}>
+      <a className="saltar" href="#contenido">Saltar al contenido</a>
       <header className="cabecera">
         <div className="cabecera-izq" aria-live="polite">
           <span className="marca" aria-hidden="true"><IconoMarca /></span>
@@ -58,7 +60,7 @@ export default function LayoutUniversidad() {
           <button className="icono-btn" onClick={() => void salir()} aria-label="Salir" title="Salir"><IconoSalir /></button>
         </div>
       </header>
-      <main className="contenido">
+      <main className="contenido" id="contenido" tabIndex={-1}>
         {/* key: al cambiar de universidad se descarta todo el estado de las pantallas internas */}
         <Outlet key={activa.id} context={activa} />
       </main>

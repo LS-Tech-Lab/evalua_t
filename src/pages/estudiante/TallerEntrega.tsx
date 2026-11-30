@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorApi, talleresApi } from '../../lib/api';
 import type { TallerEstudiante } from '../../lib/tipos';
 import { fecha } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
@@ -28,7 +29,7 @@ export default function TallerEntrega() {
   }, [evaluacionId, alFallar]);
   useEffect(() => { void cargar(); }, [cargar]);
 
-  if (t === undefined) return error ? <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main> : <p className="centrado" role="status">Cargando…</p>;
+  if (t === undefined) return error ? <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main> : <Cargando pantalla />;
   if (t === null) return <main className="pagina-estrecha"><h1>Taller no disponible</h1><p>No existe o no es de tus cursos.</p><Link to="/mis-evaluaciones">Volver</Link></main>;
 
   const abierto = t.ventana === 'abierta' && !t.calificada;

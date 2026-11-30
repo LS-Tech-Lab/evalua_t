@@ -7,6 +7,7 @@ import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EstadisticaPregunta, Evaluacion, FilaReporte, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 const ESTADOS: Record<string, string> = {
   no_presento: 'No presentó', en_curso: 'En curso', por_calificar: 'Por calificar', calificado: 'Calificado', no_entrego: 'No entregó',
@@ -37,7 +38,7 @@ export default function ReporteEvaluacion() {
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
-  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === undefined) return <Cargando />;
   if (ev === null) return <><h1>Evaluación no encontrada</h1><Link to="../evaluaciones">Volver</Link></>;
 
   const conNota = (filas ?? []).filter((f) => f.nota != null).map((f) => Number(f.nota));
@@ -88,7 +89,7 @@ export default function ReporteEvaluacion() {
         titulo={ev.titulo} sub="Reporte y notas" />
       <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo={ev.tipo === 'taller' ? 'taller' : 'examen'} />
       <p className="error" role="alert">{error}</p>
-      {!filas ? <p role="status">Cargando…</p> : (
+      {!filas ? <Cargando /> : (
         <>
           <div className="tiles">
             <div className="tile"><strong>{filas.length}</strong><span>Estudiantes</span></div>

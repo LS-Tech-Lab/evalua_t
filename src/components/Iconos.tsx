@@ -8,6 +8,8 @@ function Base({ children }: { children: ReactNode }) {
   );
 }
 
+export const IconoCalculadora = () => <Base><rect x="5" y="3" width="14" height="18" rx="2.5" /><rect x="8" y="6" width="8" height="3.5" rx="1" /><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01" strokeWidth="2.4" /></Base>;
+export const IconoCerrar = () => <Base><path d="M6 6l12 12M18 6L6 18" /></Base>;
 export const IconoCursos = () => <Base><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5z" /><path d="M8 7.5h6" /></Base>;
 export const IconoEstudiantes = () => <Base><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.5-3 3-5 5.5-5s5 2 5.5 5" /><path d="M16 5.2a3 3 0 0 1 0 5.6" /><path d="M17.5 14.3c2 .5 3.2 2.2 3.5 4.7" /></Base>;
 export const IconoBanco = () => <Base><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></Base>;

@@ -5,6 +5,7 @@ import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EventoIntento, Evaluacion, FilaPanel, Universidad } from '../../lib/tipos';
 import { numero } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 const ESTADO: Record<FilaPanel['estado'], string> = {
   bloqueado: 'Bloqueado', justificando: 'Justificando salida', en_curso: 'En curso', sin_iniciar: 'Sin iniciar', enviado: 'Envió',
@@ -78,7 +79,7 @@ export default function PanelEnVivo() {
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar los eventos.'); }
   }
 
-  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === undefined) return <Cargando />;
   if (ev === null || ev.tipo !== 'examen') return <><h1>Examen no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
 
   const lista = filas ?? [];
@@ -116,7 +117,7 @@ export default function PanelEnVivo() {
         </p>
       )}
 
-      {filas === null ? <p role="status">Cargando…</p> : lista.length === 0 ? <p className="vacio">No hay estudiantes matriculados en el curso.</p> : (
+      {filas === null ? <Cargando /> : lista.length === 0 ? <p className="vacio">No hay estudiantes matriculados en el curso.</p> : (
         <div className="tabla-envoltura">
           <table className="tabla">
             <thead><tr><th>Estudiante</th><th>Estado</th><th>Avance</th><th>Salidas</th><th>Última actividad</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>

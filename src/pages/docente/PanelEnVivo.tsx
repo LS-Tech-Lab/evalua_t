@@ -100,7 +100,7 @@ export default function PanelEnVivo() {
       <p className="ok" role="status">{aviso}</p>
 
       <p className="resumen-panel">
-        <strong>{cuenta('bloqueado')}</strong> bloqueados · <strong>{cuenta('justificando')}</strong> justificando · <strong>{cuenta('en_curso')}</strong> en curso ·{' '}
+        <strong>{cuenta('bloqueado')}</strong> {cuenta('bloqueado') === 1 ? 'bloqueado' : 'bloqueados'} · <strong>{cuenta('justificando')}</strong> justificando · <strong>{cuenta('en_curso')}</strong> en curso ·{' '}
         <strong>{cuenta('enviado')}</strong> enviaron · <strong>{cuenta('sin_iniciar')}</strong> sin iniciar
       </p>
 

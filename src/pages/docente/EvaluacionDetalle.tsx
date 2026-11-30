@@ -3,7 +3,7 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, EvaluacionPregunta, Pregunta, Universidad } from '../../lib/tipos';
-import { TIPOS, aLocal, deLocal, mensajeError, numero, respuestaEsperada } from '../../lib/util';
+import { TIPOS, aLocal, deLocal, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
 
 type Pestana = 'resumen' | 'preguntas' | 'config';
 
@@ -274,7 +274,7 @@ export default function EvaluacionDetalle() {
         <section className="panel" role="tabpanel" id="s-preguntas" aria-labelledby="t-preguntas">
           {ev.plantilla ? (
             <>
-              <h2>{preguntas.length} preguntas en el banco de la plantilla</h2>
+              <h2>{plural(preguntas.length, 'pregunta', 'preguntas')} en el banco de la plantilla</h2>
               <p>No todos los estudiantes reciben las {preguntas.length}. En los grupos {Object.entries(grupos).map(([g, v]) => `«${g}» (toma ${v.toma})`).join(' y ') || '—'} se sortean algunas preguntas por estudiante; las demás las reciben todos. Por eso cada examen vale {numero(porEstudiante)} puntos y no {numero(total)}.</p>
               <p className="suave">Los {numero(total)} puntos son la suma de todo el banco, solo para referencia. La nota se calcula sobre {numero(ev.nota_maxima)} con los puntos del examen de cada estudiante.</p>
             </>

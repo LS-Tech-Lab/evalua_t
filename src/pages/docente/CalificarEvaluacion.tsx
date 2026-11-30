@@ -3,7 +3,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, Universidad } from '../../lib/tipos';
-import { TIPOS, fecha, mensajeError, numero, respuestaEsperada } from '../../lib/util';
+import { TIPOS, fecha, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
 
 export default function CalificarEvaluacion() {
   const uni = useOutletContext<Universidad>();
@@ -49,7 +49,7 @@ export default function CalificarEvaluacion() {
         titulo={ev.titulo} sub="Calificar intentos" />
       <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo="examen" />
       <p className="suave">
-        {intentos.length} intentos · {enviados.length} enviados · {enviados.filter((i) => i.pendientes > 0).length} por calificar
+        {plural(intentos.length, 'intento', 'intentos')} · {plural(enviados.length, 'enviado', 'enviados')} · {enviados.filter((i) => i.pendientes > 0).length} por calificar
         {promedio != null && <> · promedio {numero(promedio)} / {numero(ev.nota_maxima)}</>}
       </p>
       <p className="error" role="alert">{error}</p>

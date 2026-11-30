@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
+import { IconoEvaluaciones } from '../../components/Iconos';
 import { ErrorApi, estudianteApi } from '../../lib/api';
 
 /** Misma regla que el servidor: se ignoran espacios y guiones; 8 o más letras o números. */
@@ -53,6 +54,7 @@ export default function CambiarClave() {
   return (
     <main className="tarjeta-centrada">
       <BotonTema flotante />
+      <div className="marca-ingreso"><span className="marca" aria-hidden="true"><IconoEvaluaciones /></span><span>Plataforma de evaluaciones</span></div>
       <h1>Crea tu clave</h1>
       <p className="suave">Entraste con una clave temporal. Para continuar, elige una clave propia. La temporal dejará de funcionar.</p>
       <form onSubmit={enviar} noValidate>

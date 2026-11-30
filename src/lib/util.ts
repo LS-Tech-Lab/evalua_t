@@ -56,4 +56,7 @@ export function respuestaEsperada(p: ContenidoPregunta): string {
   return p.opciones.find((o) => o.correcta)?.texto ?? '—';
 }
 
+/** 1 -> «1 intento», 3 -> «3 intentos». */
+export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
 export const numero = (v: number | string | null | undefined) => (v == null ? '—' : Number(v).toLocaleString('es-VE', { maximumFractionDigits: 2 }));

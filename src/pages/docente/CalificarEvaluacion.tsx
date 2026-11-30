@@ -4,6 +4,7 @@ import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 export default function CalificarEvaluacion() {
   const uni = useOutletContext<Universidad>();
@@ -35,7 +36,7 @@ export default function CalificarEvaluacion() {
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
-  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === undefined) return <Cargando />;
   if (ev === null) return <><h1>Examen no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
 
   const enviados = intentos.filter((i) => i.estado === 'enviado');
@@ -119,7 +120,7 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, o
         {numero(intento.puntos_obtenidos)} de {numero(intento.puntos_posibles)} puntos
         {intento.nota != null ? ` · nota ${numero(intento.nota)}` : ' · la nota se calcula al terminar de calificar'}
       </p>
-      {!resp ? <p role="status">Cargando…</p> : (
+      {!resp ? <Cargando /> : (
         <ol className="lista-preguntas">
           {lista.map((p) => (
             <TarjetaRespuesta key={p.id} pregunta={p} respuesta={resp[p.id]} vars={vars}

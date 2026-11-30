@@ -4,6 +4,7 @@ import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregu
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, EvaluacionPregunta, Pregunta, Universidad } from '../../lib/tipos';
 import { TIPOS, aLocal, deLocal, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 type Pestana = 'resumen' | 'preguntas' | 'config';
 
@@ -50,7 +51,7 @@ export default function EvaluacionDetalle() {
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
-  if (ev === undefined) return <p role="status">Cargando…</p>;
+  if (ev === undefined) return <Cargando />;
   if (ev === null || !cfg) return <><h1>Evaluación no encontrada</h1><p>No existe en {uni.nombre}.</p><Link to="../evaluaciones">Volver</Link></>;
 
   const borrador = ev.estado === 'borrador';
@@ -427,7 +428,7 @@ function SelectorBanco({ uni, cursoId, yaUsadas, siguienteOrden, evaluacionId, o
   return (
     <div className="panel interno">
       <h3>Agregar del banco</h3>
-      {!lista ? <p role="status">Cargando…</p> : lista.length === 0 ? <p className="vacio">El banco de este curso está vacío.</p> : (
+      {!lista ? <Cargando /> : lista.length === 0 ? <p className="vacio">El banco de este curso está vacío.</p> : (
         <ul className="lista-seleccion">
           {lista.map((p) => {
             const usada = yaUsadas.includes(p.id);

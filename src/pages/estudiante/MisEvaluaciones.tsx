@@ -5,6 +5,7 @@ import type { Aviso, EvaluacionEstudiante, ResultadoEstudiante, TallerEstudiante
 import BotonTema from '../../components/BotonTema';
 import { numero } from '../../lib/util';
 import { fecha } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 export default function MisEvaluaciones() {
   const navegar = useNavigate();
@@ -56,7 +57,7 @@ export default function MisEvaluaciones() {
   }
 
   if (!perfil && error) return <main className="tarjeta-centrada">{error && <p className="error" role="alert">{error}</p>}</main>;
-  if (!perfil || !evals) return <p className="centrado" role="status">Cargando…</p>;
+  if (!perfil || !evals) return <Cargando pantalla />;
 
   const vigentes = evals.filter((e) => e.ventana !== 'cerrada' || e.intento_en_curso);
   const nAvisos = avisos.filter((a) => !a.leida).length;
@@ -67,7 +68,7 @@ export default function MisEvaluaciones() {
     <main className="pagina-estrecha">
       <header className="barra-simple">
         <div>
-          <strong>{perfil.nombre}</strong>
+          <h1 className="titulo-barra">{perfil.nombre}</h1>
           <div className="suave">{perfil.universidad}</div>
         </div>
         <div className="acciones">

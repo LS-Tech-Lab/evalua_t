@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
 import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
+import Cargando from '../../components/Cargando';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
 
@@ -148,7 +149,7 @@ export default function Evaluaciones() {
         </section>
       )}
 
-      {!lista ? <p role="status">Cargando…</p> : lista.length === 0 ? (
+      {!lista ? <Cargando /> : lista.length === 0 ? (
         <p className="vacio">Todavía no hay evaluaciones en {uni.nombre}. Usa «+ Nueva evaluación» para crear la primera.</p>
       ) : (
         <>

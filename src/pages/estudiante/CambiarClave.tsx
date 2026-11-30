@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
 import { IconoEvaluaciones } from '../../components/Iconos';
 import { ErrorApi, estudianteApi } from '../../lib/api';
+import Cargando from '../../components/Cargando';
 
 /** Misma regla que el servidor: se ignoran espacios y guiones; 8 o más letras o números. */
 function limpiar(v: string): string {
@@ -49,7 +50,7 @@ export default function CambiarClave() {
     navegar('/', { replace: true });
   }
 
-  if (!listo) return <p className="centrado" role="status">Cargando…</p>;
+  if (!listo) return <Cargando pantalla />;
 
   return (
     <main className="tarjeta-centrada">

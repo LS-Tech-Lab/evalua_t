@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Universidad } from '../../lib/tipos';
+import Cargando from '../../components/Cargando';
 
 export default function Cursos() {
   const uni = useOutletContext<Universidad>();
@@ -49,7 +50,7 @@ export default function Cursos() {
         </section>
       )}
 
-      {!cursos ? <p role="status">Cargando…</p> : cursos.length === 0 ? (
+      {!cursos ? <Cargando /> : cursos.length === 0 ? (
         <p className="vacio">Todavía no hay cursos en {uni.nombre}. Usa «+ Nuevo curso» para crear el primero.</p>
       ) : (
         <div className="tabla-envoltura">

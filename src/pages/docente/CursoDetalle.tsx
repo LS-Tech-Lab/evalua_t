@@ -4,6 +4,7 @@ import { Encabezado } from '../../components/Encabezado';
 import PanelEstudiantes from '../../components/PanelEstudiantes';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Universidad } from '../../lib/tipos';
+import Cargando from '../../components/Cargando';
 
 export default function CursoDetalle() {
   const uni = useOutletContext<Universidad>();
@@ -16,7 +17,7 @@ export default function CursoDetalle() {
       .then(({ data }) => setCurso((data as Curso | null) ?? null));
   }, [cid, uni.id]);
 
-  if (curso === undefined) return <p role="status">Cargando…</p>;
+  if (curso === undefined) return <Cargando />;
   if (curso === null) return <><h1>Curso no encontrado</h1><p>No existe en {uni.nombre}.</p><Link to="../cursos">Volver a cursos</Link></>;
 
   return (

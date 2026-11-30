@@ -4,6 +4,7 @@ import BotonTema from '../../components/BotonTema';
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
+import Cargando from '../../components/Cargando';
 
 export default function Universidades() {
   const { correo, salir } = useDocente();
@@ -40,7 +41,7 @@ export default function Universidades() {
 
       <h1>Elige dónde vas a trabajar</h1>
       <p className="error" role="alert">{error}</p>
-      {!lista ? <p role="status">Cargando…</p> : (
+      {!lista ? <Cargando /> : (
         <ul className="lista-tarjetas grande">
           {lista.map((u) => (
             <li key={u.id}>

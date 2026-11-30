@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDocente } from './context/Docente';
 import { configurado } from './lib/supabase';
 import IngresoEstudiante from './pages/estudiante/IngresoEstudiante';
+import Cargando from './components/Cargando';
 
 // Cada pantalla se descarga solo cuando se necesita: el estudiante no baja el código del docente.
 const CambiarClave = lazy(() => import('./pages/estudiante/CambiarClave'));
@@ -28,7 +29,7 @@ const Verificar = lazy(() => import('./pages/Verificar'));
 
 function RutaDocente({ children }: { children: ReactNode }) {
   const { cargando, autorizado } = useDocente();
-  if (cargando) return <p className="centrado" role="status">Cargando…</p>;
+  if (cargando) return <Cargando pantalla />;
   if (!autorizado) return <Navigate to="/docente/ingresar" replace />;
   return <>{children}</>;
 }
@@ -44,7 +45,7 @@ export default function App() {
   }
 
   return (
-    <Suspense fallback={<p className="centrado" role="status">Cargando…</p>}>
+    <Suspense fallback={<Cargando pantalla />}>
     <Routes>
       {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
       <Route path="/" element={<IngresoEstudiante />} />

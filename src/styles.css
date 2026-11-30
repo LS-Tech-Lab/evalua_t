@@ -80,6 +80,12 @@ input[type=file] { padding: .55rem; }
 .suave { color: var(--suave); font-size: .9rem; }
 .error { color: var(--error); min-height: 1.5rem; margin: .5rem 0; font-size: .95rem; }
 .ok { color: var(--ok); min-height: 1.5rem; margin: .5rem 0; font-size: .95rem; }
+/* Sin mensaje no ocupan espacio (el elemento sigue en la página para que se anuncie al aparecer). */
+.error:empty, .ok:empty { min-height: 0; margin: 0; }
+.resumen-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem; }
+.resumen-chips a { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: 0 .9rem; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borde); color: var(--texto); text-decoration: none; font-size: .9rem; }
+.resumen-chips a strong { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.resumen-chips a:hover { border-color: var(--borde-fuerte); background: var(--acento-suave); }
 .vacio { color: var(--suave); padding: 1.25rem; border: 1.5px dashed var(--borde-fuerte); border-radius: var(--r-tarjeta); margin: .75rem 0; text-align: center; }
 .qr { display: block; margin: 1rem auto; width: 200px; height: 200px; background: #fff; padding: 8px; border-radius: 14px; }
 
@@ -93,7 +99,7 @@ input[type=file] { padding: .55rem; }
 .uni-nombre { font-weight: 600; font-size: .92rem; line-height: 1.25; overflow-wrap: break-word; }
 .cabecera-uni .suave { font-size: .75rem; }
 .nav-pildora { display: flex; gap: .25rem; padding: .25rem; background: var(--fondo); border-radius: 999px; box-shadow: var(--campo-sombra); }
-.nav-pildora a { display: inline-flex; align-items: center; gap: .5rem; min-height: 42px; padding: 0 1rem; border-radius: 999px; color: var(--suave); text-decoration: none; font-weight: 500; font-size: .93rem; white-space: nowrap; transition: background-color .15s, color .15s; }
+.nav-pildora a { position: relative; display: inline-flex; align-items: center; gap: .5rem; min-height: 42px; padding: 0 1rem; border-radius: 999px; color: var(--suave); text-decoration: none; font-weight: 500; font-size: .93rem; white-space: nowrap; transition: background-color .15s, color .15s; }
 .nav-pildora a:hover { color: var(--texto); }
 .nav-pildora a.active { background: var(--pri-fondo); box-shadow: var(--pri-sombra); color: var(--acento-texto); font-weight: 600; }
 .cabecera-der { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; }
@@ -108,8 +114,8 @@ input[type=file] { padding: .55rem; }
 }
 @media (max-width: 560px) {
   .marco { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
-  .nav-pildora a span { display: none; }
-  .nav-pildora a.active span { display: inline; }
+  .nav-pildora a span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .nav-pildora a.active span { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; }
   .cabecera { grid-template-columns: 1fr; gap: .6rem; }
   .cabecera-izq { grid-row: 1; }
   .nav-pildora { grid-row: 2; }

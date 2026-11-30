@@ -9,6 +9,7 @@ export default function IngresoEstudiante() {
   const [codigo, setCodigo] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -30,16 +31,19 @@ export default function IngresoEstudiante() {
     <main className="tarjeta-centrada">
       <BotonTema flotante />
       <h1>Ingresar</h1>
-      <p className="suave">Usa tu cédula y la clave que te dio tu profesor.</p>
+      <p className="suave">Escribe tu cédula y tu clave. Si es tu primer ingreso, tu clave son los últimos 4 dígitos de tu cédula; después te pediremos crear una propia.</p>
       <form onSubmit={enviar} noValidate>
         <label htmlFor="cedula">Cédula</label>
         <input id="cedula" name="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)}
           autoComplete="off" autoCapitalize="characters" placeholder="V-12345678" required />
 
-        <label htmlFor="codigo">Código</label>
+        <label htmlFor="codigo">Clave</label>
         <input id="codigo" name="codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)}
-          autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345"
-          type="password" required />
+          autoComplete="off" autoCapitalize="characters" spellCheck={false}
+          type={ver ? 'text' : 'password'} required />
+        <label className="casilla" htmlFor="ver">
+          <input id="ver" type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar la clave
+        </label>
 
         <p className="error" role="alert" aria-live="assertive">{error}</p>
         <button type="submit" className="primario" disabled={enviando || !cedula || !codigo}>

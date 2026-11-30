@@ -59,6 +59,8 @@ export default function MisEvaluaciones() {
   if (!perfil || !evals) return <p className="centrado" role="status">Cargando…</p>;
 
   const vigentes = evals.filter((e) => e.ventana !== 'cerrada' || e.intento_en_curso);
+  const nAvisos = avisos.filter((a) => !a.leida).length;
+  const nTalleres = talleres.filter((t) => t.ventana === 'abierta' && !t.calificada).length;
   const cerradas = evals.filter((e) => e.ventana === 'cerrada' && !e.intento_en_curso);
 
   return (
@@ -74,18 +76,29 @@ export default function MisEvaluaciones() {
         </div>
       </header>
 
-      <div className="tiles" aria-label="Resumen">
-        <div className="tile"><strong>{avisos.filter((a) => !a.leida).length}</strong><span>Avisos nuevos</span></div>
-        <div className="tile"><strong>{talleres.filter((t) => t.ventana === 'abierta' && !t.calificada).length}</strong><span>Talleres por entregar</span></div>
-        <div className="tile"><strong>{notas.length}</strong><span>Notas publicadas</span></div>
-      </div>
+      {(nAvisos > 0 || nTalleres > 0 || notas.length > 0) && (
+        <nav className="resumen-chips" aria-label="Ir a">
+          {nAvisos > 0 && <a href="#avi"><strong>{nAvisos}</strong> {nAvisos === 1 ? 'aviso nuevo' : 'avisos nuevos'}</a>}
+          {nTalleres > 0 && <a href="#tal"><strong>{nTalleres}</strong> {nTalleres === 1 ? 'taller por entregar' : 'talleres por entregar'}</a>}
+          {notas.length > 0 && <a href="#not"><strong>{notas.length}</strong> {notas.length === 1 ? 'nota publicada' : 'notas publicadas'}</a>}
+        </nav>
+      )}
 
       {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
+      <section aria-labelledby="pend">
+        <h2 id="pend">Mis evaluaciones</h2>
+        {vigentes.length === 0 ? <p className="vacio">Por ahora no tienes evaluaciones pendientes.</p> : (
+          <ul className="lista-tarjetas">
+            {vigentes.map((e) => <Tarjeta key={e.evaluacion_id} e={e} ocupado={iniciando === e.evaluacion_id} onComenzar={() => void comenzar(e)} />)}
+          </ul>
+        )}
+      </section>
+
       {avisos.length > 0 && (
         <section aria-labelledby="avi">
-          <h2 id="avi">Avisos {avisos.some((a) => !a.leida) && <span className="etiqueta ok">{avisos.filter((a) => !a.leida).length} nuevos</span>}</h2>
+          <h2 id="avi">Avisos {avisos.some((a) => !a.leida) && <span className="etiqueta ok">{nAvisos} {nAvisos === 1 ? 'nuevo' : 'nuevos'}</span>}</h2>
           <ul className="lista-tarjetas">
             {avisos.slice(0, 8).map((a) => (
               <li key={a.id} className={a.leida ? undefined : 'sin-leer'}>
@@ -98,15 +111,6 @@ export default function MisEvaluaciones() {
           {avisos.some((a) => !a.leida) && <button onClick={() => void marcarLeidos()}>Marcar como leídos</button>}
         </section>
       )}
-
-      <section aria-labelledby="pend">
-        <h2 id="pend">Mis evaluaciones</h2>
-        {vigentes.length === 0 ? <p className="vacio">Por ahora no tienes evaluaciones pendientes.</p> : (
-          <ul className="lista-tarjetas">
-            {vigentes.map((e) => <Tarjeta key={e.evaluacion_id} e={e} ocupado={iniciando === e.evaluacion_id} onComenzar={() => void comenzar(e)} />)}
-          </ul>
-        )}
-      </section>
 
       {talleres.length > 0 && (
         <section aria-labelledby="tal">

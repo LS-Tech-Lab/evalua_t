@@ -406,7 +406,7 @@
       "clave": "mc_3",
       "grupo": "mc",
       "tipo": "opcion_multiple",
-      "enunciado": "¿Qué equipo conecta tu red con otras redes y con internet?",
+      "enunciado": "¿Qué equipo lleva el tráfico de tu red hacia otras redes y hacia internet?",
       "puntaje": 1,
       "opciones": [
         {
@@ -466,12 +466,12 @@
       "clave": "mc_5",
       "grupo": "mc",
       "tipo": "opcion_multiple",
-      "enunciado": "¿Cuál es el ancho estándar de un rack?",
+      "enunciado": "¿Cuál es el ancho estándar de los equipos que se montan en un rack?",
       "puntaje": 1,
       "opciones": [
         {
           "id": "a",
-          "texto": "42 pulgadas",
+          "texto": "32 pulgadas",
           "correcta": false
         },
         {
@@ -486,7 +486,7 @@
         },
         {
           "id": "d",
-          "texto": "10 pulgadas",
+          "texto": "12 pulgadas",
           "correcta": false
         }
       ],
@@ -712,7 +712,7 @@
     {
       "clave": "u3",
       "tipo": "numerica",
-      "enunciado": "Rack y U · En un rack de 42U, ¿cuántas U quedan libres?",
+      "enunciado": "Rack y U · Con todos los equipos de la pregunta anterior, ¿cuántas U quedan libres en un rack de 42U?",
       "puntaje": 1.5,
       "calculo": {
         "expr": [

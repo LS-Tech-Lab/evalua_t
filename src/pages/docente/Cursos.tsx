@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
+import { codigoSugerido } from '../../lib/codigoCurso';
 import type { Curso, Universidad } from '../../lib/tipos';
 import Cargando from '../../components/Cargando';
 
@@ -10,6 +11,8 @@ export default function Cursos() {
   const [cursos, setCursos] = useState<Curso[] | null>(null);
   const [error, setError] = useState('');
   const [f, setF] = useState({ nombre: '', codigo: '', periodo: '' });
+  // Mientras el docente no escriba el código a mano, se sugiere solo a partir del nombre y el período.
+  const [codigoManual, setCodigoManual] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [nuevo, setNuevo] = useState(false);
 
@@ -21,6 +24,21 @@ export default function Cursos() {
   }
   useEffect(() => { void cargar(); }, [uni.id]);
 
+  // Códigos ya usados en el período escrito: la sugerencia no los repite.
+  const usados = useMemo(() => (cursos ?? []).filter((c) => c.periodo.trim() === f.periodo.trim()).map((c) => c.codigo), [cursos, f.periodo]);
+  useEffect(() => {
+    if (!codigoManual) setF((x) => ({ ...x, codigo: codigoSugerido(x.nombre, x.periodo, usados) }));
+  }, [f.nombre, f.periodo, usados, codigoManual]);
+
+  function abrirNuevo() {
+    if (!nuevo) {
+      // El período del curso más reciente suele ser el mismo del nuevo.
+      setF({ nombre: '', codigo: '', periodo: cursos?.[0]?.periodo ?? '' });
+      setCodigoManual(false);
+    }
+    setNuevo((v) => !v);
+  }
+
   async function crear(ev: FormEvent) {
     ev.preventDefault();
     setError('');
@@ -29,13 +47,13 @@ export default function Cursos() {
       universidad_id: uni.id, nombre: f.nombre.trim(), codigo: f.codigo.trim(), periodo: f.periodo.trim(),
     });
     if (e) setError(e.code === '23505' ? 'Ya existe un curso con ese código en ese período.' : 'No se pudo crear el curso.');
-    else { setF({ nombre: '', codigo: '', periodo: '' }); setNuevo(false); await cargar(); }
+    else { setF({ nombre: '', codigo: '', periodo: '' }); setCodigoManual(false); setNuevo(false); await cargar(); }
     setGuardando(false);
   }
 
   return (
     <>
-      <Encabezado titulo="Cursos" sub={uni.nombre} acciones={<button className="primario" onClick={() => setNuevo((v) => !v)} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nuevo curso'}</button>} />
+      <Encabezado titulo="Cursos" sub={uni.nombre} acciones={<button className="primario" onClick={abrirNuevo} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nuevo curso'}</button>} />
       {error && <p className="error" role="alert">{error}</p>}
 
       {nuevo && (
@@ -43,8 +61,16 @@ export default function Cursos() {
           <h2 id="nc">Nuevo curso</h2>
           <form onSubmit={crear} className="formulario fila">
             <div><label htmlFor="cn">Nombre</label><input id="cn" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required minLength={2} maxLength={160} /></div>
-            <div><label htmlFor="cc">Código</label><input id="cc" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} required maxLength={40} /></div>
             <div><label htmlFor="cp">Período</label><input id="cp" value={f.periodo} onChange={(e) => setF({ ...f, periodo: e.target.value })} required maxLength={40} placeholder="2026-2" /></div>
+            <div>
+              <label htmlFor="cc">Código</label>
+              <input id="cc" value={f.codigo} onChange={(e) => { setCodigoManual(true); setF({ ...f, codigo: e.target.value }); }} required maxLength={40} aria-describedby="cc-ayuda" />
+              <p id="cc-ayuda" className="suave ayuda-campo">
+                {codigoManual
+                  ? <>Lo escribiste tú. <button type="button" className="enlace-btn" onClick={() => setCodigoManual(false)}>Volver a sugerirlo</button></>
+                  : 'Se arma solo con el nombre y el período. Puedes cambiarlo.'}
+              </p>
+            </div>
             <button className="primario" disabled={guardando}>Crear curso</button>
           </form>
         </section>

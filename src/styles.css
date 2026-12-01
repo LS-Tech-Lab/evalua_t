@@ -242,6 +242,11 @@ ol.lista-preguntas { counter-reset: p; }
 .esqueleto i:nth-child(3) { width: 65%; }
 @keyframes brillo { from { background-position: 110% 0; } to { background-position: -110% 0; } }
 
+/* Edición de cursos y nombres */
+.ayuda-campo { margin: .35rem 0 0; font-size: .85rem; }
+.edicion-nombre { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.edicion-nombre input { flex: 1 1 14rem; min-width: 0; }
+
 /* Para teclado y lectores de pantalla: salta el menú */
 .saltar { position: absolute; left: .75rem; top: -4rem; z-index: 50; padding: .7rem 1rem; border-radius: 12px; background: var(--superficie); border: 2px solid var(--enlace); font-weight: 700; }
 .saltar:focus { top: .75rem; }

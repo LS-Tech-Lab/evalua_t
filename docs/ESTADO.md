@@ -11,6 +11,7 @@
 | — | Borrar evaluaciones de prueba o en borrador | Hecho y desplegado (0014, `admin-evaluaciones` v4). Falta probar el botón en el navegador |
 
 | — | Cambio obligatorio de la clave temporal en el primer ingreso | Hecho en el repositorio (0015, `estudiante-auth`, `/cambiar-clave`). Falta aplicar la migración y redesplegar `estudiante-auth` y `estudiante-examen` |
+| — | Editar nombre de cursos y estudiantes; código de curso autogenerado y editable | Hecho en el repositorio (0016, `admin-estudiantes`, `Cursos`/`CursoDetalle`/`PanelEstudiantes`). Falta aplicar la migración, redesplegar `admin-estudiantes` y la web |
 
 ## Decisiones abiertas
 - Dirección definitiva de la página pública (hoy temporal: https://plataforma-educativa-ruddy.vercel.app; el Excel toma la dirección desde donde se descarga).

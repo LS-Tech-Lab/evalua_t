@@ -16,6 +16,9 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
   const [aviso, setAviso] = useState('');
   // Modo temporal: la clave de entrada son los últimos 4 dígitos de la cédula.
   const [claveCedula, setClaveCedula] = useState(true);
+  // Estudiante cuyo nombre se está corrigiendo (uno a la vez).
+  const [editando, setEditando] = useState<{ id: string; nombre: string } | null>(null);
+  const [guardandoNombre, setGuardandoNombre] = useState(false);
   // Códigos recién generados: se muestran UNA vez y no se guardan en ningún otro sitio.
   const [recien, setRecien] = useState<{ nombre: string; cedula: string; codigo: string }[]>([]);
 
@@ -39,6 +42,20 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
       setRecien([{ nombre: f.nombre, cedula: f.cedula, codigo }]);
       await cargar();
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo generar.'); }
+  }
+
+  async function guardarNombre(ev: FormEvent) {
+    ev.preventDefault();
+    if (!editando) return;
+    setError(''); setAviso('');
+    setGuardandoNombre(true);
+    try {
+      const nombre = await adminApi.renombrar(uni.id, editando.id, editando.nombre);
+      setEditando(null);
+      setAviso(`Nombre actualizado: ${nombre}.`);
+      await cargar();
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cambiar el nombre.'); }
+    setGuardandoNombre(false);
   }
 
   function descargarCodigos() {
@@ -84,7 +101,16 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                 const bloqueado = f.bloqueado_hasta && new Date(f.bloqueado_hasta) > new Date();
                 return (
                   <tr key={f.membresia_id}>
-                    <td>{f.nombre}</td>
+                    <td>
+                      {editando?.id === f.membresia_id ? (
+                        <form className="edicion-nombre" onSubmit={(ev) => void guardarNombre(ev)}>
+                          <label className="solo-lectores" htmlFor={`nom-${f.membresia_id}`}>Nombre de {f.nombre}</label>
+                          <input id={`nom-${f.membresia_id}`} value={editando.nombre} onChange={(e) => setEditando({ id: f.membresia_id, nombre: e.target.value })} required minLength={2} maxLength={160} autoFocus />
+                          <button className="primario" disabled={guardandoNombre}>Guardar</button>
+                          <button type="button" onClick={() => setEditando(null)}>Cancelar</button>
+                        </form>
+                      ) : f.nombre}
+                    </td>
                     <td>{f.cedula}</td>
                     {!cursoId && <td>{f.cursos.map((c) => c.codigo).join(', ') || '—'}</td>}
                     <td>
@@ -94,6 +120,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                     </td>
                     <td>{formatoFecha(f.ultimo_uso)}</td>
                     <td className="acciones">
+                      <button onClick={() => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); }} aria-label={`Editar nombre de ${f.nombre}`}>Editar nombre</button>
                       <button onClick={() => void regenerar(f)}>{f.codigo_estado === 'activo' ? 'Regenerar' : 'Generar'}</button>
                       {f.codigo_estado === 'activo' && (
                         <button onClick={() => { if (confirm(`¿Revocar el código de ${f.nombre}?`)) void accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); }}>Revocar</button>

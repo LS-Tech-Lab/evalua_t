@@ -41,6 +41,9 @@ export const adminApi = {
   revocar: (universidad_id: string, membresia_id: string) =>
     admin<{ ok: true }>({ accion: 'revocar_codigo', universidad_id, membresia_id }),
 
+  renombrar: (universidad_id: string, membresia_id: string, nombre: string) =>
+    admin<{ ok: true; nombre: string }>({ accion: 'renombrar', universidad_id, membresia_id, nombre }).then((r) => r.nombre),
+
   desbloquear: (universidad_id: string, membresia_id: string) =>
     admin<{ ok: true }>({ accion: 'desbloquear', universidad_id, membresia_id }),
 };

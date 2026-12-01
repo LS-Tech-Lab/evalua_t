@@ -1,6 +1,6 @@
 // Administración de estudiantes y códigos (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones:
-//   listar, crear, importar, regenerar_codigo, revocar_codigo, desbloquear
+//   listar, crear, importar, regenerar_codigo, revocar_codigo, desbloquear, renombrar
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import {
@@ -203,6 +203,19 @@ Deno.serve(async (req) => {
         const { error } = await admin.rpc('desbloquear_estudiante', { p_universidad: universidadId, p_membresia: membresiaId, p_actor: docenteId });
         if (error) throw error;
         return json(req, { ok: true });
+      }
+
+      // ---------------------------------------------------------- renombrar
+      // Corrige el nombre del estudiante en esta universidad. La cédula no se puede cambiar desde aquí.
+      case 'renombrar': {
+        const membresiaId = await exigirMembresia(admin, universidadId, cuerpo.membresia_id);
+        const nombre = texto(cuerpo.nombre, 2, 160);
+        if (!nombre) throw new ErrorHttp(400, 'Nombre inválido (2 a 160 caracteres)');
+        const { error } = await admin.rpc('renombrar_membresia', {
+          p_universidad: universidadId, p_membresia: membresiaId, p_nombre: nombre, p_actor: docenteId,
+        });
+        if (error) throw error;
+        return json(req, { ok: true, nombre });
       }
 
       default:

@@ -113,6 +113,13 @@ Botón «Borrar» en la lista de evaluaciones. Si nadie la ha usado (sin intento
 - Límite conocido: hasta el primer ingreso de cada estudiante, la clave de 4 dígitos sigue siendo adivinable. Conviene que entren pronto o usar «Regenerar» para quienes aún no han entrado.
 - Despliegue: aplicar la migración 0015 y volver a desplegar `estudiante-auth` y `estudiante-examen` (con `--no-verify-jwt` y su carpeta `_shared/`; ambas usan `_shared/sesion.ts` y `_shared/comun.ts`). Prueba: `supabase/tests/cambio_clave.sql` (después de la 0015).
 
+### Editar cursos y estudiantes (migración 0016)
+- El docente puede cambiar el **nombre, código y período** de un curso (botón «Editar curso») y el **nombre** de cada estudiante (botón «Editar nombre» en la lista). La cédula no se edita.
+- El **código del curso se sugiere solo** al crear (`src/lib/codigoCurso.ts`): siglas del nombre + período, por ejemplo «Gerencia de Cómputo» + `2026-2` → `GEC-2026-2`. Si ya existe, agrega `-2`, `-3`. Se puede escribir a mano; al editar un curso el código nunca cambia solo.
+- Cambiar un nombre no invalida los Excel ya descargados: el sello guarda el hash del archivo emitido. La verificación pública muestra el nombre abreviado actual.
+- Cada cambio queda en la auditoría (`antes` y `despues`; acción `renombrar_estudiante` para estudiantes). La universidad de un curso no se puede cambiar.
+- Despliegue, en este orden: migración 0016 → `admin-estudiantes` (con su carpeta `_shared/`) → web. Pruebas: `supabase/tests/edicion.sql` (después de la 0016) y `npm run test:codigo`.
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.
@@ -161,6 +168,9 @@ psql -f supabase/migrations/0014_borrar_evaluacion.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/hito9_borrar.sql
 psql -f supabase/migrations/0015_cambio_clave_primer_ingreso.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/cambio_clave.sql
+psql -f supabase/migrations/0016_editar_cursos_y_estudiantes.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/edicion.sql
+npm run test:codigo                                   # código de curso sugerido
 npm run test:calc                                     # calculadora
 ```
 

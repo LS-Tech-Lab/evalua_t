@@ -67,7 +67,7 @@ export default function Cursos() {
               <input id="cc" value={f.codigo} onChange={(e) => { setCodigoManual(true); setF({ ...f, codigo: e.target.value }); }} required maxLength={40} aria-describedby="cc-ayuda" />
               <p id="cc-ayuda" className="suave ayuda-campo">
                 {codigoManual
-                  ? <>Lo escribiste tú. <button type="button" className="enlace-btn" onClick={() => setCodigoManual(false)}>Volver a sugerirlo</button></>
+                  ? <>Lo escribiste tú. <button type="button" className="chico fantasma" onClick={() => setCodigoManual(false)}>Volver a sugerirlo</button></>
                   : 'Se arma solo con el nombre y el período. Puedes cambiarlo.'}
               </p>
             </div>
@@ -86,7 +86,7 @@ export default function Cursos() {
               {cursos.map((c) => (
                 <tr key={c.id}>
                   <td>{c.codigo}</td><td><Link className="enlace-fila" to={c.id}>{c.nombre}</Link></td><td>{c.periodo}</td>
-                  <td><div className="acciones"><Link to={c.id}>Abrir</Link></div></td>
+                  <td><div className="acciones"><Link className="boton chico" to={c.id}>Abrir</Link></div></td>
                 </tr>
               ))}
             </tbody>

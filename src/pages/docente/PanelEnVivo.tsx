@@ -80,7 +80,7 @@ export default function PanelEnVivo() {
   }
 
   if (ev === undefined) return <Cargando />;
-  if (ev === null || ev.tipo !== 'examen') return <><h1>Examen no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
+  if (ev === null || ev.tipo !== 'examen') return <><h1>Examen no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
   const lista = filas ?? [];
   const cuenta = (e: FilaPanel['estado']) => lista.filter((f) => f.estado === e).length;
@@ -92,18 +92,23 @@ export default function PanelEnVivo() {
       <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'En vivo' }]}
         titulo={ev.titulo} sub="Panel en vivo" />
       <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo="examen" />
-      <p className="suave">
-        {abierto ? 'El examen está abierto.' : cerrado ? 'El examen está cerrado.' : ev.estado === 'publicada' ? 'El examen aún no abre.' : 'El examen no está publicado.'}
-        {' '}<label className="en-linea"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Actualizar cada 5 s</label>
-        {' '}<button className="enlace" onClick={() => void cargar()}>Actualizar ya</button>
-      </p>
+      <div className="barra-vivo">
+        <p className="suave">{abierto ? 'El examen está abierto.' : cerrado ? 'El examen está cerrado.' : ev.estado === 'publicada' ? 'El examen aún no abre.' : 'El examen no está publicado.'}</p>
+        <div className="acciones">
+          <label className="en-linea"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Actualizar cada 5 s</label>
+          <button className="chico" onClick={() => void cargar()}>Actualizar ahora</button>
+        </div>
+      </div>
       <p className="error" role="alert">{error}</p>
       <p className="ok" role="status">{aviso}</p>
 
-      <p className="resumen-panel">
-        <strong>{cuenta('bloqueado')}</strong> {cuenta('bloqueado') === 1 ? 'bloqueado' : 'bloqueados'} · <strong>{cuenta('justificando')}</strong> justificando · <strong>{cuenta('en_curso')}</strong> en curso ·{' '}
-        <strong>{cuenta('enviado')}</strong> enviaron · <strong>{cuenta('sin_iniciar')}</strong> sin iniciar
-      </p>
+      <ul className="contadores" aria-label="Resumen del examen">
+        <li className={cuenta('bloqueado') > 0 ? 'alerta' : ''}><strong>{cuenta('bloqueado')}</strong> {cuenta('bloqueado') === 1 ? 'bloqueado' : 'bloqueados'}</li>
+        <li><strong>{cuenta('justificando')}</strong> justificando</li>
+        <li><strong>{cuenta('en_curso')}</strong> en curso</li>
+        <li><strong>{cuenta('enviado')}</strong> {cuenta('enviado') === 1 ? 'envió' : 'enviaron'}</li>
+        <li><strong>{cuenta('sin_iniciar')}</strong> sin iniciar</li>
+      </ul>
 
       {ev.estado === 'publicada' && (
         <p className="acciones">
@@ -130,12 +135,14 @@ export default function PanelEnVivo() {
                   <td className="mono">{f.intento_id ? `${f.respondidas}/${f.total}` : '—'}</td>
                   <td className="mono">{f.salidas}</td>
                   <td>{f.estado === 'enviado' ? `Envió ${hora(f.enviado_en)}` : hace(f.ultima_actividad, ahora)}</td>
-                  <td className="acciones-fila">
+                  <td>
+                   <div className="acciones">
                     {f.estado === 'bloqueado' && f.intento_id && (
-                      <button className="primario" disabled={ocupado} onClick={() => void ejecutar(() => adminEvalApi.desbloquear(uni.id, f.intento_id!), `${f.nombre} desbloqueado.`)}>Desbloquear</button>
+                      <button className="primario chico" disabled={ocupado} onClick={() => void ejecutar(() => adminEvalApi.desbloquear(uni.id, f.intento_id!), `${f.nombre} desbloqueado.`)}>Desbloquear</button>
                     )}
-                    {f.intento_id && <button className="enlace" onClick={() => void verEventos(f)}>Eventos</button>}
-                    {f.intento_id && <button className="enlace peligro" onClick={() => { setMotivo(''); setAnulando(f); }}>Reiniciar</button>}
+                    {f.intento_id && <button className="chico" onClick={() => void verEventos(f)}>Eventos</button>}
+                    {f.intento_id && <button className="chico peligro" onClick={() => { setMotivo(''); setAnulando(f); }}>Reiniciar</button>}
+                   </div>
                   </td>
                 </tr>
               ))}

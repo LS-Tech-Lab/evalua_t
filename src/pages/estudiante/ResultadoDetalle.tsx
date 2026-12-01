@@ -20,7 +20,7 @@ export default function ResultadoDetalle() {
 
   return (
     <main className="pagina-estrecha">
-      <p><Link to="/mis-evaluaciones">← Mis evaluaciones</Link></p>
+      <Link className="boton chico fantasma" to="/mis-evaluaciones">Mis evaluaciones</Link>
       {error ? <p className="error" role="alert">{error}</p> : !d ? <Cargando /> : (
         <>
           <h1>{d.titulo}</h1>

@@ -33,7 +33,7 @@ const BORDE = { style: 'thin' as const, color: { argb: 'FFC9D1D8' } };
 export async function construirExcel(d: DatosExcel): Promise<ArrayBuffer> {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Plataforma de evaluaciones';
+  wb.creator = 'Evalúa-T';
   wb.created = d.generadoEn;
   wb.title = `${d.evaluacion} — ${d.universidad}`;
 

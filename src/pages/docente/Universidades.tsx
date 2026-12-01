@@ -1,3 +1,4 @@
+import Logo from '../../components/Logo';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
@@ -34,7 +35,7 @@ export default function Universidades() {
   return (
     <main className="pagina-estrecha">
       <header className="barra-simple">
-        <strong>Plataforma de evaluaciones</strong>
+        <Logo />
         <span className="suave">{correo}</span>
         <div className="acciones"><BotonTema /><button onClick={() => void salir()}>Salir</button></div>
       </header>

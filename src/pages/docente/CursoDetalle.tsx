@@ -25,7 +25,7 @@ export default function CursoDetalle() {
   }, [cid, uni.id]);
 
   if (curso === undefined) return <Cargando />;
-  if (curso === null) return <><h1>Curso no encontrado</h1><p>No existe en {uni.nombre}.</p><Link to="../cursos">Volver a cursos</Link></>;
+  if (curso === null) return <><h1>Curso no encontrado</h1><p>No existe en {uni.nombre}.</p><Link className="boton" to="../cursos">Volver a cursos</Link></>;
 
   async function abrirEdicion() {
     if (!curso) return;
@@ -70,7 +70,7 @@ export default function CursoDetalle() {
             <div>
               <label htmlFor="ek">Código</label>
               <input id="ek" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} required maxLength={40} aria-describedby="ek-ayuda" />
-              <p id="ek-ayuda" className="suave ayuda-campo">No cambia solo. <button type="button" className="enlace-btn" onClick={sugerir}>Sugerir uno nuevo</button></p>
+              <p id="ek-ayuda" className="suave ayuda-campo">No cambia solo. <button type="button" className="chico fantasma" onClick={sugerir}>Sugerir uno nuevo</button></p>
             </div>
             <div className="acciones">
               <button className="primario" disabled={guardando}>Guardar cambios</button>

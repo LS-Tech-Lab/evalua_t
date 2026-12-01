@@ -52,7 +52,7 @@ export default function EvaluacionDetalle() {
   useEffect(() => { void cargar(); }, [cargar]);
 
   if (ev === undefined) return <Cargando />;
-  if (ev === null || !cfg) return <><h1>Evaluación no encontrada</h1><p>No existe en {uni.nombre}.</p><Link to="../evaluaciones">Volver</Link></>;
+  if (ev === null || !cfg) return <><h1>Evaluación no encontrada</h1><p>No existe en {uni.nombre}.</p><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
   const borrador = ev.estado === 'borrador';
   const taller = ev.tipo === 'taller';
@@ -258,7 +258,7 @@ export default function EvaluacionDetalle() {
               )}
               <div><dt>Nota máxima</dt><dd>{numero(ev.nota_maxima)}</dd></div>
             </dl>
-            <p className="suave"><button className="enlace-btn" onClick={() => irA('config')}>Cambiar configuración</button></p>
+            <div className="acciones" style={{ marginTop: '1rem' }}><button className="chico" onClick={() => irA('config')}>Cambiar configuración</button></div>
           </section>
 
           {!borrador && (

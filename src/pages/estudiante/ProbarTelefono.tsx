@@ -36,7 +36,7 @@ export default function ProbarTelefono() {
 
   return (
     <main className="pagina-estrecha prueba-telefono">
-      <p><Link to="/">← Volver al inicio</Link></p>
+      <Link className="boton chico fantasma" to="/">Volver al inicio</Link>
       <h1>Probar mi teléfono</h1>
       <p className="suave">Esto no cuenta para ninguna evaluación.</p>
 

@@ -1,3 +1,4 @@
+import Logo from '../../components/Logo';
 import BotonTema from '../../components/BotonTema';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -71,6 +72,7 @@ export default function DocenteIngresar() {
 
   return (
     <main className="tarjeta-centrada">
+      <Logo />
       <BotonTema flotante />
       <h1>Ingreso del docente</h1>
 

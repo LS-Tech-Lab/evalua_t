@@ -171,8 +171,8 @@ export default function Evaluaciones() {
                       <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
                       <td>
                         <div className="acciones">
-                          <Link to={e.id}>Abrir</Link>
-                          <button className="peligro" disabled={borrando === e.id} onClick={() => void borrar(e)}>Borrar</button>
+                          <Link className="boton chico" to={e.id}>Abrir</Link>
+                          <button className="chico peligro" disabled={borrando === e.id} onClick={() => void borrar(e)}>Borrar</button>
                         </div>
                       </td>
                     </tr>

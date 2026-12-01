@@ -143,7 +143,7 @@ export default function MisEvaluaciones() {
                   : <span className="suave">{n.presentado ? 'Sin calificar' : 'No presentado'}</span>}
                 <span className="suave">{n.curso_codigo} · {n.tipo === 'taller' ? 'Taller' : 'Examen'}</span>
                 {n.comentario && <span className="suave">{n.comentario}</span>}
-                {n.mostrar_detalle && n.presentado && <Link to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
+                {n.mostrar_detalle && n.presentado && <Link className="boton chico" to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
               </li>
             ))}
           </ul>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 1564 632 632" fill="none" role="img" aria-label="Evalúa-T">
+<defs><clipPath id="clip4_et4">
+<rect width="606" height="562" fill="white" transform="translate(113 1599)"/>
+</clipPath></defs>
+<g clip-path="url(#clip4_et4)">
+<path d="M113 1724H450L356 1821L279 1743L204 1819H113V1724Z" fill="#213C7F"/>
+<path d="M221 1831L279 1772L356 1850V1969L221 1831Z" fill="#1B6FA0"/>
+<path d="M356 1850L602 1599H719L356 1969V1850Z" fill="#22AFA8"/>
+<path d="M308 1952L356 1999L404 1952V2161H308V1952Z" fill="#213C7F"/>
+</g>
+</svg>

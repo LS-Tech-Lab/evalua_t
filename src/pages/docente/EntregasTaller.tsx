@@ -41,7 +41,7 @@ export default function EntregasTaller() {
   }
 
   if (ev === undefined) return <Cargando />;
-  if (ev === null) return <><h1>Taller no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
+  if (ev === null) return <><h1>Taller no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
   const entregaron = filas.filter((f) => f.archivos.length > 0).length;
   return (

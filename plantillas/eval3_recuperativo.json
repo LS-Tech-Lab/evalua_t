@@ -1,0 +1,983 @@
+{
+  "titulo": "Evaluación 3 - 2do Corte (10%) - Recuperativo",
+  "instrucciones": "Solo hay un intento. Evaluación individual: verdadero o falso, selección múltiple y ejercicios con números propios. Escribe solo el número, sin unidades. Si no sabes una respuesta, déjala en blanco: no resta puntos.",
+  "nota_maxima": 20,
+  "intentos": 1,
+  "aleatorio_opciones": true,
+  "plantilla": {
+    "caso": "Centro de cómputo de un hospital: {n_srv} servidores en rack de 2U cada uno, {n_sw} switch(es), 1 router y 1 firewall, en un rack de 42U; disponibilidad requerida de {disp} %.",
+    "variables": {
+      "n_srv": {
+        "entre": [
+          5,
+          11
+        ]
+      },
+      "n_sw": {
+        "entre": [
+          1,
+          3
+        ]
+      },
+      "disp": {
+        "de": [
+          99.5,
+          99.6,
+          99.7,
+          99.8,
+          99.9,
+          99.99
+        ]
+      }
+    },
+    "grupos": {
+      "vf": {
+        "toma": 6
+      },
+      "mc": {
+        "toma": 5
+      }
+    },
+    "secciones": [
+      {
+        "id": "vf",
+        "titulo": "Verdadero o falso",
+        "instrucciones": "Marca «Verdadero» solo si la frase es totalmente cierta. Si no sabes, déjala en blanco: no resta puntos.",
+        "ejemplo": "«Los servidores trabajan las 24 horas.» → Verdadero."
+      },
+      {
+        "id": "mc",
+        "titulo": "Selección múltiple",
+        "instrucciones": "Elige una sola respuesta por pregunta. Si no sabes, déjala en blanco: no resta puntos.",
+        "ejemplo": "«¿Cuál de estos equipos es un servidor? A) Un proyector. B) Una computadora que presta servicios a otras.» → B."
+      },
+      {
+        "id": "rack",
+        "titulo": "Rack y unidades (U)",
+        "instrucciones": "Escribe solo el número, sin unidades. Cada servidor del caso ocupa 2U y cada equipo de red ocupa 1U.",
+        "ejemplo": "4 servidores de 2U → 4 × 2 = 8 U. Si hay además 1 switch (1U): 8 + 1 = 9 U. En un rack de 42U quedan 42 − 9 = 33 U libres."
+      },
+      {
+        "id": "tel",
+        "titulo": "Telecomunicaciones",
+        "instrucciones": "Escribe solo el número de equipos de cada tipo.",
+        "ejemplo": "Si el caso dijera «2 switches, 1 router y 1 firewall», escribirías 2, 1 y 1."
+      },
+      {
+        "id": "niv",
+        "titulo": "Nivel TIA‑942",
+        "instrucciones": "Elige el nivel más bajo que cumple el requisito. Las tres preguntas siguientes se califican según el nivel que tú elijas.",
+        "ejemplo": "Requisito 99,60 %: Rated-1 (99,671 %) ya lo supera, así que eliges Rated-1; no hay nivel anterior; caída ≈ 28,8 horas."
+      }
+    ],
+    "calculadora": true,
+    "justificacion": {
+      "titulo": "Tu justificación",
+      "texto": "Elegimos {nv} porque su disponibilidad ({nv_disp}) supera el requisito de {disp} %; nivel anterior: {nv_prev}.",
+      "requiere": [
+        "nv",
+        "nv_disp",
+        "nv_prev"
+      ]
+    }
+  },
+  "preguntas": [
+    {
+      "clave": "vf_1",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Un servidor no es más que una computadora de escritorio con más potencia.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": false
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": true
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_2",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Una unidad de rack (1U) mide 1,75 pulgadas, unos 4,4 cm.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_3",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Un rack de 42U debe llenarse completo, sin dejar ninguna U libre.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": false
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": true
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_4",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Los equipos más pesados van en la parte inferior del rack.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_5",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "El switch conecta redes distintas entre sí y da salida a internet.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": false
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": true
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_6",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "El firewall revisa el tráfico y solo deja pasar lo autorizado.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_7",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "El panel de parcheo permite cambiar una conexión sin tocar el cableado fijo.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_8",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Un mayor nivel de disponibilidad suele costar menos, ya que necesita menos equipos.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": false
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": true
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_9",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Rated-4 es el nivel de mayor disponibilidad de los cuatro niveles de TIA‑942.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_10",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Para elegir el nivel TIA‑942 siempre se escoge el más alto, sin importar el requisito.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": false
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": true
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_11",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "La redundancia consiste en tener un respaldo para que la falla de una pieza no detenga el servicio.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_12",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Un servidor blade se usa para tener mucha capacidad en poco espacio.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": true
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": false
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "vf_13",
+      "grupo": "vf",
+      "tipo": "verdadero_falso",
+      "enunciado": "Un servidor de torre se instala dentro de un gabinete rack.",
+      "puntaje": 0.5,
+      "opciones": [
+        {
+          "id": "v",
+          "texto": "Verdadero",
+          "correcta": false
+        },
+        {
+          "id": "f",
+          "texto": "Falso",
+          "correcta": true
+        }
+      ],
+      "seccion": "vf"
+    },
+    {
+      "clave": "mc_1",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Qué formato de servidor se monta en un gabinete (rack)?",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "De escritorio",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "Portátil",
+          "correcta": false
+        },
+        {
+          "id": "c",
+          "texto": "Rack",
+          "correcta": true
+        },
+        {
+          "id": "d",
+          "texto": "Torre",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_2",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "Un servidor de 2U ocupa, en el rack…",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "1 unidad de altura",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "2 unidades de altura",
+          "correcta": true
+        },
+        {
+          "id": "c",
+          "texto": "4 unidades de altura",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "2 racks",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_3",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Qué equipo conecta tu red con otras redes y con internet?",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Switch",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "Router",
+          "correcta": true
+        },
+        {
+          "id": "c",
+          "texto": "Firewall",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "Panel de parcheo",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_4",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Qué equipo funciona como el guardia de una puerta que solo deja pasar a los invitados de una lista?",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Switch",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "Router",
+          "correcta": false
+        },
+        {
+          "id": "c",
+          "texto": "Firewall",
+          "correcta": true
+        },
+        {
+          "id": "d",
+          "texto": "Panel de parcheo",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_5",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "¿Cuál es el ancho estándar de un rack?",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "42 pulgadas",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "24 pulgadas",
+          "correcta": false
+        },
+        {
+          "id": "c",
+          "texto": "19 pulgadas",
+          "correcta": true
+        },
+        {
+          "id": "d",
+          "texto": "10 pulgadas",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_6",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "Un «punto único de falla» es…",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Una pieza sin repuesto que, si falla, detiene todo",
+          "correcta": true
+        },
+        {
+          "id": "b",
+          "texto": "Un cable roto",
+          "correcta": false
+        },
+        {
+          "id": "c",
+          "texto": "El servidor más rápido",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "Un rack vacío",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_7",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "El nivel Rated-4 se caracteriza por ser…",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Básico, sin redundancia",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "Tolerante a fallas",
+          "correcta": true
+        },
+        {
+          "id": "c",
+          "texto": "De un solo camino con respaldos",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "El de menor costo",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_8",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "Para convertir un porcentaje de disponibilidad en horas, ¿cuántas horas tiene un año?",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "365",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "876",
+          "correcta": false
+        },
+        {
+          "id": "c",
+          "texto": "8 760",
+          "correcta": true
+        },
+        {
+          "id": "d",
+          "texto": "1 440",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_9",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "Al subir de Rated-1 a Rated-4, ¿qué ocurre?",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "La disponibilidad baja",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "La disponibilidad sube y el costo también",
+          "correcta": true
+        },
+        {
+          "id": "c",
+          "texto": "Todo queda igual",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "Solo baja el costo",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_10",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "La unidad «U» del rack sirve para medir…",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "La altura disponible para los equipos",
+          "correcta": true
+        },
+        {
+          "id": "b",
+          "texto": "La energía que consumen",
+          "correcta": false
+        },
+        {
+          "id": "c",
+          "texto": "La temperatura de la sala",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "La velocidad de la red",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "mc_11",
+      "grupo": "mc",
+      "tipo": "opcion_multiple",
+      "enunciado": "El panel de parcheo se usa para…",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Filtrar el tráfico no autorizado",
+          "correcta": false
+        },
+        {
+          "id": "b",
+          "texto": "Organizar y cambiar conexiones sin tocar el cableado fijo",
+          "correcta": true
+        },
+        {
+          "id": "c",
+          "texto": "Dar salida a internet",
+          "correcta": false
+        },
+        {
+          "id": "d",
+          "texto": "Guardar archivos",
+          "correcta": false
+        }
+      ],
+      "seccion": "mc"
+    },
+    {
+      "clave": "u1",
+      "tipo": "numerica",
+      "enunciado": "Rack y U · Los {n_srv} servidores de 2U ocupan en total (U)",
+      "puntaje": 1,
+      "calculo": {
+        "expr": [
+          "*",
+          2,
+          "n_srv"
+        ],
+        "tolerancia": 0.01
+      },
+      "seccion": "rack",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "u2",
+      "tipo": "numerica",
+      "enunciado": "Rack y U · Suma también {n_sw} switch(es) (1U cada uno), 1 router (1U), 1 firewall (1U) y 1 panel de parcheo (1U). ¿Cuántas U ocupa todo?",
+      "puntaje": 1.5,
+      "calculo": {
+        "expr": [
+          "+",
+          [
+            "*",
+            2,
+            "n_srv"
+          ],
+          "n_sw",
+          3
+        ],
+        "tolerancia": 0.01
+      },
+      "seccion": "rack",
+      "dificultad": "media"
+    },
+    {
+      "clave": "u3",
+      "tipo": "numerica",
+      "enunciado": "Rack y U · En un rack de 42U, ¿cuántas U quedan libres?",
+      "puntaje": 1.5,
+      "calculo": {
+        "expr": [
+          "-",
+          42,
+          [
+            "+",
+            [
+              "*",
+              2,
+              "n_srv"
+            ],
+            "n_sw",
+            3
+          ]
+        ],
+        "tolerancia": 0.01
+      },
+      "seccion": "rack",
+      "dificultad": "media"
+    },
+    {
+      "clave": "sw",
+      "tipo": "numerica",
+      "enunciado": "Telecomunicaciones · Switches del caso",
+      "puntaje": 0.75,
+      "calculo": {
+        "expr": "n_sw",
+        "tolerancia": 0.01
+      },
+      "seccion": "tel",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "rt",
+      "tipo": "numerica",
+      "enunciado": "Telecomunicaciones · Routers del caso",
+      "puntaje": 0.75,
+      "calculo": {
+        "expr": 1,
+        "tolerancia": 0.01
+      },
+      "seccion": "tel",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "fw",
+      "tipo": "numerica",
+      "enunciado": "Telecomunicaciones · Firewalls del caso",
+      "puntaje": 0.75,
+      "calculo": {
+        "expr": 1,
+        "tolerancia": 0.01
+      },
+      "seccion": "tel",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "pp",
+      "tipo": "numerica",
+      "enunciado": "Telecomunicaciones · Según lo visto en clase, ¿cuántos paneles de parcheo, como mínimo, debe incluir la ficha de este centro?",
+      "puntaje": 0.75,
+      "calculo": {
+        "expr": 1,
+        "tolerancia": 0.01,
+        "modo": "min"
+      },
+      "seccion": "tel",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "nv",
+      "tipo": "calculada_opcion",
+      "enunciado": "Nivel TIA-942 · Nivel más bajo que cumple la disponibilidad pedida",
+      "puntaje": 2,
+      "opciones": [
+        {
+          "id": "1",
+          "texto": "Rated-1",
+          "valor": 1
+        },
+        {
+          "id": "2",
+          "texto": "Rated-2",
+          "valor": 2
+        },
+        {
+          "id": "3",
+          "texto": "Rated-3",
+          "valor": 3
+        },
+        {
+          "id": "4",
+          "texto": "Rated-4",
+          "valor": 4
+        }
+      ],
+      "calculo": {
+        "expr": [
+          "umbral",
+          "disp",
+          [
+            [
+              99.671,
+              1
+            ],
+            [
+              99.741,
+              2
+            ],
+            [
+              99.982,
+              3
+            ],
+            [
+              99.995,
+              4
+            ]
+          ]
+        ]
+      },
+      "seccion": "niv",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "nv_disp",
+      "tipo": "calculada_opcion",
+      "enunciado": "Nivel TIA-942 · Disponibilidad del nivel que elegiste",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "d0",
+          "texto": "99,671 %",
+          "valor": 99.671
+        },
+        {
+          "id": "d1",
+          "texto": "99,741 %",
+          "valor": 99.741
+        },
+        {
+          "id": "d2",
+          "texto": "99,982 %",
+          "valor": 99.982
+        },
+        {
+          "id": "d3",
+          "texto": "99,995 %",
+          "valor": 99.995
+        }
+      ],
+      "calculo": {
+        "expr": [
+          "indice",
+          [
+            "resp",
+            "nv"
+          ],
+          [
+            99.671,
+            99.741,
+            99.982,
+            99.995
+          ]
+        ]
+      },
+      "seccion": "niv",
+      "dificultad": "facil"
+    },
+    {
+      "clave": "nv_prev",
+      "tipo": "calculada_opcion",
+      "enunciado": "Nivel TIA-942 · Disponibilidad del nivel anterior al que elegiste",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "p0",
+          "texto": "99,671 %",
+          "valor": 99.671
+        },
+        {
+          "id": "p1",
+          "texto": "99,741 %",
+          "valor": 99.741
+        },
+        {
+          "id": "p2",
+          "texto": "99,982 %",
+          "valor": 99.982
+        },
+        {
+          "id": "p3",
+          "texto": "99,995 %",
+          "valor": 99.995
+        },
+        {
+          "id": "pn",
+          "texto": "No hay nivel anterior",
+          "valor": -1
+        }
+      ],
+      "calculo": {
+        "expr": [
+          "indice",
+          [
+            "resp",
+            "nv"
+          ],
+          [
+            -1,
+            99.671,
+            99.741,
+            99.982
+          ]
+        ]
+      },
+      "seccion": "niv",
+      "dificultad": "media"
+    },
+    {
+      "clave": "nv_h",
+      "tipo": "calculada_opcion",
+      "enunciado": "Nivel TIA-942 · Horas de caída al año del nivel que elegiste (1 año = 8 760 h)",
+      "puntaje": 1,
+      "opciones": [
+        {
+          "id": "h0",
+          "texto": "≈ 28,8 horas",
+          "valor": 28.8
+        },
+        {
+          "id": "h1",
+          "texto": "≈ 22,7 horas",
+          "valor": 22.7
+        },
+        {
+          "id": "h2",
+          "texto": "≈ 1,6 horas",
+          "valor": 1.6
+        },
+        {
+          "id": "h3",
+          "texto": "≈ 26 minutos",
+          "valor": 0.44
+        }
+      ],
+      "calculo": {
+        "expr": [
+          "indice",
+          [
+            "resp",
+            "nv"
+          ],
+          [
+            28.8,
+            22.7,
+            1.6,
+            0.44
+          ]
+        ]
+      },
+      "seccion": "niv",
+      "dificultad": "media"
+    }
+  ],
+  "nota_al_entregar": true,
+  "mostrar_correctas": "al_cerrar"
+}

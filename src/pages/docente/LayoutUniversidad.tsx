@@ -1,7 +1,8 @@
+import Logo from '../../components/Logo';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
-import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoMarca, IconoSalir } from '../../components/Iconos';
+import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoSalir } from '../../components/Iconos';
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
@@ -38,7 +39,7 @@ export default function LayoutUniversidad() {
       <a className="saltar" href="#contenido">Saltar al contenido</a>
       <header className="cabecera">
         <div className="cabecera-izq" aria-live="polite">
-          <span className="marca" aria-hidden="true"><IconoMarca /></span>
+          <Logo solo />
           <div className="cabecera-uni">
             <strong className="uni-nombre" title={activa.nombre}>{activa.nombre}</strong>
             <span className="suave">Universidad activa</span>

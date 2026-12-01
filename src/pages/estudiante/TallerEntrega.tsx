@@ -57,7 +57,7 @@ export default function TallerEntrega() {
 
   return (
     <main className="pagina-estrecha">
-      <p><Link to="/mis-evaluaciones">← Mis evaluaciones</Link></p>
+      <Link className="boton chico fantasma" to="/mis-evaluaciones">Mis evaluaciones</Link>
       <h1>{t.titulo}</h1>
       <p className="suave">{t.curso_codigo} · {t.curso_nombre} · {t.ventana === 'proxima' ? `Abre el ${fecha(t.abre_en)}` : `Cierra el ${fecha(t.cierra_en)}`}</p>
       {t.instrucciones && <p className="instrucciones" style={{ whiteSpace: 'pre-wrap' }}>{t.instrucciones}</p>}

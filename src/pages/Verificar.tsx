@@ -1,3 +1,4 @@
+import Logo from '../components/Logo';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import BotonTema from '../components/BotonTema';
@@ -65,6 +66,7 @@ export default function Verificar() {
   return (
     <main className="tarjeta-centrada ancho-verificar">
       <BotonTema flotante />
+      <Logo />
       <h1>Verificar un código</h1>
       <p className="suave">
         Escribe el código de verificación de un examen (<code>XXXXX-XXXXX</code>) o el sello de un reporte en Excel (<code>R-XXXX-XXXX-XXXX</code>). También sirven los códigos y archivos de la Evaluación 3 hechos con el sistema anterior.
@@ -89,7 +91,7 @@ export default function Verificar() {
       {aviso && <p className="aviso" role="status">{aviso}</p>}
       {resultado && <Veredicto r={resultado} conArchivo={Boolean(archivo)} />}
 
-      <p className="suave centrado-texto"><Link to="/">Ir a ingresar</Link></p>
+      <Link className="boton fantasma" to="/">Ir a ingresar</Link>
     </main>
   );
 }

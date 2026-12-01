@@ -37,7 +37,7 @@ export default function CalificarEvaluacion() {
   useEffect(() => { void cargar(); }, [cargar]);
 
   if (ev === undefined) return <Cargando />;
-  if (ev === null) return <><h1>Examen no encontrado</h1><Link to="../evaluaciones">Volver</Link></>;
+  if (ev === null) return <><h1>Examen no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
   const enviados = intentos.filter((i) => i.estado === 'enviado');
   const conNota = enviados.filter((i) => i.nota != null);

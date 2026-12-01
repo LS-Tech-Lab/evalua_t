@@ -1,4 +1,4 @@
-# Plataforma de evaluaciones y talleres — Hitos 1 a 6
+# Evalúa-T — evaluación inteligente (exámenes y talleres) — Hitos 1 a 6
 
 Base del MVP: dos universidades aisladas en una misma instalación, acceso del docente (correo + clave + 2FA), acceso del estudiante (cédula + código), cursos, estudiantes (manual y CSV) y manejo de códigos. El hito 2 agrega banco de preguntas y exámenes en línea (ver abajo). Los talleres llegan en el hito 3.
 

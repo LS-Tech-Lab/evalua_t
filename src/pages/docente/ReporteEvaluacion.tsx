@@ -39,7 +39,7 @@ export default function ReporteEvaluacion() {
   useEffect(() => { void cargar(); }, [cargar]);
 
   if (ev === undefined) return <Cargando />;
-  if (ev === null) return <><h1>Evaluación no encontrada</h1><Link to="../evaluaciones">Volver</Link></>;
+  if (ev === null) return <><h1>Evaluación no encontrada</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
   const conNota = (filas ?? []).filter((f) => f.nota != null).map((f) => Number(f.nota));
   const promedio = conNota.length ? conNota.reduce((a, b) => a + b, 0) / conNota.length : null;
@@ -96,10 +96,10 @@ export default function ReporteEvaluacion() {
             <div className="tile destacado"><strong>{numero(promedio)}</strong><span>Promedio de {numero(ev.nota_maxima)}</span></div>
             <div className="tile"><strong>{aprobados}<small> de {conNota.length}</small></strong><span>Con la mitad o más</span></div>
           </div>
-          <p>
-            <button className="primario" onClick={() => void exportarExcel()} disabled={sellando}>{sellando ? 'Generando…' : 'Descargar Excel con sello'}</button>{' '}
+          <div className="acciones barra-descargas">
+            <button className="primario" onClick={() => void exportarExcel()} disabled={sellando}>{sellando ? 'Generando…' : 'Descargar Excel con sello'}</button>
             <button onClick={exportar}>Exportar a CSV</button>
-          </p>
+          </div>
           {ultimoSello && <p className="ok" role="status">Excel generado. Sello: <strong>{ultimoSello}</strong>. Se verifica en <a href="/verificar" target="_blank" rel="noreferrer">/verificar</a>.</p>}
           <div className="tabla-envoltura">
             <table>

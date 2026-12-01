@@ -5,7 +5,7 @@ import App from './App';
 import { DocenteProvider } from './context/Docente';
 import EtiquetasTablas from './components/EtiquetasTablas';
 import '@fontsource-variable/figtree';
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/montserrat';
 import '@fontsource-variable/jetbrains-mono';
 import './styles.css';
 

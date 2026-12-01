@@ -80,11 +80,18 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
         </section>
       )}
 
-      <label className="casilla">
-        <input type="checkbox" checked={claveCedula} onChange={(e) => setClaveCedula(e.target.checked)} />
-        {' '}Clave de entrada = últimos 4 dígitos de la cédula (temporal)
-      </label>
-      {claveCedula && <p className="suave">Es una clave débil: cualquiera que conozca la cédula la adivina. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. Si dos universidades tienen la misma cédula con la misma clave, la segunda se rechaza.</p>}
+      <div className="opcion-clave">
+        <label className="casilla">
+          <input type="checkbox" checked={claveCedula} onChange={(e) => setClaveCedula(e.target.checked)} />
+          <span>Clave temporal: últimos 4 dígitos de la cédula</span>
+        </label>
+        {claveCedula && (
+          <details className="nota-plegable">
+            <summary>Qué implica</summary>
+            <p className="suave">Es una clave débil: cualquiera que conozca la cédula la adivina. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. Si dos universidades tienen la misma cédula con la misma clave, la segunda se rechaza.</p>
+          </details>
+        )}
+      </div>
 
       <div className="herramientas">
         <input type="search" aria-label="Buscar estudiante" placeholder="Buscar por nombre o cédula" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -119,13 +126,15 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                         : <span className="etiqueta">Sin código activo</span>}
                     </td>
                     <td>{formatoFecha(f.ultimo_uso)}</td>
-                    <td className="acciones">
+                    <td>
+                     <div className="acciones">
                       <button onClick={() => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); }} aria-label={`Editar nombre de ${f.nombre}`}>Editar nombre</button>
                       <button onClick={() => void regenerar(f)}>{f.codigo_estado === 'activo' ? 'Regenerar' : 'Generar'}</button>
                       {f.codigo_estado === 'activo' && (
                         <button onClick={() => { if (confirm(`¿Revocar el código de ${f.nombre}?`)) void accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); }}>Revocar</button>
                       )}
                       {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
+                     </div>
                     </td>
                   </tr>
                 );

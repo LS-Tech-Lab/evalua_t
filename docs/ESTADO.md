@@ -11,6 +11,7 @@
 | — | Borrar evaluaciones de prueba o en borrador | Hecho y desplegado (0014, `admin-evaluaciones` v4). Falta probar el botón en el navegador |
 
 | — | Cambio obligatorio de la clave temporal en el primer ingreso | Hecho en el repositorio (0015, `estudiante-auth`, `/cambiar-clave`). Falta aplicar la migración y redesplegar `estudiante-auth` y `estudiante-examen` |
+| — | Marca Evalúa-T (logo, nombre y paleta azul marino/azul/celeste/verde azulado/gris) y revisión de interfaz: enlaces como botones, menú inferior en móvil, tablas-tarjeta, acciones alineadas | Hecho en el repositorio; se publica subiendo los archivos a `main` (no hay migración ni función nueva) |
 | — | Editar nombre de cursos y estudiantes; código de curso autogenerado y editable | Hecho en el repositorio (0016, `admin-estudiantes`, `Cursos`/`CursoDetalle`/`PanelEstudiantes`). Aplicado y probado en producción |
 | — | Recuperativo de eval3 (`plantillas/eval3_recuperativo.json`) con «U libres» ligada a la respuesta de «U ocupadas» | Hecho en el repositorio (0017). Falta aplicar la migración y crear el curso/evaluación del recuperativo |
 

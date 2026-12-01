@@ -1,5 +1,5 @@
 -- Pruebas del hito 5: secciones, calculadora, resultado por partes, correctas y código de verificación.
--- Uso (después de las migraciones 0001 a 0009, desde la raíz del proyecto): psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql
+-- Uso (después de las migraciones 0001 a 0009 y 0017, desde la raíz del proyecto): psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql
 \set doc `cat plantillas/eval3.json`
 begin;
 
@@ -237,6 +237,35 @@ select pg_temp.eq('min: 1 no vale (menor)', format($q$select public.es_correcta_
 select pg_temp.eq('sin modo sigue exacto: 5 no vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"5"}')::text$q$, :'i_min', :'q_exa'), 'false');
 select pg_temp.eq('sin modo sigue exacto: 2 vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"2"}')::text$q$, :'i_min', :'q_exa'), 'true');
 select pg_temp.eq('el texto de la correcta dice «o más» en modo min', format($q$select public.respuesta_correcta_texto(%L, %L)$q$, :'i_min', :'q_min'), '2 o más');
+
+-- 8. ["resp","clave"] también lee respuestas numéricas (migración 0017)
+insert into public.evaluacion (id, universidad_id, curso_id, titulo, nota_maxima, abre_en, cierra_en, plantilla)
+values ('e5000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-00000000000a', 'Prueba resp numérica', 20,
+        now() - interval '1 hour', now() + interval '2 hours', '{"variables":{"x":{"entre":[5,5]}}}');
+insert into public.evaluacion_pregunta (universidad_id, evaluacion_id, orden, tipo, enunciado, puntaje, calculo, clave) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000004', 1, 'numerica', 'Base', 1, '{"expr":["*",2,"x"],"tolerancia":0.01}', 'b1'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000004', 2, 'numerica', 'Depende de la base', 1, '{"expr":["-",42,["resp","b1"]],"tolerancia":0.01}', 'b2');
+update public.evaluacion set estado = 'publicada' where id = 'e5000000-0000-0000-0000-000000000004';
+select public.iniciar_intento(:'beto', 'aaaaaaaa-0000-0000-0000-000000000001', 'e5000000-0000-0000-0000-000000000004') as i_rn \gset
+select id as q_b1 from public.evaluacion_pregunta where clave = 'b1' and evaluacion_id = 'e5000000-0000-0000-0000-000000000004' \gset
+select id as q_b2 from public.evaluacion_pregunta where clave = 'b2' and evaluacion_id = 'e5000000-0000-0000-0000-000000000004' \gset
+select pg_temp.eq('resp numérica: sin responder la base, la dependiente es incorrecta',
+  format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"32"}')::text$q$, :'i_rn', :'q_b2'), 'false');
+insert into public.respuesta (universidad_id, intento_id, evaluacion_pregunta_id, valor) values ('aaaaaaaa-0000-0000-0000-000000000001', :'i_rn', :'q_b1', '{"texto":"12"}')
+  on conflict (intento_id, evaluacion_pregunta_id) do update set valor = excluded.valor;
+select pg_temp.eq('resp numérica: la base equivocada (12) no vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"12"}')::text$q$, :'i_rn', :'q_b1'), 'false');
+select pg_temp.eq('resp numérica: 42 − 12 = 30 vale (coherente con su propia base)', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"30"}')::text$q$, :'i_rn', :'q_b2'), 'true');
+select pg_temp.eq('resp numérica: 32 ya no vale con esa base', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"32"}')::text$q$, :'i_rn', :'q_b2'), 'false');
+insert into public.respuesta (universidad_id, intento_id, evaluacion_pregunta_id, valor) values ('aaaaaaaa-0000-0000-0000-000000000001', :'i_rn', :'q_b1', '{"texto":"10,5"}')
+  on conflict (intento_id, evaluacion_pregunta_id) do update set valor = excluded.valor;
+select pg_temp.eq('resp numérica: acepta coma decimal (42 − 10,5 = 31,5)', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"31,5"}')::text$q$, :'i_rn', :'q_b2'), 'true');
+insert into public.respuesta (universidad_id, intento_id, evaluacion_pregunta_id, valor) values ('aaaaaaaa-0000-0000-0000-000000000001', :'i_rn', :'q_b1', '{"texto":"abc"}')
+  on conflict (intento_id, evaluacion_pregunta_id) do update set valor = excluded.valor;
+select pg_temp.eq('resp numérica: base que no es número deja la dependiente incorrecta', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"30"}')::text$q$, :'i_rn', :'q_b2'), 'false');
+insert into public.respuesta (universidad_id, intento_id, evaluacion_pregunta_id, valor) values ('aaaaaaaa-0000-0000-0000-000000000001', :'i_rn', :'q_b1', '{"texto":"10"}')
+  on conflict (intento_id, evaluacion_pregunta_id) do update set valor = excluded.valor;
+select pg_temp.eq('resp numérica: la base correcta (10) vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"10"}')::text$q$, :'i_rn', :'q_b1'), 'true');
+select pg_temp.eq('resp numérica: con la base correcta, 32 vale', format($q$select public.es_correcta_calculada(%L, %L, '{"texto":"32"}')::text$q$, :'i_rn', :'q_b2'), 'true');
 
 do $$ begin raise notice 'TODAS LAS PRUEBAS DEL HITO 5 PASARON'; end $$;
 rollback;

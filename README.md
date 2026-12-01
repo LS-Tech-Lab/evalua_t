@@ -120,6 +120,11 @@ Botón «Borrar» en la lista de evaluaciones. Si nadie la ha usado (sin intento
 - Cada cambio queda en la auditoría (`antes` y `despues`; acción `renombrar_estudiante` para estudiantes). La universidad de un curso no se puede cambiar.
 - Despliegue, en este orden: migración 0016 → `admin-estudiantes` (con su carpeta `_shared/`) → web. Pruebas: `supabase/tests/edicion.sql` (después de la 0016) y `npm run test:codigo`.
 
+### Fórmulas que usan la respuesta de otra pregunta numérica (migración 0017)
+- `["resp","u2"]` ahora lee también lo que el estudiante escribió en una pregunta **numérica** (antes solo leía preguntas de opción calculada). Se usa en el recuperativo de eval3: «U libres» = 42 − lo que el estudiante calculó como «U ocupadas», así un error en la primera no se cobra dos veces.
+- Si la otra respuesta está en blanco o no es un número, la pregunta que depende de ella queda incorrecta. Se acepta coma o punto decimal.
+- Despliegue: solo la migración (cambia una función de la base; no hay que redesplegar funciones ni la web). Prueba: sección 8 de `supabase/tests/hito5.sql`.
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.
@@ -171,6 +176,8 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/cambio_clave.sql
 psql -f supabase/migrations/0016_editar_cursos_y_estudiantes.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/edicion.sql
 npm run test:codigo                                   # código de curso sugerido
+psql -f supabase/migrations/0017_resp_numericas.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/hito5.sql   # repetir: ahora incluye la sección 8 (resp numéricas)
 npm run test:calc                                     # calculadora
 ```
 

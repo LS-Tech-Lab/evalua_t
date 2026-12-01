@@ -15,7 +15,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0016, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/migrations/` 0001–0017, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
 - `supabase/functions/` (`_shared/` + 5 funciones). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
@@ -32,7 +32,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc
 ## Trampas conocidas
 - `NULL` en cadenas booleanas de plpgsql; `psql :'var'` no se interpola dentro de `$q$`; un `jsonb ->` necesita entero; `CREATE OR REPLACE` conserva permisos, `CREATE FUNCTION` nuevo no (hay que conceder a `service_role`).
 - Deno: una respuesta 204 debe llevar cuerpo `null`.
-- Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar, 0009 para las numéricas y 0011 para desbloqueos y bloqueo de ingreso).
+- Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar, 0009 para las numéricas, 0011 para desbloqueos y bloqueo de ingreso y 0017 para `esperado_calculada`).
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
 

@@ -54,7 +54,7 @@
       {
         "id": "rack",
         "titulo": "Rack y unidades (U)",
-        "instrucciones": "Escribe solo el número, sin unidades. Cada servidor del caso ocupa 2U y cada equipo de red ocupa 1U.",
+        "instrucciones": "Escribe solo el número, sin unidades. Cada servidor del caso ocupa 2U y cada equipo de red ocupa 1U. La pregunta de U libres se califica con tu propia respuesta de la pregunta anterior.",
         "ejemplo": "4 servidores de 2U → 4 × 2 = 8 U. Si hay además 1 switch (1U): 8 + 1 = 9 U. En un rack de 42U quedan 42 − 9 = 33 U libres."
       },
       {
@@ -66,7 +66,7 @@
       {
         "id": "niv",
         "titulo": "Nivel TIA‑942",
-        "instrucciones": "Elige el nivel más bajo que cumple el requisito. Las tres preguntas siguientes se califican según el nivel que tú elijas.",
+        "instrucciones": "Elige el nivel más bajo que cumple el requisito. Disponibilidad de cada nivel: Rated-1 99,671 % · Rated-2 99,741 % · Rated-3 99,982 % · Rated-4 99,995 %. Las tres preguntas siguientes se califican según el nivel que tú elijas.",
         "ejemplo": "Requisito 99,60 %: Rated-1 (99,671 %) ya lo supera, así que eliges Rated-1; no hay nivel anterior; caída ≈ 28,8 horas."
       }
     ],
@@ -86,7 +86,7 @@
       "clave": "vf_1",
       "grupo": "vf",
       "tipo": "verdadero_falso",
-      "enunciado": "Un servidor no es más que una computadora de escritorio con más potencia.",
+      "enunciado": "Lo único que distingue a un servidor de una computadora de escritorio es su mayor potencia.",
       "puntaje": 0.5,
       "opciones": [
         {
@@ -326,7 +326,7 @@
       "clave": "vf_13",
       "grupo": "vf",
       "tipo": "verdadero_falso",
-      "enunciado": "Un servidor de torre se instala dentro de un gabinete rack.",
+      "enunciado": "Un servidor de torre se monta directamente en los rieles de un rack.",
       "puntaje": 0.5,
       "opciones": [
         {
@@ -712,21 +712,15 @@
     {
       "clave": "u3",
       "tipo": "numerica",
-      "enunciado": "Rack y U · Con todos los equipos de la pregunta anterior, ¿cuántas U quedan libres en un rack de 42U?",
+      "enunciado": "Rack y U · Con la cantidad de U que calculaste en la pregunta anterior, ¿cuántas U quedan libres en un rack de 42U?",
       "puntaje": 1.5,
       "calculo": {
         "expr": [
           "-",
           42,
           [
-            "+",
-            [
-              "*",
-              2,
-              "n_srv"
-            ],
-            "n_sw",
-            3
+            "resp",
+            "u2"
           ]
         ],
         "tolerancia": 0.01

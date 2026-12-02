@@ -23,3 +23,5 @@ export const IconoCalendario = () => <Base><rect x="4" y="5.5" width="16" height
 export const IconoCampana = () => <Base><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></Base>;
 export const IconoSubir = () => <Base><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5" /><path d="M5 19h14" /></Base>;
 export const IconoReintento = () => <Base><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" /><path d="M20 4v4.5h-4.5" /><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" /><path d="M4 20v-4.5h4.5" /></Base>;
+export const IconoVolver = () => <Base><path d="M14.5 6L8.5 12l6 6" /></Base>;
+export const IconoArchivo = () => <Base><path d="M7 3.5h6.5L18 8v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z" /><path d="M13.5 3.5V8H18" /></Base>;

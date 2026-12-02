@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorApi, talleresApi } from '../../lib/api';
 import type { TallerEstudiante } from '../../lib/tipos';
-import { fecha } from '../../lib/util';
+import { fecha, plural } from '../../lib/util';
+import { duracion, faltan } from '../../lib/tiempo';
 import Cargando from '../../components/Cargando';
+import CabeceraEst from '../../components/CabeceraEst';
+import { IconoArchivo, IconoCalendario, IconoReloj, IconoSubir } from '../../components/Iconos';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
@@ -30,7 +33,12 @@ export default function TallerEntrega() {
   useEffect(() => { void cargar(); }, [cargar]);
 
   if (t === undefined) return error ? <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main> : <Cargando pantalla />;
-  if (t === null) return <main className="pagina-estrecha"><h1>Taller no disponible</h1><p>No existe o no es de tus cursos.</p><Link to="/mis-evaluaciones">Volver</Link></main>;
+  if (t === null) return (
+    <main className="est est-pagina">
+      <CabeceraEst titulo="Taller no disponible" />
+      <div className="est-cuerpo-uno"><div className="est-vacio"><strong>No existe o no es de tus cursos</strong><p>Vuelve a tu lista para ver los talleres que tienes.</p><Link className="boton primario" to="/mis-evaluaciones">Ir a mis evaluaciones</Link></div></div>
+    </main>
+  );
 
   const abierto = t.ventana === 'abierta' && !t.calificada;
   const lleno = t.archivos.length >= t.max_archivos;
@@ -55,42 +63,71 @@ export default function TallerEntrega() {
     await cargar();
   }
 
+  const resto = faltan(t.cierra_en, t.ahora);
+  const etiqueta = t.calificada ? 'Calificado' : t.ventana === 'proxima' ? 'Próximo' : t.archivos.length > 0 ? 'Entregado' : t.ventana === 'cerrada' ? 'No entregado' : 'Pendiente';
+  const estado = t.calificada ? 'enviada' : t.ventana === 'proxima' ? 'proxima' : t.ventana === 'cerrada' ? 'cerrada' : 'abierta';
+
   return (
-    <main className="pagina-estrecha">
-      <Link className="boton chico fantasma" to="/mis-evaluaciones">Mis evaluaciones</Link>
-      <h1>{t.titulo}</h1>
-      <p className="suave">{t.curso_codigo} · {t.curso_nombre} · {t.ventana === 'proxima' ? `Abre el ${fecha(t.abre_en)}` : `Cierra el ${fecha(t.cierra_en)}`}</p>
-      {t.instrucciones && <p className="instrucciones" style={{ whiteSpace: 'pre-wrap' }}>{t.instrucciones}</p>}
-      <p className="suave">Hasta {t.max_archivos} archivo(s) de máximo {t.tam_max_mb} MB cada uno. Tipos: PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, PNG, JPG, ZIP.</p>
+    <main className="est est-pagina">
+      <CabeceraEst titulo={t.titulo}>
+        <p>{t.curso_codigo} · {t.curso_nombre}</p>
+      </CabeceraEst>
 
-      <p className="error" role="alert">{error}</p>
-      <p className="ok" role="status">{aviso}</p>
+      <div className="est-cuerpo-uno">
+        <section className="est-panel est-ficha" aria-label="Datos del taller">
+          <div className="est-card-cab">
+            <span className="est-pildora" data-estado={estado}>{etiqueta}</span>
+            {abierto && <span className={`est-cuenta${resto < 2 * 3600e3 ? ' urgente' : ''}`}><IconoReloj /> Cierra en {duracion(resto)}</span>}
+          </div>
+          <div className="est-datos">
+            <span><IconoCalendario /> {t.ventana === 'proxima' ? `Abre el ${fecha(t.abre_en)}` : `${t.ventana === 'cerrada' ? 'Cerró' : 'Cierra'} el ${fecha(t.cierra_en)}`}</span>
+            <span><IconoArchivo /> Hasta {plural(t.max_archivos, 'archivo', 'archivos')}, de máximo {t.tam_max_mb} MB cada uno</span>
+          </div>
+          {t.instrucciones && <p className="instrucciones" style={{ whiteSpace: 'pre-wrap' }}>{t.instrucciones}</p>}
+          <details className="nota-plegable">
+            <summary>Tipos de archivo permitidos</summary>
+            <p>PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, PNG, JPG, ZIP.</p>
+          </details>
+        </section>
 
-      <section className="panel" aria-labelledby="mis-arch">
-        <h2 id="mis-arch">Tu entrega ({t.archivos.length}/{t.max_archivos})</h2>
-        {t.archivos.length === 0 ? <p className="vacio">Todavía no has entregado nada.</p> : (
-          <ul className="lista-tarjetas">
-            {t.archivos.map((a) => (
-              <li key={a.id}>
-                <strong>{a.nombre}</strong>
-                <span className="suave">{mb(a.tam_bytes)} · subido el {fecha(a.subido_en)}</span>
-                {abierto && <button onClick={() => void quitar(a.id, a.nombre)} disabled={subiendo}>Quitar</button>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {t.calificada && <p className="suave">Tu entrega ya fue calificada y no se puede cambiar.</p>}
-        {t.ventana === 'proxima' && <p className="suave">Todavía no está abierto.</p>}
-        {t.ventana === 'cerrada' && !t.calificada && <p className="suave">El plazo terminó.</p>}
-        {abierto && (
-          lleno ? <p className="suave">Llegaste al máximo. Quita un archivo si quieres cambiarlo.</p> : (
-            <>
-              <label htmlFor="arch" className="boton primario" style={{ display: 'inline-block' }}>{subiendo ? 'Subiendo…' : 'Elegir archivo'}</label>
-              <input id="arch" ref={entrada} type="file" hidden disabled={subiendo} onChange={(e) => void elegir(e.target.files)} />
-            </>
-          )
-        )}
-      </section>
+        <p className="error" role="alert">{error}</p>
+        <p className="ok" role="status">{aviso}</p>
+
+        <section aria-labelledby="mis-arch">
+          <h2 id="mis-arch" className="est-h2">Tu entrega <span className="etiqueta">{t.archivos.length} de {t.max_archivos}</span></h2>
+          {t.archivos.length === 0 ? (
+            <div className="est-vacio">
+              <span className="est-vacio-icono" aria-hidden="true"><IconoSubir /></span>
+              <strong>Todavía no has entregado nada</strong>
+              {abierto && <p>Elige el archivo de tu taller para entregarlo. Podrás cambiarlo mientras el taller esté abierto.</p>}
+            </div>
+          ) : (
+            <ul className="est-archivos">
+              {t.archivos.map((a) => (
+                <li key={a.id}>
+                  <span className="est-aviso-icono" aria-hidden="true"><IconoArchivo /></span>
+                  <div>
+                    <strong>{a.nombre}</strong>
+                    <span className="suave">{mb(a.tam_bytes)} · subido el {fecha(a.subido_en)}</span>
+                  </div>
+                  {abierto && <button className="chico" onClick={() => void quitar(a.id, a.nombre)} disabled={subiendo}>Quitar</button>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {t.calificada && <p className="suave">Tu entrega ya fue calificada y no se puede cambiar.</p>}
+          {t.ventana === 'proxima' && <p className="suave">Todavía no está abierto.</p>}
+          {t.ventana === 'cerrada' && !t.calificada && <p className="suave">El plazo terminó.</p>}
+          {abierto && (
+            lleno ? <p className="suave">Llegaste al máximo. Quita un archivo si quieres cambiarlo.</p> : (
+              <>
+                <label htmlFor="arch" className="boton primario est-subir"><IconoSubir /> {subiendo ? 'Subiendo…' : 'Elegir archivo'}</label>
+                <input id="arch" ref={entrada} type="file" hidden disabled={subiendo} onChange={(e) => void elegir(e.target.files)} />
+              </>
+            )
+          )}
+        </section>
+      </div>
     </main>
   );
 }

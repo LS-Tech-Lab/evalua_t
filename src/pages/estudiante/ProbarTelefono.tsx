@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import CabeceraEst from '../../components/CabeceraEst';
 
 type Estado = 'revisando' | 'ok' | 'mal';
 type Bateria = { level: number; charging: boolean };
@@ -35,10 +35,11 @@ export default function ProbarTelefono() {
   const vertical = pantalla.h >= pantalla.w;
 
   return (
-    <main className="pagina-estrecha prueba-telefono">
-      <Link className="boton chico fantasma" to="/">Volver al inicio</Link>
-      <h1>Probar mi teléfono</h1>
-      <p className="suave">Esto no cuenta para ninguna evaluación.</p>
+    <main className="est est-pagina prueba-telefono">
+      <CabeceraEst volver="/" etiquetaVolver="Volver al inicio" titulo="Probar mi teléfono">
+        <p>Esto no cuenta para ninguna evaluación.</p>
+      </CabeceraEst>
+      <div className="est-cuerpo-uno">
 
       <section className="tarjeta" aria-labelledby="p1">
         <h2 id="p1">1. Conexión</h2>
@@ -87,6 +88,7 @@ export default function ProbarTelefono() {
           <li>Tus respuestas se guardan solas. Si pierdes señal, no cierres la página: se enviarán cuando regrese.</li>
         </ul>
       </section>
+      </div>
     </main>
   );
 }

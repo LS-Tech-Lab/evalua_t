@@ -24,3 +24,4 @@ jobs:
       - run: npm run test:sello
       - run: npm run test:codigo
       - run: npm run test:tiempo
+      - run: npm run test:inicio

@@ -2,7 +2,7 @@ import Logo from '../../components/Logo';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
-import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoSalir } from '../../components/Iconos';
+import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoInicio, IconoSalir } from '../../components/Iconos';
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
@@ -46,6 +46,7 @@ export default function LayoutUniversidad() {
           </div>
         </div>
         <nav aria-label="Principal" className="nav-pildora">
+          <NavLink to="inicio"><IconoInicio /><span>Inicio</span></NavLink>
           <NavLink to="cursos"><IconoCursos /><span>Cursos</span></NavLink>
           <NavLink to="estudiantes"><IconoEstudiantes /><span>Estudiantes</span></NavLink>
           <NavLink to="banco"><IconoBanco /><span>Banco</span></NavLink>
@@ -53,7 +54,7 @@ export default function LayoutUniversidad() {
         </nav>
         <div className="cabecera-der">
           {todas.length > 1 && (
-            <select className="selector-uni" aria-label="Cambiar de universidad" value={activa.id} onChange={(e) => navegar(`/u/${e.target.value}/cursos`)}>
+            <select className="selector-uni" aria-label="Cambiar de universidad" value={activa.id} onChange={(e) => navegar(`/u/${e.target.value}/inicio`)}>
               {todas.map((u) => <option key={u.id} value={u.id}>{u.sigla || u.nombre}</option>)}
             </select>
           )}

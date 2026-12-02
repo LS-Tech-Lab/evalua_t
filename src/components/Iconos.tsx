@@ -18,3 +18,8 @@ export const IconoSol = () => <Base><circle cx="12" cy="12" r="4" /><path d="M12
 export const IconoLuna = () => <Base><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></Base>;
 export const IconoSalir = () => <Base><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M15 8l4 4-4 4" /><path d="M19 12H9" /></Base>;
 export const IconoMarca = () => <Base><path d="M5 12.5l4.5 4.5L19 7.5" /></Base>;
+export const IconoReloj = () => <Base><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Base>;
+export const IconoCalendario = () => <Base><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></Base>;
+export const IconoCampana = () => <Base><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></Base>;
+export const IconoSubir = () => <Base><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5" /><path d="M5 19h14" /></Base>;
+export const IconoReintento = () => <Base><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" /><path d="M20 4v4.5h-4.5" /><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" /><path d="M4 20v-4.5h4.5" /></Base>;

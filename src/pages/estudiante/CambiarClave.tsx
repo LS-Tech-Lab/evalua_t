@@ -4,6 +4,7 @@ import BotonTema from '../../components/BotonTema';
 import Logo from '../../components/Logo';
 import { ErrorApi, estudianteApi } from '../../lib/api';
 import Cargando from '../../components/Cargando';
+import { IconoCampana, IconoEvaluaciones, IconoMarca } from '../../components/Iconos';
 
 /** Misma regla que el servidor: se ignoran espacios y guiones; 8 o más letras o números. */
 function limpiar(v: string): string {
@@ -53,31 +54,43 @@ export default function CambiarClave() {
   if (!listo) return <Cargando pantalla />;
 
   return (
-    <main className="tarjeta-centrada">
+    <main className="ingreso">
       <BotonTema flotante />
-      <Logo />
-      <h1>Crea tu clave</h1>
-      <p className="suave">Entraste con una clave temporal. Para continuar, elige una clave propia. La temporal dejará de funcionar.</p>
-      <form onSubmit={enviar} noValidate>
-        <label htmlFor="nueva">Clave nueva</label>
-        <input id="nueva" name="nueva" type={ver ? 'text' : 'password'} value={nueva} onChange={(e) => setNueva(e.target.value)}
-          autoComplete="new-password" autoCapitalize="characters" spellCheck={false} required />
+      <section className="ingreso-marca" aria-label="Evalúa-T">
+        <Logo sobreOscuro />
+        <h2 className="ingreso-lema">Crea tu clave y entra</h2>
+        <ul className="ingreso-puntos">
+          <li><IconoMarca /> Mínimo 8 caracteres, solo letras y números</li>
+          <li><IconoEvaluaciones /> No uses tu cédula. No distingue mayúsculas de minúsculas</li>
+          <li><IconoCampana /> Anótala: si la olvidas, tu profesor te dará una nueva</li>
+        </ul>
+      </section>
+      <section className="ingreso-form">
+        <div className="ingreso-tarjeta">
+          <h1>Crea tu clave</h1>
+          <p className="suave">Entraste con una clave temporal. Para continuar, elige una clave propia. La temporal dejará de funcionar.</p>
+          <form onSubmit={enviar} noValidate>
+            <label htmlFor="nueva">Clave nueva</label>
+            <input id="nueva" name="nueva" type={ver ? 'text' : 'password'} value={nueva} onChange={(e) => setNueva(e.target.value)}
+              autoComplete="new-password" autoCapitalize="characters" spellCheck={false} required />
 
-        <label htmlFor="repetir">Repite la clave</label>
-        <input id="repetir" name="repetir" type={ver ? 'text' : 'password'} value={repetir} onChange={(e) => setRepetir(e.target.value)}
-          autoComplete="new-password" autoCapitalize="characters" spellCheck={false} required />
+            <label htmlFor="repetir">Repite la clave</label>
+            <input id="repetir" name="repetir" type={ver ? 'text' : 'password'} value={repetir} onChange={(e) => setRepetir(e.target.value)}
+              autoComplete="new-password" autoCapitalize="characters" spellCheck={false} required />
 
-        <label className="casilla" htmlFor="ver">
-          <input id="ver" type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar la clave
-        </label>
-        <p className="suave">Mínimo 8 caracteres, solo letras y números. No uses tu cédula. No distingue mayúsculas de minúsculas. Anótala: si la olvidas, tu profesor te dará una nueva.</p>
+            <label className="casilla" htmlFor="ver">
+              <input id="ver" type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar la clave
+            </label>
+            <p className="suave solo-movil">Mínimo 8 caracteres, solo letras y números. No uses tu cédula. No distingue mayúsculas de minúsculas. Anótala: si la olvidas, tu profesor te dará una nueva.</p>
 
-        <p className="error" role="alert" aria-live="assertive">{error}</p>
-        <button type="submit" className="primario" disabled={enviando || !nueva || !repetir}>
-          {enviando ? 'Guardando…' : 'Guardar mi clave'}
-        </button>
-      </form>
-      <p className="suave centrado-texto"><button type="button" className="enlace" onClick={() => void salir()}>Salir sin cambiarla</button></p>
+            <p className="error" role="alert" aria-live="assertive">{error}</p>
+            <button type="submit" className="primario" disabled={enviando || !nueva || !repetir}>
+              {enviando ? 'Guardando…' : 'Guardar mi clave'}
+            </button>
+          </form>
+          <button type="button" className="fantasma" onClick={() => void salir()}>Salir sin cambiarla</button>
+        </div>
+      </section>
     </main>
   );
 }

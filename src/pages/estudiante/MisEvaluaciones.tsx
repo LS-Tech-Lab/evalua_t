@@ -3,9 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorApi, estudianteApi, examenApi, talleresApi, type PerfilEstudiante } from '../../lib/api';
 import type { Aviso, EvaluacionEstudiante, ResultadoEstudiante, TallerEstudiante } from '../../lib/tipos';
 import BotonTema from '../../components/BotonTema';
-import { numero } from '../../lib/util';
-import { fecha } from '../../lib/util';
+import { fecha, numero, plural } from '../../lib/util';
+import { duracion, faltan, iniciales, nombrePropio, saludo } from '../../lib/tiempo';
 import Cargando from '../../components/Cargando';
+import Logo from '../../components/Logo';
+import { IconoCalendario, IconoCampana, IconoCursos, IconoEvaluaciones, IconoMarca, IconoReintento, IconoReloj, IconoSalir, IconoSubir } from '../../components/Iconos';
 
 export default function MisEvaluaciones() {
   const navegar = useNavigate();
@@ -61,135 +63,185 @@ export default function MisEvaluaciones() {
 
   const vigentes = evals.filter((e) => e.ventana !== 'cerrada' || e.intento_en_curso);
   const nAvisos = avisos.filter((a) => !a.leida).length;
-  const nTalleres = talleres.filter((t) => t.ventana === 'abierta' && !t.calificada).length;
+  const talleresPorEntregar = talleres.filter((t) => t.ventana === 'abierta' && !t.calificada);
+  const nTalleres = talleresPorEntregar.length;
   const cerradas = evals.filter((e) => e.ventana === 'cerrada' && !e.intento_en_curso);
+  const porPresentar = vigentes.filter((e) => e.intento_en_curso || (e.ventana === 'abierta' && e.intentos_usados < e.intentos)).length;
 
   return (
-    <main className="pagina-estrecha">
-      <header className="barra-simple">
-        <div>
-          <h1 className="titulo-barra">{perfil.nombre}</h1>
-          <div className="suave">{perfil.universidad}</div>
+    <main className="est">
+      <header className="est-hero">
+        <div className="est-hero-fila">
+          <Logo solo sobreOscuro />
+          <div className="est-hero-acciones">
+            {nAvisos > 0 && (
+              <a className="boton chico est-campana" href="#avi" aria-label={`${plural(nAvisos, 'aviso nuevo', 'avisos nuevos')}`}>
+                <IconoCampana /><span className="est-campana-n">{nAvisos}</span>
+              </a>
+            )}
+            <BotonTema />
+            <button type="button" className="chico" onClick={() => void salir()}><IconoSalir /> Salir</button>
+          </div>
         </div>
-        <div className="acciones">
-          <BotonTema />
-          <button onClick={() => void salir()}>Salir</button>
+        <div className="est-hero-persona">
+          <span className="est-avatar" aria-hidden="true">{iniciales(perfil.nombre)}</span>
+          <div>
+            <p className="est-saludo">{saludo(new Date().getHours())}</p>
+            <h1 className="est-nombre">{nombrePropio(perfil.nombre)}</h1>
+            <p className="est-uni">{perfil.universidad}</p>
+          </div>
         </div>
       </header>
 
-      {(nAvisos > 0 || nTalleres > 0 || notas.length > 0) && (
-        <nav className="resumen-chips" aria-label="Ir a">
-          {nAvisos > 0 && <a href="#avi"><strong>{nAvisos}</strong> {nAvisos === 1 ? 'aviso nuevo' : 'avisos nuevos'}</a>}
-          {nTalleres > 0 && <a href="#tal"><strong>{nTalleres}</strong> {nTalleres === 1 ? 'taller por entregar' : 'talleres por entregar'}</a>}
-          {notas.length > 0 && <a href="#not"><strong>{notas.length}</strong> {notas.length === 1 ? 'nota publicada' : 'notas publicadas'}</a>}
-        </nav>
-      )}
+      <nav className="est-resumen" aria-label="Resumen">
+        <a href="#pend" className={porPresentar === 0 ? 'est-cero' : undefined}>
+          <IconoEvaluaciones /><strong>{porPresentar}</strong><span>{porPresentar === 1 ? 'evaluación por presentar' : 'evaluaciones por presentar'}</span>
+        </a>
+        <a href={talleres.length > 0 ? '#tal' : '#pend'} className={nTalleres === 0 ? 'est-cero' : undefined}>
+          <IconoSubir /><strong>{nTalleres}</strong><span>{nTalleres === 1 ? 'taller por entregar' : 'talleres por entregar'}</span>
+        </a>
+        <a href={notas.length > 0 ? '#not' : '#pend'} className={notas.length === 0 ? 'est-cero' : undefined}>
+          <IconoMarca /><strong>{notas.length}</strong><span>{notas.length === 1 ? 'nota publicada' : 'notas publicadas'}</span>
+        </a>
+      </nav>
 
       {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
-      <section aria-labelledby="pend">
-        <h2 id="pend">Mis evaluaciones</h2>
-        {vigentes.length === 0 ? <p className="vacio">Por ahora no tienes evaluaciones pendientes.</p> : (
-          <ul className="lista-tarjetas">
-            {vigentes.map((e) => <Tarjeta key={e.evaluacion_id} e={e} ocupado={iniciando === e.evaluacion_id} onComenzar={() => void comenzar(e)} />)}
-          </ul>
-        )}
-      </section>
+      <div className="est-cuerpo">
+        <div className="est-columna">
+          <section aria-labelledby="pend">
+            <h2 id="pend" className="est-h2">Mis evaluaciones</h2>
+            {vigentes.length === 0 ? (
+              <div className="est-vacio">
+                <span className="est-vacio-icono" aria-hidden="true"><IconoEvaluaciones /></span>
+                <strong>Todo al día</strong>
+                <p>No tienes evaluaciones pendientes. Cuando tu profesor publique una, aparecerá aquí y te llegará un aviso.</p>
+              </div>
+            ) : (
+              <ul className="est-lista">
+                {vigentes.map((e) => <Tarjeta key={e.evaluacion_id} e={e} ocupado={iniciando === e.evaluacion_id} onComenzar={() => void comenzar(e)} />)}
+              </ul>
+            )}
+          </section>
 
-      {avisos.length > 0 && (
-        <section aria-labelledby="avi">
-          <h2 id="avi">Avisos {avisos.some((a) => !a.leida) && <span className="etiqueta ok">{nAvisos} {nAvisos === 1 ? 'nuevo' : 'nuevos'}</span>}</h2>
-          <ul className="lista-tarjetas">
-            {avisos.slice(0, 8).map((a) => (
-              <li key={a.id} className={a.leida ? undefined : 'sin-leer'}>
-                <strong>{a.titulo}</strong>
-                {a.cuerpo && <span className="suave">{a.cuerpo}</span>}
-                <span className="suave">{fecha(a.creada_en)}</span>
-              </li>
-            ))}
-          </ul>
-          {avisos.some((a) => !a.leida) && <button onClick={() => void marcarLeidos()}>Marcar como leídos</button>}
-        </section>
-      )}
+          {talleres.length > 0 && (
+            <section aria-labelledby="tal">
+              <h2 id="tal" className="est-h2">Talleres</h2>
+              <ul className="est-lista">
+                {talleres.map((t) => <TarjetaTaller key={t.evaluacion_id} t={t} />)}
+              </ul>
+            </section>
+          )}
 
-      {talleres.length > 0 && (
-        <section aria-labelledby="tal">
-          <h2 id="tal">Talleres</h2>
-          <ul className="lista-tarjetas">
-            {talleres.map((t) => (
-              <li key={t.evaluacion_id}>
-                <strong>{t.titulo}</strong>
-                <span className="suave">{t.curso_codigo} · {t.ventana === 'proxima' ? `Abre el ${fecha(t.abre_en)}` : `${t.ventana === 'cerrada' ? 'Cerró' : 'Cierra'} el ${fecha(t.cierra_en)}`}</span>
-                <span>{t.calificada ? 'Calificado' : t.archivos.length > 0 ? `Entregado (${t.archivos.length} archivo${t.archivos.length > 1 ? 's' : ''})` : t.ventana === 'cerrada' ? 'No entregado' : 'Pendiente'}</span>
-                <Link className={`boton ${t.ventana === 'abierta' && !t.calificada ? 'primario' : ''}`} to={`/taller/${t.evaluacion_id}`}>
-                  {t.ventana === 'abierta' && !t.calificada ? 'Entregar' : 'Ver'}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {notas.length > 0 && (
+            <section aria-labelledby="not">
+              <h2 id="not" className="est-h2">Mis notas</h2>
+              <ul className="est-notas">
+                {notas.map((n) => <TarjetaNota key={n.evaluacion_id} n={n} />)}
+              </ul>
+            </section>
+          )}
+        </div>
 
-      {notas.length > 0 && (
-        <section aria-labelledby="not">
-          <h2 id="not">Mis notas</h2>
-          <ul className="lista-tarjetas">
-            {notas.map((n) => (
-              <li key={n.evaluacion_id} className="con-nota">
-                <strong>{n.titulo}</strong>
-                {n.presentado && n.nota != null
-                  ? <span className="nota-grande">{numero(n.nota)} <small>de {numero(n.nota_maxima)}</small></span>
-                  : <span className="suave">{n.presentado ? 'Sin calificar' : 'No presentado'}</span>}
-                <span className="suave">{n.curso_codigo} · {n.tipo === 'taller' ? 'Taller' : 'Examen'}</span>
-                {n.comentario && <span className="suave">{n.comentario}</span>}
-                {n.mostrar_detalle && n.presentado && <Link className="boton chico" to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        <aside className="est-columna est-lateral">
+          {avisos.length > 0 && (
+            <section aria-labelledby="avi">
+              <h2 id="avi" className="est-h2">Avisos {nAvisos > 0 && <span className="etiqueta ok">{plural(nAvisos, 'nuevo', 'nuevos')}</span>}</h2>
+              <div className="est-panel">
+                <ul className="est-avisos">
+                  {avisos.slice(0, 8).map((a) => (
+                    <li key={a.id} className={a.leida ? undefined : 'sin-leer'}>
+                      <span className="est-aviso-icono" aria-hidden="true"><IconoCampana /></span>
+                      <div>
+                        <strong>{a.titulo}</strong>
+                        {a.cuerpo && <p>{a.cuerpo}</p>}
+                        <span className="suave">{fecha(a.creada_en)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {nAvisos > 0 && <button type="button" className="chico fantasma" onClick={() => void marcarLeidos()}>Marcar como leídos</button>}
+              </div>
+            </section>
+          )}
 
-      {cerradas.length > 0 && (
-        <section aria-labelledby="cer">
-          <h2 id="cer">Cerradas</h2>
-          <ul className="lista-tarjetas">
-            {cerradas.map((e) => (
-              <li key={e.evaluacion_id}>
-                <strong>{e.titulo}</strong>
-                <span className="suave">{e.curso_codigo} · cerró el {fecha(e.cierra_en)}</span>
-                <span>{e.intentos_usados > 0 ? 'Enviado' : 'No lo presentaste'}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          <section aria-labelledby="cur">
+            <h2 id="cur" className="est-h2">Mis cursos</h2>
+            {perfil.cursos.length === 0 ? (
+              <div className="est-vacio">
+                <span className="est-vacio-icono" aria-hidden="true"><IconoCursos /></span>
+                <strong>Aún no tienes cursos</strong>
+                <p>Cuando tu profesor te inscriba en un curso, lo verás aquí.</p>
+              </div>
+            ) : (
+              <ul className="est-cursos">
+                {perfil.cursos.map((c) => (
+                  <li key={c.id}>
+                    <span className="est-curso-codigo">{c.codigo}</span>
+                    <strong>{c.nombre}</strong>
+                    <span className="suave">Período {c.periodo}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <section aria-labelledby="cur">
-        <h2 id="cur">Mis cursos</h2>
-        {perfil.cursos.length === 0 ? <p className="vacio">Todavía no estás inscrito en ningún curso.</p> : (
-          <ul className="lista-tarjetas">
-            {perfil.cursos.map((c) => (
-              <li key={c.id}><strong>{c.nombre}</strong><span className="suave">{c.codigo} · {c.periodo}</span></li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {cerradas.length > 0 && (
+            <section aria-labelledby="cer">
+              <h2 id="cer" className="est-h2">Cerradas</h2>
+              <div className="est-panel">
+                <ul className="est-filas">
+                  {cerradas.map((e) => (
+                    <li key={e.evaluacion_id}>
+                      <div>
+                        <strong>{e.titulo}</strong>
+                        <span className="suave">{e.curso_codigo} · cerró el {fecha(e.cierra_en)}</span>
+                      </div>
+                      <span className={`etiqueta ${e.intentos_usados > 0 ? 'ok' : 'alerta'}`}>{e.intentos_usados > 0 ? 'Enviada' : 'No presentada'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+        </aside>
+      </div>
     </main>
   );
 }
 
+type Estado = 'curso' | 'abierta' | 'proxima' | 'enviada' | 'cerrada';
+
+function Pildora({ estado, children }: { estado: Estado; children: string }) {
+  return <span className="est-pildora" data-estado={estado}>{children}</span>;
+}
+
 function Tarjeta({ e, ocupado, onComenzar }: { e: EvaluacionEstudiante; ocupado: boolean; onComenzar: () => void }) {
   const quedan = e.intentos - e.intentos_usados;
+  const estado: Estado = e.intento_en_curso ? 'curso' : e.ventana === 'proxima' ? 'proxima' : quedan > 0 ? 'abierta' : 'enviada';
+  const resto = faltan(e.cierra_en, e.ahora);
+  const urgente = estado === 'abierta' && resto < 2 * 3600e3;
+  const etiqueta = { curso: 'En curso', abierta: 'Abierta', proxima: 'Próxima', enviada: 'Enviada', cerrada: 'Cerrada' }[estado];
+  const cuenta =
+    estado === 'curso' && e.intento_vence ? `Te quedan ${duracion(faltan(e.intento_vence, e.ahora))}`
+    : estado === 'proxima' ? `Abre en ${duracion(faltan(e.abre_en, e.ahora))}`
+    : estado === 'abierta' ? `Cierra en ${duracion(resto)}`
+    : estado === 'curso' ? `Cierra en ${duracion(resto)}`
+    : '';
   return (
-    <li>
-      <strong>{e.titulo}</strong>
-      <span className="suave">{e.curso_codigo} · {e.curso_nombre}</span>
-      <span className="suave">
-        {e.ventana === 'proxima' ? `Abre el ${fecha(e.abre_en)}` : `Cierra el ${fecha(e.cierra_en)}`}
-        {e.tiempo_limite_min ? ` · ${e.tiempo_limite_min} min` : ''}
-        {e.intentos > 1 ? ` · intentos: ${e.intentos_usados}/${e.intentos}` : ''}
-      </span>
+    <li className="est-card" data-estado={estado}>
+      <div className="est-card-cab">
+        <Pildora estado={estado}>{etiqueta}</Pildora>
+        {cuenta && <span className={`est-cuenta${urgente || estado === 'curso' ? ' urgente' : ''}`}><IconoReloj /> {cuenta}</span>}
+      </div>
+      <h3 className="est-titulo">{e.titulo}</h3>
+      <p className="est-curso">{e.curso_codigo} · {e.curso_nombre}</p>
+      <div className="est-datos">
+        <span><IconoCalendario /> {e.ventana === 'proxima' ? `Abre el ${fecha(e.abre_en)}` : `Cierra el ${fecha(e.cierra_en)}`}</span>
+        <span><IconoReloj /> {e.tiempo_limite_min ? `${e.tiempo_limite_min} min desde que empieces` : 'Sin límite de tiempo'}</span>
+        {e.intentos > 1 && <span><IconoReintento /> Intentos: {e.intentos_usados} de {e.intentos}</span>}
+      </div>
       {e.intento_en_curso ? (
         <button className="primario" onClick={onComenzar} disabled={ocupado}>Continuar</button>
       ) : e.ventana === 'proxima' ? (
@@ -197,8 +249,52 @@ function Tarjeta({ e, ocupado, onComenzar }: { e: EvaluacionEstudiante; ocupado:
       ) : quedan > 0 ? (
         <button className="primario" onClick={onComenzar} disabled={ocupado}>{ocupado ? 'Abriendo…' : 'Comenzar'}</button>
       ) : (
-        <span>Enviado ✓</span>
+        <p className="est-hecho"><IconoMarca /> Ya enviaste esta evaluación</p>
       )}
+    </li>
+  );
+}
+
+function TarjetaTaller({ t }: { t: TallerEstudiante }) {
+  const entregado = t.archivos.length > 0;
+  const estado: Estado = t.calificada ? 'enviada' : t.ventana === 'proxima' ? 'proxima' : t.ventana === 'cerrada' ? 'cerrada' : 'abierta';
+  const etiqueta = t.calificada ? 'Calificado' : t.ventana === 'proxima' ? 'Próximo' : entregado ? 'Entregado' : t.ventana === 'cerrada' ? 'No entregado' : 'Pendiente';
+  const resto = faltan(t.cierra_en, t.ahora);
+  const abierto = t.ventana === 'abierta' && !t.calificada;
+  return (
+    <li className="est-card" data-estado={estado}>
+      <div className="est-card-cab">
+        <Pildora estado={estado}>{etiqueta}</Pildora>
+        {abierto && <span className={`est-cuenta${resto < 2 * 3600e3 ? ' urgente' : ''}`}><IconoReloj /> Cierra en {duracion(resto)}</span>}
+      </div>
+      <h3 className="est-titulo">{t.titulo}</h3>
+      <p className="est-curso">{t.curso_codigo} · {t.curso_nombre}</p>
+      <div className="est-datos">
+        <span><IconoCalendario /> {t.ventana === 'proxima' ? `Abre el ${fecha(t.abre_en)}` : `${t.ventana === 'cerrada' ? 'Cerró' : 'Cierra'} el ${fecha(t.cierra_en)}`}</span>
+        {entregado && <span><IconoSubir /> {plural(t.archivos.length, 'archivo entregado', 'archivos entregados')}</span>}
+      </div>
+      <Link className={`boton ${abierto ? 'primario' : ''}`} to={`/taller/${t.evaluacion_id}`}>{abierto ? (entregado ? 'Cambiar entrega' : 'Entregar') : 'Ver'}</Link>
+    </li>
+  );
+}
+
+function TarjetaNota({ n }: { n: ResultadoEstudiante }) {
+  const hay = n.presentado && n.nota != null;
+  const pct = hay && n.nota_maxima > 0 ? Math.max(0, Math.min(100, (Number(n.nota) / Number(n.nota_maxima)) * 100)) : 0;
+  return (
+    <li className="est-nota">
+      <div className="est-nota-cab">
+        <strong>{n.titulo}</strong>
+        <span className="suave">{n.curso_codigo} · {n.tipo === 'taller' ? 'Taller' : 'Examen'}</span>
+      </div>
+      {hay ? (
+        <>
+          <span className="nota-grande">{numero(n.nota)} <small>de {numero(n.nota_maxima)}</small></span>
+          <progress className="est-barra" value={pct} max={100} aria-label={`${numero(n.nota)} de ${numero(n.nota_maxima)}`} />
+        </>
+      ) : <span className="etiqueta alerta">{n.presentado ? 'Sin calificar' : 'No presentado'}</span>}
+      {n.comentario && <p className="est-comentario">{n.comentario}</p>}
+      {n.mostrar_detalle && n.presentado && <Link className="boton chico" to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
     </li>
   );
 }

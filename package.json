@@ -11,6 +11,7 @@
     "test:csv": "node --experimental-strip-types tests/csv.test.ts",
     "test:barajar": "node --experimental-strip-types tests/barajar.test.ts",
     "test:codigo": "node --experimental-strip-types tests/codigoCurso.test.ts",
+    "test:tiempo": "node --experimental-strip-types tests/tiempo.test.ts",
     "test:calc": "node --experimental-strip-types tests/calc.test.ts",
     "test:sello": "node --experimental-strip-types tests/sello.test.ts && node --experimental-strip-types tests/excel.test.ts && node --experimental-strip-types tests/sello_legado.test.ts"
   },

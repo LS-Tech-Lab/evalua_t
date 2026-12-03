@@ -6,11 +6,13 @@ import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
 import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { useConfirmar } from '../../components/Confirmar';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
 
 export default function Evaluaciones() {
   const uni = useOutletContext<Universidad>();
+  const { confirmar, dialogo } = useConfirmar();
   const navegar = useNavigate();
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [lista, setLista] = useState<Evaluacion[] | null>(null);
@@ -43,7 +45,7 @@ export default function Evaluaciones() {
     const texto = e.estado === 'borrador'
       ? `¿Borrar «${e.titulo}»? No se puede deshacer.`
       : `¿Borrar «${e.titulo}»? Si nadie la ha usado se elimina; si ya tiene intentos o entregas se archiva (se oculta y se cierra). No se puede deshacer.`;
-    if (!window.confirm(texto)) return;
+    if (!(await confirmar({ titulo: 'Borrar evaluación', texto, boton: 'Borrar evaluación', peligro: true }))) return;
     setError(''); setAviso(''); setBorrando(e.id);
     try {
       const r = await adminEvalApi.borrarEvaluacion(uni.id, e.id);
@@ -183,6 +185,7 @@ export default function Evaluaciones() {
           )}
         </>
       )}
+      {dialogo}
     </>
   );
 }

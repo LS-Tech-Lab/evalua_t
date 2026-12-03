@@ -4,6 +4,7 @@ import { useDocente } from './context/Docente';
 import { configurado } from './lib/supabase';
 import IngresoEstudiante from './pages/estudiante/IngresoEstudiante';
 import Cargando from './components/Cargando';
+import TituloPagina from './components/TituloPagina';
 
 // Cada pantalla se descarga solo cuando se necesita: el estudiante no baja el código del docente.
 const CambiarClave = lazy(() => import('./pages/estudiante/CambiarClave'));
@@ -47,6 +48,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<Cargando pantalla />}>
+    <TituloPagina />
     <Routes>
       {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
       <Route path="/" element={<IngresoEstudiante />} />

@@ -8,6 +8,8 @@ import { supabase } from '../../lib/supabase';
 import type { EstadisticaPregunta, Evaluacion, FilaReporte, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { useTabla } from '../../lib/useTabla';
+import { BuscarTabla, ThOrden } from '../../components/TablaTools';
 
 const ESTADOS: Record<string, string> = {
   no_presento: 'No presentó', en_curso: 'En curso', por_calificar: 'Por calificar', calificado: 'Calificado', no_entrego: 'No entregó',
@@ -38,6 +40,10 @@ export default function ReporteEvaluacion() {
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
+  const t = useTabla<FilaReporte>(filas ?? [], {
+    nombre: (f) => f.nombre, cedula: (f) => f.cedula, estado: (f) => ESTADOS[f.estado] ?? f.estado,
+    nota: (f) => (f.nota == null ? null : Number(f.nota)), ultima: (f) => (f.ultima_actividad ? Date.parse(f.ultima_actividad) : null),
+  }, (f) => `${f.nombre} ${f.cedula} ${ESTADOS[f.estado] ?? f.estado}`);
   if (ev === undefined) return <Cargando />;
   if (ev === null) return <><h1>Evaluación no encontrada</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
@@ -101,11 +107,18 @@ export default function ReporteEvaluacion() {
             <button onClick={exportar}>Exportar a CSV</button>
           </div>
           {ultimoSello && <p className="ok" role="status">Excel generado. Sello: <strong>{ultimoSello}</strong>. Se verifica en <a href="/verificar" target="_blank" rel="noreferrer">/verificar</a>.</p>}
-          <div className="tabla-envoltura">
+          <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={filas.length} mostrados={t.visibles.length} etiqueta="Buscar por nombre, cédula o estado" />
+          <div className="tabla-envoltura tabla-fija">
             <table>
-              <thead><tr><th>Estudiante</th><th>Cédula</th><th>Estado</th><th>Nota</th><th>Última actividad</th></tr></thead>
+              <thead><tr>
+                <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
+                <ThOrden clave="cedula" orden={t.orden} onOrden={t.alternar}>Cédula</ThOrden>
+                <ThOrden clave="estado" orden={t.orden} onOrden={t.alternar}>Estado</ThOrden>
+                <ThOrden clave="nota" orden={t.orden} onOrden={t.alternar}>Nota</ThOrden>
+                <ThOrden clave="ultima" orden={t.orden} onOrden={t.alternar}>Última actividad</ThOrden>
+              </tr></thead>
               <tbody>
-                {filas.map((f) => (
+                {t.visibles.map((f) => (
                   <tr key={f.membresia_id}>
                     <td>{f.nombre}</td><td>{f.cedula}</td><td>{ESTADOS[f.estado] ?? f.estado}</td>
                     <td>{numero(f.nota)}</td><td>{fecha(f.ultima_actividad)}</td>

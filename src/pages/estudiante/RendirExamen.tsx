@@ -38,6 +38,7 @@ export default function RendirExamen() {
   const [resp, setResp] = useState<Record<string, Valor>>({});
   const [idx, setIdx] = useState(0);
   const [restante, setRestante] = useState<number | null>(null);
+  const [anuncio, setAnuncio] = useState('');          // aviso de tiempo (10, 5 y 1 minuto)
   const [guardado, setGuardado] = useState<'nada' | 'guardando' | 'ok' | 'error'>('nada');
   const [confirmando, setConfirmando] = useState(false);
   const [cierre, setCierre] = useState<Cierre>(null);
@@ -55,6 +56,8 @@ export default function RendirExamen() {
   const offset = useRef(0);           // reloj del servidor - reloj del teléfono
   const venceMs = useRef(0);
   const finalizando = useRef(false);
+  const umbralAvisado = useRef<number | null>(null);   // último aviso de tiempo ya dado (en minutos)
+  const vivo = useRef<{ idx: number; preguntas: PreguntaEstudiante[]; activo: boolean; cambiar: (id: string, v: Valor) => void }>({ idx: 0, preguntas: [], activo: false, cambiar: () => {} });
   const debounce = useRef<ReturnType<typeof setTimeout>>();
   const dialogo = useRef<HTMLDialogElement>(null);
   const dlgJust = useRef<HTMLDialogElement>(null);
@@ -197,10 +200,23 @@ export default function RendirExamen() {
     const t = setInterval(() => {
       const rest = venceMs.current - (Date.now() + offset.current);
       setRestante(rest);
+      // Aviso al cruzar 10, 5 y 1 minuto. En la primera lectura solo se anota dónde está, para no avisar de lo ya pasado.
+      const cruzado = [1, 5, 10].find((m) => rest <= m * 60000);
+      if (umbralAvisado.current === null) umbralAvisado.current = cruzado ?? 99;
+      else if (cruzado !== undefined && cruzado < umbralAvisado.current && rest > 0) {
+        umbralAvisado.current = cruzado;
+        setAnuncio(cruzado === 1 ? 'Te queda 1 minuto. Revisa y envía tu examen.' : `Te quedan ${cruzado} minutos.`);
+      }
       if (rest <= 0) void finalizar(true);
     }, 1000);
     return () => clearInterval(t);
   }, [datos, cierre, finalizar]);
+
+  useEffect(() => {
+    if (!anuncio) return;
+    const t = setTimeout(() => setAnuncio(''), 12000);
+    return () => clearTimeout(t);
+  }, [anuncio]);
 
   // Guardado periódico (30 s), al ocultar la pantalla, y aviso al intentar salir con cambios sin guardar
   useEffect(() => {
@@ -304,6 +320,31 @@ export default function RendirExamen() {
     debounce.current = setTimeout(() => void guardar(), 3000);
   }
 
+  // Atajos de teclado (computadora): ← → cambian de pregunta; A–D o 1–4 eligen la opción. No actúan al escribir ni con otra ventana abierta.
+  vivo.current = { idx, preguntas, activo: !!datos && !cierre && !bloqueo.bloqueado, cambiar };
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      const v = vivo.current;
+      if (!v.activo || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      const esRadio = el instanceof HTMLInputElement && el.type === 'radio';
+      if (el && !esRadio && (el.matches('input, textarea, select, [contenteditable="true"]'))) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        if (esRadio) return;   // en las opciones, las flechas ya mueven la selección
+        e.preventDefault();
+        setIdx((i) => Math.max(0, Math.min(v.preguntas.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1))));
+        return;
+      }
+      const q = v.preguntas[v.idx];
+      if (!q || !esOpcion(q)) return;
+      const k = e.key.toLowerCase();
+      const n = /^[a-d]$/.test(k) ? k.charCodeAt(0) - 97 : /^[1-4]$/.test(k) ? Number(k) - 1 : -1;
+      if (n >= 0 && q.opciones[n]) { e.preventDefault(); v.cambiar(q.id, { opcion: q.opciones[n].id }); }
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
+
   // ------------------------------------------------------------ pantallas
   if (error && !datos) {
     return <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p><button onClick={() => navegar('/mis-evaluaciones')}>Volver</button></main>;
@@ -376,7 +417,8 @@ export default function RendirExamen() {
           {restante == null ? '' : reloj(restante)}
         </div>
       </header>
-      {urgente && <p className="aviso-tiempo" role="status">Te quedan menos de 5 minutos.</p>}
+      <p className={anuncio ? 'aviso-tiempo' : 'solo-lectores'} role="status" aria-live="polite">{anuncio}</p>
+      {urgente && !anuncio && <p className="aviso-tiempo">Te quedan menos de 5 minutos.</p>}
       <p className="suave aviso-salidas">Puedes salir de esta página 1 vez si lo justificas al volver. La segunda vez, tu examen se bloquea.</p>
       {enviandoPend && <p className="aviso-tiempo" role="alert">Enviando tu examen… No cierres esta página: si no hay señal, se enviará solo cuando vuelva.</p>}
 
@@ -384,6 +426,7 @@ export default function RendirExamen() {
         <i style={{ width: `${preguntas.length ? (hechas / preguntas.length) * 100 : 0}%` }} />
       </div>
       <p className="suave">{hechas} de {preguntas.length} respondidas</p>
+      <p className="suave atajos">Atajos: ← → cambian de pregunta · A, B, C, D eligen la opción.</p>
 
       {idx === 0 && datos.instrucciones.trim() && (
         <details className="instrucciones" open><summary>Instrucciones</summary><p>{datos.instrucciones}</p></details>

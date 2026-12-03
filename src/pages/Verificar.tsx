@@ -1,13 +1,15 @@
 import Logo from '../components/Logo';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import BotonTema from '../components/BotonTema';
+import { IconoSubir } from '../components/Iconos';
 import { ErrorApi, verificarApi } from '../lib/api';
 import { huellaDe } from '../lib/sello';
 import type { ResultadoVerificacion } from '../lib/tipos';
 import { fecha, numero } from '../lib/util';
 
 export default function Verificar() {
+  const entradaArchivo = useRef<HTMLInputElement>(null);
   const [params] = useSearchParams();
   const [codigo, setCodigo] = useState(params.get('c') ?? '');
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -79,7 +81,11 @@ export default function Verificar() {
           autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="R-1A2B-3C4D-5E6F" />
 
         <label htmlFor="archivo-v">Archivo Excel del reporte (opcional)</label>
-        <input id="archivo-v" type="file" accept=".xlsx" onChange={alElegir} />
+        <input id="archivo-v" ref={entradaArchivo} type="file" accept=".xlsx" hidden onChange={alElegir} />
+        <div className="elegir-archivo">
+          <button type="button" className="fantasma" onClick={() => entradaArchivo.current?.click()}><IconoSubir /> {archivo ? 'Cambiar archivo' : 'Elegir archivo'}</button>
+          <span className="suave" aria-live="polite">{archivo ? archivo.name : 'Ningún archivo elegido'}</span>
+        </div>
         <p className="suave">Sirve para comprobar que nadie cambió el contenido de un reporte. El archivo se lee en tu navegador y no se envía.</p>
 
         <p className="error" role="alert" aria-live="assertive">{error}</p>

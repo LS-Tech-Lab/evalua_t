@@ -5,9 +5,16 @@ import { useEffect } from 'react';
  * el nombre de su columna: aquí se copia el texto de la cabecera a `data-label`, en todas las tablas de la app.
  * La primera celda de cada fila hace de título de la tarjeta y no lleva etiqueta.
  */
+// El texto de la cabecera sin la flechita de orden (▲ ▼ ↕).
+function textoSinFlecha(th: HTMLElement): string {
+  const copia = th.cloneNode(true) as HTMLElement;
+  copia.querySelectorAll('.th-flecha').forEach((e) => e.remove());
+  return (copia.textContent ?? '').trim();
+}
+
 function etiquetar(tabla: HTMLTableElement) {
   const cabeceras = Array.from(tabla.querySelectorAll<HTMLTableCellElement>('thead th')).map((th) =>
-    th.querySelector('.solo-lectores') ? '' : (th.textContent ?? '').trim(),
+    th.querySelector('.solo-lectores') ? '' : textoSinFlecha(th),
   );
   if (cabeceras.length === 0) return;
   tabla.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((fila) => {

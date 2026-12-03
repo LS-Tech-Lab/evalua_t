@@ -6,6 +6,9 @@ import { supabase } from '../../lib/supabase';
 import type { EventoIntento, Evaluacion, FilaPanel, Universidad } from '../../lib/tipos';
 import { numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { useTabla } from '../../lib/useTabla';
+import { BuscarTabla, ThOrden } from '../../components/TablaTools';
+import { useConfirmar } from '../../components/Confirmar';
 
 const ESTADO: Record<FilaPanel['estado'], string> = {
   bloqueado: 'Bloqueado', justificando: 'Justificando salida', en_curso: 'En curso', sin_iniciar: 'Sin iniciar', enviado: 'Envió',
@@ -23,6 +26,7 @@ const hace = (iso: string | null, ahora: number) => {
 
 export default function PanelEnVivo() {
   const uni = useOutletContext<Universidad>();
+  const { confirmar, dialogo } = useConfirmar();
   const { eid } = useParams<{ eid: string }>();
   const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
   const [filas, setFilas] = useState<FilaPanel[] | null>(null);
@@ -79,6 +83,10 @@ export default function PanelEnVivo() {
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudieron cargar los eventos.'); }
   }
 
+  const t = useTabla<FilaPanel>(filas ?? [], {
+    nombre: (f) => f.nombre, estado: (f) => ESTADO[f.estado], avance: (f) => (f.intento_id ? f.respondidas : null),
+    salidas: (f) => f.salidas, ultima: (f) => (f.ultima_actividad ? Date.parse(f.ultima_actividad) : null),
+  }, (f) => `${f.nombre} ${ESTADO[f.estado]}`);
   if (ev === undefined) return <Cargando />;
   if (ev === null || ev.tipo !== 'examen') return <><h1>Examen no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
@@ -115,7 +123,7 @@ export default function PanelEnVivo() {
           {!abierto && !cerrado && <button disabled={ocupado} onClick={() => void ejecutar(() => adminEvalApi.abrirAhora(uni.id, ev.id), 'Examen abierto.')}>Abrir ahora</button>}
           {abierto && (
             <button className="peligro" disabled={ocupado}
-              onClick={() => { if (window.confirm('Se cerrará el examen y se enviarán los intentos en curso con lo que tengan guardado. ¿Continuar?')) void ejecutar(() => adminEvalApi.cerrarAhora(uni.id, ev.id), 'Examen cerrado.'); }}>
+              onClick={async () => { if (await confirmar({ titulo: 'Cerrar el examen', texto: 'Se cerrará el examen y se enviarán los intentos en curso con lo que tengan guardado.', boton: 'Cerrar examen', peligro: true })) void ejecutar(() => adminEvalApi.cerrarAhora(uni.id, ev.id), 'Examen cerrado.'); }}>
               Cerrar ahora
             </button>
           )}
@@ -123,11 +131,19 @@ export default function PanelEnVivo() {
       )}
 
       {filas === null ? <Cargando /> : lista.length === 0 ? <p className="vacio">No hay estudiantes matriculados en el curso.</p> : (
-        <div className="tabla-envoltura">
+        <>
+        <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={lista.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante o estado" />
+        <div className="tabla-envoltura tabla-fija">
           <table className="tabla">
-            <thead><tr><th>Estudiante</th><th>Estado</th><th>Avance</th><th>Salidas</th><th>Última actividad</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
+            <thead><tr>
+              <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
+              <ThOrden clave="estado" orden={t.orden} onOrden={t.alternar}>Estado</ThOrden>
+              <ThOrden clave="avance" orden={t.orden} onOrden={t.alternar}>Avance</ThOrden>
+              <ThOrden clave="salidas" orden={t.orden} onOrden={t.alternar}>Salidas</ThOrden>
+              <ThOrden clave="ultima" orden={t.orden} onOrden={t.alternar}>Última actividad</ThOrden>
+              <th><span className="solo-lectores">Acciones</span></th></tr></thead>
             <tbody>
-              {lista.map((f) => (
+              {t.visibles.map((f) => (
                 <tr key={f.membresia_id} className={f.estado === 'bloqueado' ? 'fila-alerta' : ''}>
                   <td>{f.nombre}{f.numero && f.numero > 1 ? <span className="suave"> (intento {f.numero})</span> : null}</td>
                   <td><span className={`etiqueta ${f.estado === 'bloqueado' ? 'alerta' : f.estado === 'enviado' ? 'ok' : ''}`}>{ESTADO[f.estado]}</span>
@@ -149,6 +165,7 @@ export default function PanelEnVivo() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       <dialog ref={dlg} onClose={() => setDetalle(null)} aria-labelledby="dlg-ev" className="dialogo">
@@ -180,6 +197,7 @@ export default function PanelEnVivo() {
           </button>
         </div>
       </dialog>
+      {dialogo}
     </>
   );
 }

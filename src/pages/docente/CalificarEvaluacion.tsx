@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase';
 import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { useTabla } from '../../lib/useTabla';
+import { BuscarTabla, ThOrden } from '../../components/TablaTools';
 
 export default function CalificarEvaluacion() {
   const uni = useOutletContext<Universidad>();
@@ -36,6 +38,12 @@ export default function CalificarEvaluacion() {
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
+  const base = soloPendientes ? intentos.filter((i) => i.pendientes > 0) : intentos;
+  const t = useTabla<IntentoDocente>(base, {
+    nombre: (i) => nombres[i.membresia_id] ?? '', numero: (i) => i.numero, estado: (i) => i.estado,
+    enviado: (i) => (i.enviado_en ? Date.parse(i.enviado_en) : null), puntos: (i) => Number(i.puntos_obtenidos),
+    pendientes: (i) => i.pendientes, nota: (i) => (i.nota == null ? null : Number(i.nota)),
+  }, (i) => `${nombres[i.membresia_id] ?? ''} ${i.estado === 'en_curso' ? 'en curso' : 'enviado'}`);
   if (ev === undefined) return <Cargando />;
   if (ev === null) return <><h1>Examen no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
@@ -60,11 +68,22 @@ export default function CalificarEvaluacion() {
       </label>
 
       {visibles.length === 0 ? <p className="vacio">No hay intentos para mostrar.</p> : (
-        <div className="tabla-envoltura">
+        <>
+        <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={visibles.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante" />
+        <div className="tabla-envoltura tabla-fija">
           <table>
-            <thead><tr><th>Estudiante</th><th>N°</th><th>Estado</th><th>Enviado</th><th>Puntos</th><th>Por calificar</th><th>Nota</th><th></th></tr></thead>
+            <thead><tr>
+              <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
+              <ThOrden clave="numero" orden={t.orden} onOrden={t.alternar}>N°</ThOrden>
+              <ThOrden clave="estado" orden={t.orden} onOrden={t.alternar}>Estado</ThOrden>
+              <ThOrden clave="enviado" orden={t.orden} onOrden={t.alternar}>Enviado</ThOrden>
+              <ThOrden clave="puntos" orden={t.orden} onOrden={t.alternar}>Puntos</ThOrden>
+              <ThOrden clave="pendientes" orden={t.orden} onOrden={t.alternar}>Por calificar</ThOrden>
+              <ThOrden clave="nota" orden={t.orden} onOrden={t.alternar}>Nota</ThOrden>
+              <th><span className="solo-lectores">Acciones</span></th>
+            </tr></thead>
             <tbody>
-              {visibles.map((i) => (
+              {t.visibles.map((i) => (
                 <tr key={i.id}>
                   <td>{nombres[i.membresia_id] ?? '—'}</td>
                   <td>{i.numero}</td>
@@ -79,6 +98,7 @@ export default function CalificarEvaluacion() {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {abierto && (

@@ -6,6 +6,8 @@ import { supabase } from '../../lib/supabase';
 import type { EntregaFila, Evaluacion, Universidad } from '../../lib/tipos';
 import { fecha, mensajeError, numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { useTabla } from '../../lib/useTabla';
+import { BuscarTabla, ThOrden } from '../../components/TablaTools';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
@@ -40,6 +42,9 @@ export default function EntregasTaller() {
     if (er) setError(mensajeError(er, 'No se pudo cambiar la publicación.')); else { setAviso(publicar ? 'Notas publicadas.' : 'Notas ocultas.'); await cargar(); }
   }
 
+  const t = useTabla<EntregaFila>(filas, {
+    nombre: (f) => f.nombre, archivos: (f) => f.archivos.length, nota: (f) => f.nota,
+  }, (f) => `${f.nombre} ${f.archivos.length === 0 ? 'no entregó' : ''}`);
   if (ev === undefined) return <Cargando />;
   if (ev === null) return <><h1>Taller no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
@@ -67,11 +72,16 @@ export default function EntregasTaller() {
           : <button className="primario" onClick={() => void publicar(true)}>Publicar notas</button>}
       </p>
 
-      <div className="tabla-envoltura">
+      <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={filas.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante" />
+      <div className="tabla-envoltura tabla-fija">
         <table>
-          <thead><tr><th>Estudiante</th><th>Archivos</th><th>Calificación</th></tr></thead>
+          <thead><tr>
+            <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
+            <ThOrden clave="archivos" orden={t.orden} onOrden={t.alternar}>Archivos</ThOrden>
+            <ThOrden clave="nota" orden={t.orden} onOrden={t.alternar}>Calificación</ThOrden>
+          </tr></thead>
           <tbody>
-            {filas.map((f) => (
+            {t.visibles.map((f) => (
               <tr key={f.membresia_id}>
                 <td>{f.nombre}</td>
                 <td>

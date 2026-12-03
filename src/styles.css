@@ -756,6 +756,41 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
 .atajos { display: none; font-size: .8rem; margin-top: -.25rem; }
 @media (hover: hover) and (pointer: fine) { .atajos { display: block; } }
 
+/* ---- Vistas móviles: elegir universidad, filtros, tarjetas compactas ---- */
+.barra-doc { flex-wrap: nowrap; padding-bottom: .75rem; }
+.barra-doc .acciones { display: flex; gap: .5rem; align-items: center; }
+.doc-saludo-uni { margin-bottom: 1.25rem; }
+.doc-saludo-uni h1 { margin-bottom: .25rem; }
+.doc-saludo-uni .doc-saludo-frase { font-size: .9rem; overflow-wrap: anywhere; }
+.doc-uni { position: relative; }
+.doc-uni a.boton::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.doc-crear { margin-top: 1rem; padding: .25rem 1.1rem; background: var(--superficie); border: 1px dashed var(--borde-campo); border-radius: var(--r-tarjeta); }
+.doc-crear summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.doc-crear[open] { border-style: solid; padding-bottom: 1rem; }
+
+@media (max-width: 640px) {
+  .pagina-estrecha > h1 { margin-top: .25rem; }
+  /* Banco: los filtros en dos columnas */
+  .formulario.fila.filtros { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .75rem; padding: .9rem 1rem 1rem; margin: .75rem 0; }
+  .formulario.fila.filtros > div:first-child, .formulario.fila.filtros > div:last-child { grid-column: 1 / -1; }
+  .tabla-envoltura td > .acciones > button.primario:first-child ~ :nth-child(3):last-child { grid-column: auto; }
+  .formulario.fila.filtros select, .formulario.fila.filtros input { min-height: 44px; padding-left: .7rem; padding-right: .5rem; }
+  .formulario.fila.filtros label { margin-top: 0; font-size: .85rem; }
+  /* Filtros por estado (Evaluaciones): en varias líneas, sin cortarse */
+  .pestanas[role="group"] { flex-wrap: wrap; gap: 0 1rem; padding-right: 0; -webkit-mask-image: none; mask-image: none; overflow: visible; }
+  /* Buscadores a todo el ancho */
+  .buscar-tabla { display: block; }
+  .buscar-tabla input { max-width: none; width: 100%; }
+  .buscar-tabla .suave { display: block; margin-top: .3rem; }
+  /* Tarjetas compactas: los datos en dos columnas, la etiqueta arriba */
+  .tabla-envoltura tr { display: grid; grid-template-columns: 1fr 1fr; padding: 0 0 .35rem; }
+  .tabla-envoltura td { display: block; width: auto; min-width: 0; padding: .45rem 1rem; text-align: left; }
+  .tabla-envoltura td::before { display: block; max-width: none; margin-bottom: .1rem; font-size: .78rem; }
+  .tabla-envoltura td:first-child, .tabla-envoltura td:not([data-label]), .tabla-envoltura td.ancha, .tabla-envoltura td:has(> .acciones), .tabla-envoltura td:has(> .lista-simple) { grid-column: 1 / -1; }
+  .tabla-envoltura td:first-child { margin-bottom: .1rem; }
+  .tabla-envoltura td .etiqueta { display: inline-block; }
+}
+
 @media print {
   :root, :root[data-tema="oscuro"] { color-scheme: light; --fondo: #fff; --superficie: #fff; --texto: #000; --suave: #333; --borde: #bbb; }
   body { background: #fff; }

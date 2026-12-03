@@ -100,7 +100,7 @@ export default function ReporteEvaluacion() {
           <div className="tiles">
             <div className="tile"><strong>{filas.length}</strong><span>Estudiantes</span></div>
             <div className="tile destacado"><strong>{numero(promedio)}</strong><span>Promedio de {numero(ev.nota_maxima)}</span></div>
-            <div className="tile"><strong>{aprobados}<small> de {conNota.length}</small></strong><span>Con la mitad o más</span></div>
+            <div className="tile"><strong>{aprobados}<small> de {conNota.length}</small></strong><span>Aprobaron (mitad o más)</span></div>
           </div>
           <div className="acciones barra-descargas">
             <button className="primario" onClick={() => void exportarExcel()} disabled={sellando}>{sellando ? 'Generando…' : 'Descargar Excel con sello'}</button>
@@ -140,7 +140,7 @@ export default function ReporteEvaluacion() {
               <tbody>
                 {stats.map((q) => (
                   <tr key={q.orden}>
-                    <td>{q.orden}</td><td>{q.enunciado}</td><td>{TIPOS[q.tipo]}</td><td>{q.respondieron}</td>
+                    <td>{q.orden}</td><td className="ancha">{q.enunciado}</td><td>{TIPOS[q.tipo]}</td><td>{q.respondieron}</td>
                     <td>{q.pct_correcto == null ? '—' : `${numero(q.pct_correcto)} %`}</td>
                     <td>{numero(q.promedio)} / {numero(q.puntaje)}</td>
                   </tr>

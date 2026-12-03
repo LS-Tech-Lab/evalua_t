@@ -241,7 +241,7 @@ export default function EvaluacionDetalle() {
 
           <section className="panel" aria-labelledby="datos">
             <h2 id="datos">Datos clave</h2>
-            <dl className="datos-clave">
+            <dl className="datos-clave datos-tiles">
               <div><dt>Abre</dt><dd>{fecha(ev.abre_en)}</dd></div>
               <div><dt>Cierra</dt><dd>{fecha(ev.cierra_en)}</dd></div>
               {taller ? (

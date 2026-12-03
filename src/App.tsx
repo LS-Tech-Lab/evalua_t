@@ -11,6 +11,7 @@ const MisEvaluaciones = lazy(() => import('./pages/estudiante/MisEvaluaciones'))
 const DocenteIngresar = lazy(() => import('./pages/docente/DocenteIngresar'));
 const Universidades = lazy(() => import('./pages/docente/Universidades'));
 const LayoutUniversidad = lazy(() => import('./pages/docente/LayoutUniversidad'));
+const Inicio = lazy(() => import('./pages/docente/Inicio'));
 const Cursos = lazy(() => import('./pages/docente/Cursos'));
 const CursoDetalle = lazy(() => import('./pages/docente/CursoDetalle'));
 const Estudiantes = lazy(() => import('./pages/docente/Estudiantes'));
@@ -62,7 +63,8 @@ export default function App() {
       <Route path="/docente/ingresar" element={<DocenteIngresar />} />
       <Route path="/docente" element={<RutaDocente><Universidades /></RutaDocente>} />
       <Route path="/u/:uid" element={<RutaDocente><LayoutUniversidad /></RutaDocente>}>
-        <Route index element={<Navigate to="cursos" replace />} />
+        <Route index element={<Navigate to="inicio" replace />} />
+        <Route path="inicio" element={<Inicio />} />
         <Route path="cursos" element={<Cursos />} />
         <Route path="cursos/:cid" element={<CursoDetalle />} />
         <Route path="estudiantes" element={<Estudiantes />} />

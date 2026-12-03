@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { codigoSugerido } from '../../lib/codigoCurso';
 import type { Curso, Universidad } from '../../lib/tipos';
 import Cargando from '../../components/Cargando';
+import { IconoCursos } from '../../components/Iconos';
 
 export default function Cursos() {
   const uni = useOutletContext<Universidad>();
@@ -77,21 +78,22 @@ export default function Cursos() {
       )}
 
       {!cursos ? <Cargando /> : cursos.length === 0 ? (
-        <p className="vacio">Todavía no hay cursos en {uni.nombre}. Usa «+ Nuevo curso» para crear el primero.</p>
-      ) : (
-        <div className="tabla-envoltura">
-          <table>
-            <thead><tr><th>Código</th><th>Nombre</th><th>Período</th><th></th></tr></thead>
-            <tbody>
-              {cursos.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.codigo}</td><td><Link className="enlace-fila" to={c.id}>{c.nombre}</Link></td><td>{c.periodo}</td>
-                  <td><div className="acciones"><Link className="boton chico" to={c.id}>Abrir</Link></div></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="est-vacio">
+          <span className="est-vacio-icono" aria-hidden="true"><IconoCursos /></span>
+          <strong>Todavía no hay cursos en {uni.nombre}</strong>
+          <p>Crea el primero con «+ Nuevo curso». Después podrás inscribir estudiantes y programar evaluaciones.</p>
         </div>
+      ) : (
+        <ul className="doc-cursos">
+          {cursos.map((c) => (
+            <li key={c.id}>
+              <span className="est-curso-codigo">{c.codigo}</span>
+              <Link className="doc-curso-nombre" to={c.id}>{c.nombre}</Link>
+              <span className="suave">Período {c.periodo}</span>
+              <Link className="boton chico" to={c.id}>Abrir curso</Link>
+            </li>
+          ))}
+        </ul>
       )}
 
     </>

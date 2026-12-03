@@ -45,10 +45,11 @@ export default function Universidades() {
       {!lista ? <Cargando /> : (
         <ul className="lista-tarjetas grande">
           {lista.map((u) => (
-            <li key={u.id}>
+            <li key={u.id} className="doc-uni">
+              <span className="doc-uni-sigla" aria-hidden="true">{(u.sigla || u.nombre).slice(0, 4)}</span>
               <strong>{u.nombre}</strong>
               <span className="suave">{u.sigla}</span>
-              <Link className="boton primario" to={`/u/${u.id}/cursos`}>Entrar</Link>
+              <Link className="boton primario" to={`/u/${u.id}/inicio`}>Entrar</Link>
             </li>
           ))}
           {lista.length === 0 && <li className="vacio">Aún no hay universidades. Crea la primera abajo.</li>}

@@ -16,7 +16,7 @@ export function ThOrden({ clave, orden, onOrden, children }: { clave: string; or
 export function BuscarTabla({ valor, onCambio, total, mostrados, etiqueta = 'Buscar' }: { valor: string; onCambio: (v: string) => void; total: number; mostrados: number; etiqueta?: string }) {
   return (
     <div className="buscar-tabla">
-      <input type="search" value={valor} onChange={(e) => onCambio(e.target.value)} placeholder={etiqueta} aria-label={etiqueta} autoComplete="off" />
+      <input type="search" value={valor} onChange={(e) => onCambio(e.target.value)} placeholder="Buscar…" aria-label={etiqueta} autoComplete="off" />
       {valor.trim() && <span className="suave" role="status">{mostrados} de {total}</span>}
     </div>
   );

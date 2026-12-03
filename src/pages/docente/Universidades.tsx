@@ -34,13 +34,18 @@ export default function Universidades() {
 
   return (
     <main className="pagina-estrecha">
-      <header className="barra-simple">
+      <header className="barra-simple barra-doc">
         <Logo />
-        <span className="suave">{correo}</span>
         <div className="acciones"><BotonTema /><button onClick={() => void salir()}>Salir</button></div>
       </header>
 
-      <h1>Elige dónde vas a trabajar</h1>
+      <section className="doc-saludo doc-saludo-uni">
+        <div>
+          <p className="doc-saludo-hora">Hola, docente</p>
+          <h1>Elige dónde vas a trabajar</h1>
+          <p className="doc-saludo-frase">{correo}</p>
+        </div>
+      </section>
       <p className="error" role="alert">{error}</p>
       {!lista ? <Cargando /> : (
         <ul className="lista-tarjetas grande">
@@ -56,8 +61,8 @@ export default function Universidades() {
         </ul>
       )}
 
-      <details>
-        <summary>Crear universidad</summary>
+      <details className="doc-crear">
+        <summary>+ Crear universidad</summary>
         <form onSubmit={crear} className="formulario">
           <label htmlFor="un">Nombre</label>
           <input id="un" value={nombre} onChange={(e) => setNombre(e.target.value)} required minLength={2} maxLength={120} />

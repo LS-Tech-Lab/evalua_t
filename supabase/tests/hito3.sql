@@ -206,6 +206,12 @@ select pg_temp.eq('pdf permitido (mayúsculas)', $q$select public.extension_perm
 select pg_temp.eq('exe no permitido', $q$select coalesce(public.extension_permitida('virus.exe'), 'NO')$q$, 'NO');
 select pg_temp.eq('sin extensión no permitido', $q$select coalesce(public.extension_permitida('archivo'), 'NO')$q$, 'NO');
 select pg_temp.eq('doble extensión engañosa no permitida', $q$select coalesce(public.extension_permitida('foto.jpg.exe'), 'NO')$q$, 'NO');
+-- Bases de datos (migración 0019)
+select pg_temp.eq('.db permitido', $q$select public.extension_permitida('taller.db')$q$, 'db');
+select pg_temp.eq('.sqlite permitido', $q$select public.extension_permitida('taller.sqlite')$q$, 'sqlite');
+select pg_temp.eq('.sqlite3 permitido (mayúsculas)', $q$select public.extension_permitida('Taller.SQLITE3')$q$, 'sqlite3');
+select pg_temp.eq('.db3 permitido', $q$select public.extension_permitida('taller.db3')$q$, 'db3');
+select pg_temp.eq('.db.exe no permitido', $q$select coalesce(public.extension_permitida('taller.db.exe'), 'NO')$q$, 'NO');
 
 -- Reservas y límites
 select pg_temp.debe_fallar('Carla no puede subir al taller de A', format($q$select * from public.preparar_archivo_entrega(%L, 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'a.pdf', 1000)$q$, :'carla_a'), '%no_disponible%');

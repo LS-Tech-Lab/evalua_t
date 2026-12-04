@@ -606,7 +606,12 @@ button.peligro:not(.enlace) { border-color: var(--error); }
 .est-avisos li.sin-leer strong::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: .45rem; border-radius: 50%; background: var(--celeste); vertical-align: .08em; }
 
 .est-cursos { display: grid; gap: .6rem; }
-.est-cursos li { display: grid; gap: .1rem; padding: .85rem 1.1rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-tile); }
+.est-cursos li { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-tile); transition: border-color .18s, transform .18s; }
+.est-cursos li:hover { border-color: var(--borde-fuerte); transform: translateY(-1px); }
+.est-curso-enlace { display: grid; gap: .1rem; padding: .85rem 1.1rem; color: inherit; text-decoration: none; border-radius: var(--r-tile); }
+.est-curso-ir { display: inline-flex; align-items: center; gap: .35rem; margin-top: .35rem; min-height: 24px; font-size: .88rem; font-weight: 700; color: var(--enlace); }
+.est-curso-ir svg { width: 18px; height: 18px; }
+.est-curso-ir svg:last-child { margin-left: auto; }
 .est-curso-codigo { justify-self: start; font-family: var(--mono); font-size: .78rem; font-weight: 700; padding: .1rem .5rem; margin-bottom: .2rem; border-radius: 8px; background: var(--acento-suave); color: var(--enlace); }
 .est-filas { display: grid; gap: .8rem; width: 100%; }
 .est-filas li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
@@ -799,4 +804,55 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
   .contenido { max-width: none; padding: 0; }
   .tabla-envoltura { overflow: visible; box-shadow: none; border-color: #bbb; }
   tr { break-inside: avoid; }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Clases interactivas. La clase conserva su identidad dentro de un recuadro aislado; la plataforma
+   pone el marco (barra azul de Evalúa‑T) y deja pasar solo el color de la clase en la línea de avance.
+   --------------------------------------------------------------------------------------------- */
+.est-hero-curso { padding-bottom: 1.6rem; }
+.est-volver { display: inline-flex; align-items: center; gap: .2rem; min-height: 44px; margin: .6rem 0 0 -.4rem; padding: 0 .8rem 0 .3rem; border-radius: 14px; color: #d5def2; font-weight: 700; text-decoration: none; }
+.est-volver:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.est-volver:focus-visible, .marco-volver:focus-visible, .marco-barra button:focus-visible { outline-color: #43aed9; }
+.est-curso-chip { margin: .35rem 0 .15rem; font-family: var(--mono); font-size: .82rem; font-weight: 700; color: #b9c6e2; }
+.est-curso-cuerpo { padding: 1.5rem 1.25rem 0; }
+
+.clase-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
+.clase-card { --clase: var(--uni); position: relative; display: flex; flex-direction: column; gap: .6rem; padding: 1.5rem 1.25rem 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-tarjeta); box-shadow: var(--sombra); overflow: hidden; }
+.clase-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: var(--clase); }
+.clase-titulo { font-size: 1.12rem; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.clase-resumen { margin: 0; color: var(--suave); font-size: .92rem; }
+.clase-prog { display: grid; gap: .4rem; margin-top: auto; padding-top: .4rem; }
+.clase-pista { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--texto) 12%, transparent); overflow: hidden; }
+.clase-pista i { display: block; height: 100%; min-width: 0; border-radius: 999px; background: var(--clase); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clase) 45%, #102040); }
+.clase-texto { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--suave); }
+.clase-texto.hecha { color: var(--ok-fuerte); font-weight: 700; }
+.clase-texto svg { width: 16px; height: 16px; }
+.clase-card > .boton { width: 100%; margin-top: .3rem; }
+
+.marco-clase { --clase: var(--uni); position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); background: var(--fondo); z-index: 30; }
+.marco-barra { display: flex; align-items: center; gap: .75rem; min-height: 52px; padding: max(.35rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .35rem max(.5rem, env(safe-area-inset-left)); color: #f2f2f2; background: linear-gradient(155deg, #1f3b73 0%, #102040 70%); }
+.marco-volver { flex: none; display: inline-flex; align-items: center; gap: .15rem; min-height: 44px; padding: 0 .85rem 0 .3rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .22); color: #f2f2f2; font-weight: 700; text-decoration: none; }
+.marco-volver:hover { background: rgba(255, 255, 255, .1); }
+.marco-titulo { flex: 1; min-width: 0; display: flex; align-items: center; gap: .6rem; }
+.marco-titulo strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1rem/1.2 var(--titulos); color: #fff; }
+.marco-vista { flex: none; padding: .1rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; color: #102040; background: #b9c6e2; }
+.marco-contador { flex: none; font-family: var(--mono); font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; color: #d5def2; }
+.marco-barra button.marco-pc { flex: none; gap: .4rem; background: transparent; box-shadow: none; color: #f2f2f2; border-color: rgba(255, 255, 255, .22); }
+.marco-barra button.marco-pc:hover:not(:disabled) { background: rgba(255, 255, 255, .1); box-shadow: none; transform: none; border-color: rgba(255, 255, 255, .4); }
+.marco-progreso { height: 4px; background: #0b1730; }
+.marco-progreso i { display: block; height: 100%; background: var(--clase); transition: width .35s ease; }
+.marco-escenario { position: relative; min-height: 0; background: var(--superficie-2); }
+.marco-escenario iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.marco-estado { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; background: var(--fondo); }
+.marco-estado p { margin: 0; max-width: 40ch; color: var(--suave); }
+.marco-estado .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.marco-clase:fullscreen { grid-template-rows: 0 4px minmax(0, 1fr); }
+.marco-clase:fullscreen .marco-barra { display: flex; position: absolute; inset: 0 0 auto 0; z-index: 2; opacity: 0; transition: opacity .2s; }
+.marco-clase:fullscreen .marco-barra:hover, .marco-clase:fullscreen .marco-barra:focus-within { opacity: 1; }
+@media (max-width: 560px) {
+  .marco-volver span, .marco-pc span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .marco-volver { padding: 0 .5rem 0 .2rem; }
+  .marco-pc { padding: 0 .7rem; }
+  .est-curso-cuerpo { padding: 1.25rem 1rem 0; }
 }

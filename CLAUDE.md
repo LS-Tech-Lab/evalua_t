@@ -10,22 +10,23 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Toda tabla lleva `universidad_id`; claves foráneas compuestas; las funciones auxiliares están revocadas a `public/anon/authenticated` y concedidas solo a `service_role`.
 - El estudiante nunca habla con la base: solo con Edge Functions (`estudiante-auth`, `estudiante-examen`) y la identidad sale de la cookie HttpOnly `est_sess`, nunca de lo que mande el navegador.
 - Las respuestas correctas nunca llegan al estudiante, salvo por `resultado_intento` / `detalle_resultado` y solo si `mostrar_correctas` lo permite (`nunca | al_entregar | al_cerrar`).
-- CSP `script-src 'self'`: no hay scripts en línea.
+- CSP `script-src 'self'`: no hay scripts en línea. Única excepción: `/api/clase` (clases interactivas), que entrega HTML ajeno dentro de un recuadro aislado (`sandbox`, sin conexiones) y solo con un pase firmado (ver `docs/CLASES.md`). Las clases viven en `clases/`, nunca en `public/`.
 - La auditoría es de solo inserción. Nada se borra: lo que se anula se archiva.
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0017, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/migrations/` 0001–0018, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
 - `supabase/functions/` (`_shared/` + 5 funciones). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
+- `api/clase.ts` (función de Vercel que entrega las clases), `clases/` (HTML de las clases), `scripts/preparar-clase.mjs`, `public/clases-fuentes/`.
 - `docs/` plan de migración de eval3 y estado de los hitos.
 
 ## Comandos
 ```
 npm run typecheck && npm run build   # build necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores falsos sirven)
-npm run test:csv && npm run test:barajar && npm run test:calc
+npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase
 # SQL: ver sección «Pruebas» del README (todas deben pasar antes de aplicar una migración a producción)
 ```
 
@@ -34,6 +35,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc
 - Deno: una respuesta 204 debe llevar cuerpo `null`.
 - Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar, 0009 para las numéricas, 0011 para desbloqueos y bloqueo de ingreso y 0017 para `esperado_calculada`).
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
+- `CLASES_SECRETO` debe ser el mismo valor en los secretos de Supabase y en las variables de Vercel. El bloque «pase» de `supabase/functions/_shared/pase.ts` está copiado tal cual en `api/clase.ts` (Vercel no importa archivos entre funciones de forma fiable): cambiar uno exige cambiar el otro (`npm run test:pase` lo comprueba).
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
 
 ## Estado

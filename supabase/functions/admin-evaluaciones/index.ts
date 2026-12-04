@@ -1,10 +1,12 @@
 // Acciones del docente sobre talleres y reportes (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
-//   sellar_reporte, borrar_evaluacion, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora
+//   sellar_reporte, borrar_evaluacion, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
+//   clase_pase (pase firmado para ver una clase, aunque no esté publicada)
 // La publicación de notas y la calificación se hacen directo en la base con el JWT del docente.
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import { descifrar } from '../_shared/seguridad.ts';
 import { codigoSelloNuevo, ESTADOS_REPORTE, huellaDe, ordenar } from '../_shared/sello.ts';
+import { firmarPase } from '../_shared/pase.ts';
 
 // Errores de negocio de la base -> mensaje en español.
 const ERRORES: Record<string, [number, string]> = {
@@ -16,6 +18,7 @@ const ERRORES: Record<string, [number, string]> = {
   notas_publicadas: [409, 'Oculta las notas antes de anular un intento ya enviado.'],
   ventana_pasada: [409, 'La fecha de cierre ya pasó: cámbiala antes de abrir.'],
   con_sello: [409, 'No se puede borrar: ya tiene un reporte sellado.'],
+  clase_no_disponible: [404, 'No se encontró esa clase en esta universidad.'],
 };
 function traducir(e: { message?: string } | null): never {
   const k = Object.keys(ERRORES).find((x) => e?.message?.includes(x));
@@ -153,6 +156,19 @@ Deno.serve(async (req) => {
         const { data, error } = await admin.rpc('cerrar_evaluacion_ahora', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_actor: docenteId });
         if (error) traducir(error);
         return json(req, { ok: true, enviados: data });
+      }
+
+      // Pase firmado de 4 h para que el docente vea cualquier clase de su universidad (publicada o no).
+      case 'clase_pase': {
+        if (!esUuid(cuerpo.clase_id)) throw new ErrorHttp(400, 'Falta la clase');
+        const { data, error } = await admin.rpc('acceso_clase_docente', { p_universidad: universidadId, p_clase: cuerpo.clase_id });
+        if (error) traducir(error);
+        const c = Array.isArray(data) ? data[0] : data;
+        if (!c) throw new ErrorHttp(404, ERRORES.clase_no_disponible[1]);
+        const secreto = Deno.env.get('CLASES_SECRETO') ?? '';
+        if (secreto.length < 32) throw new ErrorHttp(503, 'Falta configurar CLASES_SECRETO en los secretos de las funciones.');
+        const pase = await firmarPase(secreto, { c: c.id, u: universidadId, a: c.archivo, r: 'd' });
+        return json(req, { pase, clase: { id: c.id, curso_id: c.curso_id, titulo: c.titulo, color: c.color, total_diapositivas: c.total_diapositivas, diapositiva: 1 } });
       }
 
       default:

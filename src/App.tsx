@@ -24,6 +24,9 @@ const ProbarTelefono = lazy(() => import('./pages/estudiante/ProbarTelefono'));
 const RendirExamen = lazy(() => import('./pages/estudiante/RendirExamen'));
 const TallerEntrega = lazy(() => import('./pages/estudiante/TallerEntrega'));
 const ResultadoDetalle = lazy(() => import('./pages/estudiante/ResultadoDetalle'));
+const CursoClases = lazy(() => import('./pages/estudiante/CursoClases'));
+const VerClase = lazy(() => import('./pages/estudiante/VerClase'));
+const VerClaseDocente = lazy(() => import('./pages/docente/VerClaseDocente'));
 const EntregasTaller = lazy(() => import('./pages/docente/EntregasTaller'));
 const PanelEnVivo = lazy(() => import('./pages/docente/PanelEnVivo'));
 const ReporteEvaluacion = lazy(() => import('./pages/docente/ReporteEvaluacion'));
@@ -60,10 +63,14 @@ export default function App() {
       <Route path="/rendir/:intentoId" element={<RendirExamen />} />
       <Route path="/taller/:evaluacionId" element={<TallerEntrega />} />
       <Route path="/resultado/:evaluacionId" element={<ResultadoDetalle />} />
+      <Route path="/curso/:cursoId" element={<CursoClases />} />
+      <Route path="/curso/:cursoId/clase/:claseId" element={<VerClase />} />
 
       {/* Docente: la universidad activa va siempre en la URL */}
       <Route path="/docente/ingresar" element={<DocenteIngresar />} />
       <Route path="/docente" element={<RutaDocente><Universidades /></RutaDocente>} />
+      {/* La clase ocupa toda la pantalla: va fuera del menú de la universidad */}
+      <Route path="/u/:uid/ver-clase/:claseId" element={<RutaDocente><VerClaseDocente /></RutaDocente>} />
       <Route path="/u/:uid" element={<RutaDocente><LayoutUniversidad /></RutaDocente>}>
         <Route index element={<Navigate to="inicio" replace />} />
         <Route path="inicio" element={<Inicio />} />

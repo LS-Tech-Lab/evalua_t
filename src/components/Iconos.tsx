@@ -26,3 +26,6 @@ export const IconoReintento = () => <Base><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8
 export const IconoVolver = () => <Base><path d="M14.5 6L8.5 12l6 6" /></Base>;
 export const IconoArchivo = () => <Base><path d="M7 3.5h6.5L18 8v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z" /><path d="M13.5 3.5V8H18" /></Base>;
 export const IconoInicio = () => <Base><path d="M4 11l8-6.5 8 6.5" /><path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5" /></Base>;
+export const IconoClase = () => <Base><rect x="3.5" y="4.5" width="17" height="11.5" rx="2" /><path d="M9.5 8.2v4.1l3.6-2.05-3.6-2.05z" /><path d="M8 20h8M12 16v4" /></Base>;
+export const IconoPantallaCompleta = () => <Base><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" /></Base>;
+export const IconoSiguiente = () => <Base><path d="M9.5 6l6 6-6 6" /></Base>;

@@ -296,3 +296,22 @@ export type ResultadoVerificacion =
       valido: true; tipo: 'intento'; codigo: string; universidad: string; evaluacion: string; estudiante: string; enviado_en: string;
       nota: number | null; nota_maxima: number | null;
     };
+
+// ------------------------------------------------------------------ clases interactivas
+
+/** Lo que ve el estudiante de una clase de su curso (el servidor ya filtró por matrícula y publicación). */
+export type ClaseEstudiante = {
+  id: string; titulo: string; resumen: string | null; color: string; total_diapositivas: number; orden: number;
+  diapositiva: number; maxima: number; completada: boolean;
+};
+
+/** Pase firmado de corta duración para abrir una clase en /api/clase, y los datos para el marco. */
+export type PaseClase = {
+  pase: string;
+  clase: { id: string; curso_id: string; titulo: string; color: string; total_diapositivas: number; diapositiva: number };
+};
+
+export type ClaseDocente = {
+  id: string; universidad_id: string; curso_id: string; titulo: string; resumen: string | null; archivo: string;
+  total_diapositivas: number; color: string; orden: number; publicada: boolean;
+};

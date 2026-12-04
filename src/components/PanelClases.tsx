@@ -1,0 +1,83 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { plural } from '../lib/util';
+import type { ClaseDocente, Universidad } from '../lib/tipos';
+import Cargando from './Cargando';
+
+type Avance = { clase_id: string; completada: boolean };
+
+/** Clases del curso para el docente: ve todas, las abre, las publica o las oculta y mira cuántos las completaron. */
+export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoId: string }) {
+  const [clases, setClases] = useState<ClaseDocente[] | null>(null);
+  const [avances, setAvances] = useState<Avance[]>([]);
+  const [matriculados, setMatriculados] = useState(0);
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [ocupada, setOcupada] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    setError('');
+    const { data, error: e } = await supabase.from('clase').select('*')
+      .eq('universidad_id', uni.id).eq('curso_id', cursoId).order('orden').order('creado_en');
+    if (e) { setError('No se pudieron cargar las clases.'); setClases([]); return; }
+    const lista = (data ?? []) as ClaseDocente[];
+    setClases(lista);
+    if (lista.length === 0) return;
+    const [{ count }, { data: av }] = await Promise.all([
+      supabase.from('matricula').select('membresia_id', { count: 'exact', head: true })
+        .eq('universidad_id', uni.id).eq('curso_id', cursoId).eq('estado', 'activa'),
+      supabase.from('clase_avance').select('clase_id, completada').eq('universidad_id', uni.id).in('clase_id', lista.map((c) => c.id)),
+    ]);
+    setMatriculados(count ?? 0);
+    setAvances((av ?? []) as Avance[]);
+  }, [uni.id, cursoId]);
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  async function alternar(c: ClaseDocente) {
+    setError(''); setAviso(''); setOcupada(c.id);
+    const { error: e } = await supabase.from('clase').update({ publicada: !c.publicada }).eq('id', c.id).eq('universidad_id', uni.id);
+    if (e) setError('No se pudo cambiar el estado de la clase.');
+    else {
+      setAviso(c.publicada ? 'La clase quedó oculta: los estudiantes ya no la ven.' : 'Clase publicada: los estudiantes inscritos ya pueden verla.');
+      setClases((l) => (l ?? []).map((x) => (x.id === c.id ? { ...x, publicada: !c.publicada } : x)));
+    }
+    setOcupada(null);
+  }
+
+  return (
+    <section aria-labelledby="clases-curso">
+      <h2 id="clases-curso">Clases</h2>
+      {error && <p className="error" role="alert">{error}</p>}
+      {aviso && <p className="ok" role="status">{aviso}</p>}
+      {clases === null ? <Cargando /> : clases.length === 0 ? (
+        <div className="panel">
+          <p className="suave">Este curso todavía no tiene clases. Las clases se agregan desde el repositorio (ver <code>docs/CLASES.md</code>) y aquí las publicas.</p>
+        </div>
+      ) : (
+        <ul className="doc-filas">
+          {clases.map((c) => {
+            const llegaron = avances.filter((a) => a.clase_id === c.id);
+            const completaron = llegaron.filter((a) => a.completada).length;
+            return (
+              <li key={c.id}>
+                <div className="doc-fila-texto">
+                  <Link className="doc-fila-titulo" to={`/u/${uni.id}/ver-clase/${c.id}`}>{c.titulo}</Link>
+                  <span className="suave">
+                    {plural(c.total_diapositivas, 'diapositiva', 'diapositivas')}
+                    {c.publicada ? ` · la completaron ${completaron} de ${plural(matriculados, 'estudiante', 'estudiantes')} (${llegaron.length} la empezaron)` : ''}
+                  </span>
+                </div>
+                <div className="acciones">
+                  <span className={`etiqueta ${c.publicada ? 'ok' : 'alerta'}`}>{c.publicada ? 'Publicada' : 'Oculta'}</span>
+                  <Link className="boton chico" to={`/u/${uni.id}/ver-clase/${c.id}`}>Ver</Link>
+                  <button type="button" className="chico" disabled={ocupada === c.id} onClick={() => void alternar(c)}>{c.publicada ? 'Ocultar' : 'Publicar'}</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

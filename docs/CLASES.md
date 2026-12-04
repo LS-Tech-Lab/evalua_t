@@ -81,6 +81,11 @@ where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
 
 El color de cada clase es su acento (se ve en la tarjeta y en la línea de avance del marco).
 
+## El visor en el teléfono
+- En pantallas de hasta 640 px la barra de la plataforma es más compacta (sin contador, el título en dos líneas) y se **esconde sola** cuando el estudiante pasa de diapositiva; queda una tira fina arriba para volver a mostrarla. El botón con flecha hacia arriba de la barra también la esconde.
+- El tema claro/oscuro de la plataforma se envía a la clase (`postMessage` `{plataforma:'tema', valor:'dark'|'light'}`); el puente de `api/clase.ts` lo aplica como `data-theme` en `<html>`. Las clases que usen otro mecanismo no cambian, y no pasa nada.
+- La primera vez, en vertical, se avisa que algunas diapositivas se ven mejor en horizontal (se guarda en `localStorage` si se cierra el aviso).
+
 ## Pruebas
 
 ```

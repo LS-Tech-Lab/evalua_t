@@ -68,7 +68,7 @@ export default function CursoClases() {
             <div className="est-vacio">
               <span className="est-vacio-icono" aria-hidden="true"><IconoClase /></span>
               <strong>Aún no hay clases</strong>
-              <p>Cuando tu profesor publique una clase de este curso, aparecerá aquí.</p>
+              <p>Cuando tu profesor publique una clase de este curso, aparecerá aquí. Si esperabas ver una, avísale.</p>
             </div>
           ) : (
             <ul className="clase-lista">

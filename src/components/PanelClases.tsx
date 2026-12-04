@@ -68,7 +68,7 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
                     {c.publicada ? ` · la completaron ${completaron} de ${plural(matriculados, 'estudiante', 'estudiantes')} (${llegaron.length} la empezaron)` : ''}
                   </span>
                 </div>
-                <div className="acciones">
+                <div className="acciones clase-acciones">
                   <span className={`etiqueta ${c.publicada ? 'ok' : 'alerta'}`}>{c.publicada ? 'Publicada' : 'Oculta'}</span>
                   <Link className="boton chico" to={`/u/${uni.id}/ver-clase/${c.id}`}>Ver</Link>
                   <button type="button" className="chico" disabled={ocupada === c.id} onClick={() => void alternar(c)}>{c.publicada ? 'Ocultar' : 'Publicar'}</button>

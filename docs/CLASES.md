@@ -60,6 +60,13 @@ select c.universidad_id, c.id, 'Clases 5 y 6: modelado de bases de datos', 'Del 
 from public.curso c join public.universidad u on u.id = c.universidad_id
 where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
 
+-- Modelado de Base de Datos (UNERMB) · Clase de cierre: DB Browser con la Papelería
+insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
+select c.universidad_id, c.id, 'Clase de cierre: DB Browser con la Papelería', 'Crear tablas con claves, registrar datos y consultar en DB Browser, con ejercicios y práctica.',
+       'modelado-bd-clase-db-browser', 22, '#c8f31d', 2
+from public.curso c join public.universidad u on u.id = c.universidad_id
+where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
+
 -- Cuando existan los cursos de Seguridad Informática y de Sistemas I, ajustar sigla y código y ejecutar:
 -- insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
 -- select c.universidad_id, c.id, 'Ingeniería social', 'Fraude electrónico, ingeniería social y análisis de vulnerabilidades.',
@@ -73,6 +80,11 @@ where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
 ```
 
 El color de cada clase es su acento (se ve en la tarjeta y en la línea de avance del marco).
+
+## El visor en el teléfono
+- En pantallas de hasta 640 px la barra de la plataforma es más compacta (sin contador, el título en dos líneas) y se **esconde sola** cuando el estudiante pasa de diapositiva; queda una tira fina arriba para volver a mostrarla. El botón con flecha hacia arriba de la barra también la esconde.
+- El tema claro/oscuro de la plataforma se envía a la clase (`postMessage` `{plataforma:'tema', valor:'dark'|'light'}`); el puente de `api/clase.ts` lo aplica como `data-theme` en `<html>`. Las clases que usen otro mecanismo no cambian, y no pasa nada.
+- La primera vez, en vertical, se avisa que algunas diapositivas se ven mejor en horizontal (se guarda en `localStorage` si se cierra el aviso).
 
 ## Pruebas
 

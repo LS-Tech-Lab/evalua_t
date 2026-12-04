@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import Cargando from './Cargando';
-import { IconoPantallaCompleta, IconoVolver } from './Iconos';
+import { IconoMostrarBarra, IconoOcultarBarra, IconoPantallaCompleta, IconoVolver } from './Iconos';
 import type { PaseClase } from '../lib/tipos';
 
 /**
@@ -12,7 +12,14 @@ import type { PaseClase } from '../lib/tipos';
  *
  * La clase avisa su diapositiva con postMessage (el puente lo inyecta /api/clase); aquí solo se acepta
  * lo que venga de ese recuadro y se guarda con un pequeño retraso para no saturar al servidor.
+ *
+ * En el teléfono la barra se esconde sola al pasar de la primera diapositiva (para dejar sitio a la clase) y se
+ * vuelve a mostrar con el botón flotante. El tema claro/oscuro de la plataforma se le pasa a la clase.
  */
+const CLAVE_AVISO_GIRO = 'aviso-giro-clase';
+const esTelefono = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
+const temaClase = () => (document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'dark' : 'light');
+
 export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = false }: {
   cargar: () => Promise<PaseClase>;
   volverA: (cursoId?: string) => string;
@@ -25,12 +32,15 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
   const [listo, setListo] = useState(false);
   const [d, setD] = useState(1);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  const [barraOculta, setBarraOculta] = useState(false);
+  const [avisoGiro, setAvisoGiro] = useState(false);
 
   const marcoRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const guardada = useRef(0);   // última diapositiva que el servidor ya tiene
   const pendiente = useRef(0);  // la que se quiere guardar
   const reloj = useRef<number | undefined>(undefined);
+  const inicial = useRef(1);    // diapositiva con la que se abrió
   const guardarRef = useRef(guardar);
   guardarRef.current = guardar;
 
@@ -50,6 +60,8 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
         if (!vivo) return;
         guardada.current = r.clase.diapositiva;
         pendiente.current = r.clase.diapositiva;
+        inicial.current = r.clase.diapositiva;
+        setBarraOculta(false);
         setD(r.clase.diapositiva);
         setDatos(r);
       })
@@ -76,6 +88,7 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
       if (!Number.isInteger(n) || n < 1) return;
       const dia = Math.min(n, total);
       setD(dia);
+      if (dia !== inicial.current && esTelefono()) setBarraOculta(true);   // empezó a navegar: más sitio para la clase
       pendiente.current = dia;
       window.clearTimeout(reloj.current);
       reloj.current = window.setTimeout(() => volcar(false), 2500);
@@ -97,6 +110,30 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
     };
   }, [volcar]);
 
+  // Tema de la plataforma -> clase (al abrir y cada vez que cambie).
+  const enviarTema = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage({ plataforma: 'tema', valor: temaClase() }, '*');
+  }, []);
+  useEffect(() => {
+    const ob = new MutationObserver(enviarTema);
+    ob.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+    return () => ob.disconnect();
+  }, [enviarTema]);
+
+  // Aviso (una sola vez) de que algunas diapositivas se ven mejor con el teléfono en horizontal.
+  useEffect(() => {
+    if (!listo || !esTelefono() || !window.matchMedia('(orientation: portrait)').matches) return;
+    try { if (localStorage.getItem(CLAVE_AVISO_GIRO)) return; } catch { /* sin almacenamiento: se muestra igual */ }
+    setAvisoGiro(true);
+    const t = window.setTimeout(() => setAvisoGiro(false), 8000);
+    return () => window.clearTimeout(t);
+  }, [listo]);
+  function cerrarAvisoGiro() {
+    setAvisoGiro(false);
+    try { localStorage.setItem(CLAVE_AVISO_GIRO, '1'); } catch { /* nada */ }
+    iframeRef.current?.focus();
+  }
+
   useEffect(() => {
     const cambio = () => setPantallaCompleta(document.fullscreenElement === marcoRef.current);
     document.addEventListener('fullscreenchange', cambio);
@@ -113,6 +150,12 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
 
   return (
     <div className="marco-clase" ref={marcoRef} style={estilo}>
+      <h1 className="solo-lectores">{titulo}</h1>
+      {barraOculta ? (
+        <button type="button" className="marco-tira" onClick={() => setBarraOculta(false)} aria-label="Mostrar la barra superior">
+          <IconoMostrarBarra />
+        </button>
+      ) : (
       <header className="marco-barra">
         <Link className="marco-volver" to={volverA(datos?.clase.curso_id)}><IconoVolver /><span>Curso</span></Link>
         <div className="marco-titulo">
@@ -120,12 +163,16 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
           {vistaDocente && <span className="marco-vista">Vista del docente</span>}
         </div>
         {datos && <span className="marco-contador" aria-hidden="true">{d} / {total}</span>}
+        <button type="button" className="marco-ocultar" onClick={() => setBarraOculta(true)} aria-label="Ocultar la barra superior">
+          <IconoOcultarBarra />
+        </button>
         {typeof document !== 'undefined' && document.fullscreenEnabled && (
           <button type="button" className="chico marco-pc" onClick={alternarPantallaCompleta} aria-pressed={pantallaCompleta}>
             <IconoPantallaCompleta /><span>{pantallaCompleta ? 'Salir' : 'Pantalla completa'}</span>
           </button>
         )}
       </header>
+      )}
       <div className="marco-progreso" role="progressbar" aria-label="Avance de la clase" aria-valuemin={1} aria-valuemax={total} aria-valuenow={d} aria-valuetext={`Diapositiva ${d} de ${total}`}>
         <i style={{ width: `${datos ? Math.round((d / total) * 100) : 0}%` }} />
       </div>
@@ -150,9 +197,21 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
               sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
               allow="fullscreen"
               referrerPolicy="no-referrer"
-              onLoad={() => { setListo(true); iframeRef.current?.focus(); }}
+              onLoad={() => { setListo(true); enviarTema(); iframeRef.current?.focus(); }}
             />
-            {!listo && <div className="marco-estado" aria-live="polite"><Cargando /><p>Abriendo la clase…</p></div>}
+            {!listo && (
+              <div className="marco-estado" aria-live="polite">
+                <strong className="marco-estado-titulo">{datos.clase.titulo}</strong>
+                <div className="marco-esqueleto" aria-hidden="true"><i /><i /><i /></div>
+                <p>Abriendo la clase…</p>
+              </div>
+            )}
+            {avisoGiro && (
+              <div className="marco-aviso" role="status">
+                <span>Algunas diapositivas se ven mejor con el teléfono en horizontal.</span>
+                <button type="button" onClick={cerrarAvisoGiro} aria-label="Cerrar aviso">Entendido</button>
+              </div>
+            )}
           </>
         )}
       </div>

@@ -97,7 +97,7 @@ const CABECERAS: Record<string, string> = {
 export const ALMACEN = `<script>(function(){try{window.localStorage.getItem('x');return}catch(e){}var m={};var s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e){}})()</script>`;
 
 // Cada clase guarda su diapositiva en la dirección (#N o #sN). El puente la lee y se la avisa a la plataforma.
-export const PUENTE = `<script>(function(){var u=0;function d(){var m=/^#s?(\\d+)$/.exec(location.hash||'');return m?parseInt(m[1],10):1}function av(t,n){try{parent.postMessage({plataforma:'clase',tipo:t,d:n},'*')}catch(e){}}av('lista',d());setInterval(function(){var n=d();if(n!==u){u=n;av('avance',n)}},700)})()</script>`;
+export const PUENTE = `<script>(function(){var u=0;function d(){var m=/^#s?(\\d+)$/.exec(location.hash||'');return m?parseInt(m[1],10):1}function av(t,n){try{parent.postMessage({plataforma:'clase',tipo:t,d:n},'*')}catch(e){}}av('lista',d());addEventListener('message',function(e){var m=e.data;if(e.source===parent&&m&&m.plataforma==='tema'&&(m.valor==='dark'||m.valor==='light'))document.documentElement.setAttribute('data-theme',m.valor)});setInterval(function(){var n=d();if(n!==u){u=n;av('avance',n)}},700)})()</script>`;
 
 export function inyectar(html: string): string {
   const conAlmacen = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + ALMACEN) : ALMACEN + html;

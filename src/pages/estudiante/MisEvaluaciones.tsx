@@ -7,7 +7,7 @@ import { fecha, numero, plural } from '../../lib/util';
 import { duracion, faltan, iniciales, nombrePropio, saludo } from '../../lib/tiempo';
 import Cargando from '../../components/Cargando';
 import Logo from '../../components/Logo';
-import { IconoCalendario, IconoCampana, IconoClase, IconoCursos, IconoEvaluaciones, IconoMarca, IconoReintento, IconoReloj, IconoSalir, IconoSiguiente, IconoSubir } from '../../components/Iconos';
+import { IconoCalendario, IconoCampana, IconoCursos, IconoEvaluaciones, IconoMarca, IconoReintento, IconoReloj, IconoSalir, IconoSiguiente, IconoSubir } from '../../components/Iconos';
 
 export default function MisEvaluaciones() {
   const navegar = useNavigate();
@@ -182,7 +182,7 @@ export default function MisEvaluaciones() {
                       <span className="est-curso-codigo">{c.codigo}</span>
                       <strong>{c.nombre}</strong>
                       <span className="suave">Período {c.periodo}</span>
-                      <span className="est-curso-ir"><IconoClase /> Ver clases <IconoSiguiente /></span>
+                      <span className="est-curso-ir">Ver clases <IconoSiguiente /></span>
                     </Link>
                   </li>
                 ))}

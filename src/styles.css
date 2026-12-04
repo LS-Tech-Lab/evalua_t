@@ -622,8 +622,16 @@ button.peligro:not(.enlace) { border-color: var(--error); }
 .est-vacio-icono { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--acento-suave); color: var(--enlace); margin-bottom: .3rem; }
 .est-vacio-icono svg { width: 26px; height: 26px; }
 
-@media (max-width: 960px) {
+@media (max-width: 720px) {
   .est-cuerpo { grid-template-columns: 1fr; }
+  /* Una sola columna: lo urgente arriba (avisos, evaluaciones, talleres) y los cursos (puerta a las clases) antes que las notas */
+  .est-cuerpo > .est-columna { display: contents; }
+  .est-cuerpo section[aria-labelledby="avi"] { order: 0; }
+  .est-cuerpo section[aria-labelledby="pend"] { order: 1; }
+  .est-cuerpo section[aria-labelledby="tal"] { order: 2; }
+  .est-cuerpo section[aria-labelledby="cur"] { order: 3; }
+  .est-cuerpo section[aria-labelledby="not"] { order: 4; }
+  .est-cuerpo section[aria-labelledby="cer"] { order: 5; }
 }
 @media (max-width: 560px) {
   .est-hero { padding: .85rem 1rem 3.9rem; }

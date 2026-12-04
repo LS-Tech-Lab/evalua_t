@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Clase de cierre: DB Browser con la Papelería</title>
 <style>
-:root{--bg:#f7f6f2;--fg:#1c1f24;--mu:#5b6470;--cd:#fff;--ln:#d9d6cd;--tb:#1f5fbf;--ck:#1a7f4b;--dt:#a64d00;--cs:#6b3fc0;--ok:#1a7f4b;--no:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--fg:#eceff3;--mu:#a3acb9;--cd:#1d2128;--ln:#323944;--tb:#6fa3ff;--ck:#4fd08a;--dt:#ffa24d;--cs:#b79bff;--ok:#4fd08a;--no:#ff8a80}}
-:root[data-theme="dark"]{--bg:#14171c;--fg:#eceff3;--mu:#a3acb9;--cd:#1d2128;--ln:#323944;--tb:#6fa3ff;--ck:#4fd08a;--dt:#ffa24d;--cs:#b79bff;--ok:#4fd08a;--no:#ff8a80}
+:root{--bg:#f7f6f2;--fg:#1c1f24;--mu:#5b6470;--cd:#fff;--ln:#d9d6cd;--tb:#1f5fbf;--ck:#1a7f4b;--dt:#a64d00;--cs:#6b3fc0;--ok:#1a7f4b;--no:#b3261e;--wa:#fff4d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--fg:#eceff3;--mu:#a3acb9;--cd:#1d2128;--ln:#323944;--tb:#6fa3ff;--ck:#4fd08a;--dt:#ffa24d;--cs:#b79bff;--ok:#4fd08a;--no:#ff8a80;--wa:#2c2616}}
+:root[data-theme="dark"]{--bg:#14171c;--fg:#eceff3;--mu:#a3acb9;--cd:#1d2128;--ln:#323944;--tb:#6fa3ff;--ck:#4fd08a;--dt:#ffa24d;--cs:#b79bff;--ok:#4fd08a;--no:#ff8a80;--wa:#2c2616}
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{height:100dvh}
 body{background:var(--bg);color:var(--fg);font:400 clamp(17px,2vw,26px)/1.45 'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden}
 .s{display:none;height:100%;padding:28px 7vw 92px;flex-direction:column;gap:18px;overflow:auto;-webkit-overflow-scrolling:touch}.s.on{display:flex}.s>:first-child{margin-top:auto}.s>:last-child{margin-bottom:auto}.tw,#qr{max-width:100%;overflow-x:auto}
@@ -16,91 +16,145 @@ pre{margin:0;background:var(--cd);border:1px solid var(--ln);border-left:6px sol
 .row{display:flex;gap:16px;flex-wrap:wrap}.card{flex:1 1 210px;background:var(--cd);border:1px solid var(--ln);border-top:6px solid var(--tb);border-radius:12px;padding:14px 18px}
 .card.d{border-top-color:var(--dt)}.card.c{border-top-color:var(--ck)}.card.q{border-top-color:var(--cs)}
 table{border-collapse:collapse;background:var(--cd)}td,th{border:1px solid var(--ln);padding:6px 14px;text-align:left}th{color:var(--tb)}table.d th{color:var(--dt)}table.q th{color:var(--cs)}
-button,select{font:inherit;color:var(--fg);background:var(--cd);border:2px solid var(--ln);border-radius:10px;padding:8px 16px;cursor:pointer}
+button,select,input[type=text]{font:inherit;color:var(--fg);background:var(--cd);border:2px solid var(--ln);border-radius:10px;padding:8px 16px}
+button,select{cursor:pointer}
 button.go{background:var(--cs);border-color:var(--cs);color:var(--bg);font-weight:600}
 .opts{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.opts button{text-align:left}
 .good{border-color:var(--ok)!important}.bad{border-color:var(--no)!important}.fb{min-height:1.5em;font-weight:600}
 .err{border:2px solid var(--no);border-radius:10px;padding:12px 16px;color:var(--no);font-family:"JetBrains Mono",monospace;font-size:.8em}
 .tag{display:inline-block;font-size:.6em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--cs);border-radius:6px;padding:2px 10px;width:max-content}
+.tag.p{background:var(--dt)}.tag.v{background:var(--ck)}
 .nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 7vw calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ln);font-size:16px}
 .bar{flex:1;height:6px;background:var(--ln);border-radius:3px}.bar i{display:block;height:100%;width:0;background:var(--tb);border-radius:3px;transition:width .25s}
-.nav button{min-height:44px;min-width:44px;padding:4px 14px}button:focus-visible,select:focus-visible{outline:3px solid var(--cs);outline-offset:2px}
+.nav button{min-height:44px;min-width:44px;padding:4px 14px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cs);outline-offset:2px}
+.pasos{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:p}
+.pasos li{counter-increment:p;display:flex;gap:12px;align-items:flex-start}
+.pasos li:before{content:counter(p);flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--tb);color:var(--bg);font-weight:800;text-align:center;line-height:1.7em;font-size:.85em}
+.nota{background:var(--wa);border:1px solid var(--ln);border-left:6px solid var(--dt);border-radius:10px;padding:10px 16px}
+.ver{background:var(--cd);border:2px dashed var(--ck);border-radius:10px;padding:10px 16px}
+.mock{background:var(--cd);border:2px solid var(--ln);border-radius:12px;overflow:hidden}
+.mock .tabs{display:flex;flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--ln)}
+.mock .tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;font-size:.8em;min-height:44px;padding:6px 14px}
+.mock .tabs button[aria-selected=true]{border-bottom-color:var(--cs);color:var(--cs);font-weight:800}
+.mock .cuerpo{padding:14px 18px;min-height:5.5em}
+.chk{display:flex;gap:12px;align-items:flex-start;background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:10px 14px;cursor:pointer}
+.chk input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--ck)}
+input[type=text]{width:100%;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+.t{font-variant-numeric:tabular-nums}
 @media(max-width:480px){table{font-size:13px}td,th{padding:4px 5px}td.m{font-size:12px}th{font-size:12px;overflow-wrap:anywhere}.s{padding-left:5vw;padding-right:5vw}}
 @media(max-width:600px){.nav{padding-left:4vw;padding-right:4vw;gap:8px}table{font-size:15px}td,th{padding:5px 8px}}
 @media(max-height:560px){body{font-size:16px}.s{padding-top:14px;padding-bottom:76px;gap:10px}h1{font-size:34px}h2{font-size:24px}.card{padding:10px 14px}}
-.t{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style><link rel="stylesheet" href="/clases-fuentes/fuentes.css">
 </head><body>
 
-<section class="s on"><p class="mu">Modelado de Bases de Datos</p><h1>DB Browser: tablas, datos y consultas</h1><p class="mu">Ing. Luis Solorzano</p></section>
+<section class="s on"><p class="mu">Modelado de Bases de Datos</p><h1>DB Browser: tablas, datos y consultas</h1><p class="mu">Ing. Luis Solorzano</p><p>Clase para hacer a tu ritmo, paso a paso. Usa la flecha → para avanzar.</p></section>
 
-<section class="s"><h2>Hoy pasamos la Papelería a una base de datos real</h2>
-<div class="row"><div class="card"><p class="k tb">1. Crear tablas</p><p class="mu">Con clave primaria y clave foránea</p></div><div class="card d"><p class="k dt">2. Registrar datos</p><p class="mu">Cada fila es un registro</p></div><div class="card q"><p class="k cs">3. Consultar</p><p class="mu">Con SELECT y WHERE</p></div></div>
-<p>La tabla es la entidad, el campo es el atributo y el registro es una fila.</p></section>
+<section class="s"><h2>Qué vas a lograr hoy</h2>
+<div class="row"><div class="card"><p class="k tb">1. Crear tablas</p><p class="mu">Con clave primaria y clave foránea</p></div><div class="card d"><p class="k dt">2. Registrar datos</p><p class="mu">Cada fila es un registro</p></div><div class="card q"><p class="k cs">3. Consultar</p><p class="mu">Con SELECT, WHERE y ORDER BY</p></div></div>
+<p>Al final tendrás un archivo <code>.db</code> con la Papelería completa. <strong>Ese archivo es tu taller de evaluación.</strong></p>
+<p class="mu">Tiempo estimado: de 60 a 90 minutos. Puedes parar y retomar: la clase recuerda dónde ibas.</p></section>
+
+<section class="s"><h2>Cómo usar esta clase</h2>
+<ul class="pasos"><li><span>Lee cada diapositiva y <strong>hazlo en DB Browser al mismo tiempo</strong>. No basta con mirar.</span></li>
+<li><span>Los recuadros <span class="tag v">Debes ver</span> te dicen cómo comprobar que vas bien.</span></li>
+<li><span>Los <span class="tag">Ejercicio</span> son para practicar. No tienen nota y puedes repetirlos.</span></li>
+<li><span>Si algo falla, ve a la diapositiva <strong>«Si algo falla»</strong> casi al final.</span></li></ul>
+<p class="mu">Los botones de DB Browser pueden tener otro nombre según tu idioma. Aquí van en español y entre paréntesis en inglés.</p></section>
+
+<section class="s"><h2>El mapa de la clase</h2>
+<div class="row"><div class="card"><p class="k tb">A. Conceptos</p><p class="mu">Palabras clave y tipos de dato</p></div><div class="card"><p class="k tb">B. Tablas</p><p class="mu">categoria y producto, con sus claves</p></div><div class="card d"><p class="k dt">C. Datos</p><p class="mu">Registrar y entender los errores</p></div><div class="card q"><p class="k cs">D. Consultas</p><p class="mu">SELECT, WHERE, ORDER BY</p></div><div class="card c"><p class="k ck">E. Tu práctica</p><p class="mu">cliente, compra y entrega</p></div></div></section>
 
 <section class="s"><h2>Cuatro palabras que usaremos hoy</h2>
-<div class="row"><div class="card"><p class="k tb">Base de datos</p><p class="mu">Un archivo: <code>papeleria.db</code></p></div><div class="card"><p class="k tb">Tabla</p><p class="mu">Una entidad: <code>producto</code></p></div><div class="card"><p class="k tb">Campo</p><p class="mu">Un atributo: <code>precio</code></p></div><div class="card d"><p class="k dt">Registro</p><p class="mu">Una fila: <code>P01 Cuaderno rayado</code></p></div></div></section>
+<div class="row"><div class="card"><p class="k tb">Base de datos</p><p class="mu">Un archivo: <code>papeleria.db</code></p></div><div class="card"><p class="k tb">Tabla</p><p class="mu">Una entidad: <code>producto</code></p></div><div class="card"><p class="k tb">Campo</p><p class="mu">Un atributo: <code>precio</code></p></div><div class="card d"><p class="k dt">Registro</p><p class="mu">Una fila: <code>P01 Cuaderno rayado</code></p></div></div>
+<p>Dos más: la <span class="ck k">clave primaria (PK)</span> identifica cada fila sin repetirse. La <span class="ck k">clave foránea (FK)</span> apunta a la PK de otra tabla.</p></section>
+
+<section class="s"><h2>Antes de empezar</h2>
+<ul class="pasos"><li><span>Abre <strong>DB Browser for SQLite</strong>. Si no lo tienes, es gratis en <code>sqlitebrowser.org</code>.</span></li>
+<li><span>Crea una carpeta en tu computador, por ejemplo <code>Modelado BD</code>. Ahí guardarás todo.</span></li>
+<li><span>Ten a mano tu apellido y nombre: el archivo final se llamará <code>Apellido_Nombre.db</code>.</span></li></ul>
+<div class="nota"><p><strong>Importante:</strong> haz la clase y tu entrega en el mismo archivo. Así lo que practicas ya es tu taller.</p></div></section>
 
 <section class="s"><h2>Abrir DB Browser y crear <code>papeleria.db</code></h2>
-<p>1. Nueva base de datos (New Database).</p><p>2. Escribe el nombre <code>papeleria.db</code> y guarda.</p><p>3. Se abre sola la ventana para crear una tabla.</p>
-<p class="mu">Si los botones tienen otro nombre en tu versión, busca el que dice Nueva o New.</p></section>
+<ul class="pasos"><li><span>Pulsa <strong>Nueva base de datos</strong> (New Database).</span></li>
+<li><span>Escribe el nombre <code>papeleria.db</code>, elige tu carpeta y guarda.</span></li>
+<li><span>Se abre sola la ventana para crear una tabla. Por ahora ciérrala con Cancelar.</span></li></ul>
+<div class="ver"><p><span class="tag v">Debes ver</span> la ventana principal con cuatro pestañas y el mensaje de que no hay tablas todavía.</p></div></section>
 
 <section class="s"><h2>Las cuatro pestañas de DB Browser</h2>
-<div class="row"><div class="card"><p class="k tb">Estructura de la base de datos</p><p class="mu">Aquí creas y ves las tablas</p></div><div class="card d"><p class="k dt">Hoja de datos</p><p class="mu">Aquí registras y ves las filas</p></div><div class="card q"><p class="k cs">Ejecutar SQL</p><p class="mu">Aquí escribes las consultas</p></div><div class="card"><p class="k">Editar pragmas</p><p class="mu">Ajustes. Aquí se activan las claves foráneas</p></div></div>
-<p class="mu">Si el error de la clave foránea no aparece, revisa que Claves foráneas (Foreign Keys) esté marcada en Editar pragmas.</p></section>
+<p class="mu">Toca cada pestaña para saber para qué sirve.</p>
+<div class="mock"><div class="tabs" role="tablist" id="mk">
+<button role="tab" aria-selected="true" data-m="0">Estructura de la base de datos</button><button role="tab" aria-selected="false" data-m="1">Hoja de datos</button><button role="tab" aria-selected="false" data-m="2">Editar pragmas</button><button role="tab" aria-selected="false" data-m="3">Ejecutar SQL</button></div>
+<div class="cuerpo" id="mc" role="tabpanel"></div></div></section>
 
 <section class="s"><h2 class="tb">Tres tipos de dato bastan</h2>
 <div class="row"><div class="card"><p class="k tb">TEXT</p><p class="mu">Letras, cédulas, teléfonos y fechas</p><p class="m">Cuaderno, V-20000001, 2026-12-03</p></div><div class="card"><p class="k tb">INTEGER</p><p class="mu">Números enteros</p><p class="m">1, 12, 300</p></div><div class="card"><p class="k tb">REAL</p><p class="mu">Números con decimales</p><p class="m">2.50, 0.30</p></div></div>
 <p>La cédula y el teléfono van como TEXT: no se suman y pueden empezar por cero. Los decimales llevan punto, no coma.</p></section>
 
-<section class="s"><h2 class="tb">Crear una tabla: categoria</h2>
-<table><tr><th>Nombre</th><th>Tipo</th><th>NN</th><th>PK</th></tr><tr><td class="m">codigo</td><td class="m">TEXT</td><td></td><td class="ck">sí</td></tr><tr><td class="m">nombre</td><td class="m">TEXT</td><td>sí</td><td></td></tr></table>
-<p>Arriba escribes el nombre de la tabla. Con Añadir (Add) agregas cada campo. <span class="ck k">PK</span> marca la clave primaria y <span class="k">NN</span> lo obligatorio.</p>
-<p class="mu">Al terminar pulsa Aceptar (OK) y luego Escribir cambios (Write Changes, Ctrl + S).</p></section>
-
-<section class="s" data-ex="1"><span class="tag">Ejercicio 1 <span class="t" data-t></span></span><h2>¿Qué tipo de dato lleva cada campo?</h2>
+<section class="s" data-ex="1"><span class="tag">Ejercicio 1</span><h2>¿Qué tipo de dato lleva cada campo?</h2>
 <table id="e1"><tr><th>Campo</th><th>Tipo</th></tr>
-<tr><td>nombre del producto</td><td><select data-a="TEXT"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
-<tr><td>precio (2.50)</td><td><select data-a="REAL"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
-<tr><td>cantidad comprada</td><td><select data-a="INTEGER"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
-<tr><td>fecha (2026-12-03)</td><td><select data-a="TEXT"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr></table>
-<div class="row"><button class="go" id="c1">Comprobar</button><span class="fb" id="f1"></span></div></section>
+<tr><td>nombre del producto</td><td><select data-a="TEXT" aria-label="Tipo de nombre del producto"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
+<tr><td>precio (2.50)</td><td><select data-a="REAL" aria-label="Tipo de precio"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
+<tr><td>cantidad comprada</td><td><select data-a="INTEGER" aria-label="Tipo de cantidad"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
+<tr><td>teléfono (0414-0000001)</td><td><select data-a="TEXT" aria-label="Tipo de teléfono"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr>
+<tr><td>fecha (2026-12-03)</td><td><select data-a="TEXT" aria-label="Tipo de fecha"><option value="">Elige</option><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></td></tr></table>
+<div class="row"><button class="go" id="c1">Comprobar</button><span class="fb" id="f1" aria-live="polite"></span></div></section>
+
+<section class="s"><h2 class="tb">Crear una tabla: categoria</h2>
+<ul class="pasos"><li><span>En <strong>Estructura de la base de datos</strong> pulsa <strong>Crear tabla</strong> (Create Table).</span></li>
+<li><span>Arriba escribe el nombre: <code>categoria</code>.</span></li>
+<li><span>Con <strong>Añadir</strong> (Add) agrega cada campo, como en la tabla de abajo.</span></li>
+<li><span>Pulsa <strong>Aceptar</strong> (OK) y luego <strong>Escribir cambios</strong> (Ctrl + S).</span></li></ul>
+<table><tr><th>Nombre</th><th>Tipo</th><th>NN</th><th>PK</th></tr><tr><td class="m">codigo</td><td class="m">TEXT</td><td></td><td class="ck">sí</td></tr><tr><td class="m">nombre</td><td class="m">TEXT</td><td>sí</td><td></td></tr></table>
+<p class="mu"><span class="ck k">PK</span> marca la clave primaria. <span class="k">NN</span> (Not Null) obliga a llenar el campo.</p></section>
 
 <section class="s"><h2 class="ck">Clave foránea: producto apunta a categoria</h2>
 <div class="row"><div class="card"><p class="k tb">categoria</p><p class="m"><span class="ck">codigo (PK)</span><br>nombre</p></div><div class="card c"><p class="k ck">apunta a</p><p class="m">producto.codigo_categoria<br>→ categoria.codigo</p></div><div class="card"><p class="k tb">producto</p><p class="m"><span class="ck">codigo (PK)</span><br>nombre<br>precio<br><span class="ck">codigo_categoria (FK)</span></p></div></div>
-<p>En la columna Clave foránea (Foreign Key) eliges la tabla y el campo al que apunta.</p></section>
+<p>Idea simple: cada producto <strong>pertenece a una categoría</strong>. La FK guarda el código de esa categoría, y la base de datos no deja escribir una que no exista.</p></section>
 
-<section class="s" data-ex="2"><span class="tag">Ejercicio 2 <span class="t" data-t></span></span><h2>¿Qué tabla se crea primero?</h2>
-<div class="opts" data-g="2"><button data-ok="1">categoria</button><button>producto</button></div><p class="fb"></p></section>
+<section class="s" data-ex="2"><span class="tag">Ejercicio 2</span><h2>¿Qué tabla se crea primero?</h2>
+<div class="opts" data-g="2"><button data-ok="1">categoria</button><button>producto</button></div><p class="fb" aria-live="polite"></p></section>
 
 <section class="s"><h2 class="tb">Crear la tabla producto</h2>
 <table><tr><th>Nombre</th><th>Tipo</th><th>NN</th><th>PK</th><th>FK</th></tr><tr><td class="m">codigo</td><td class="m">TEXT</td><td></td><td class="ck">sí</td><td></td></tr><tr><td class="m">nombre</td><td class="m">TEXT</td><td>sí</td><td></td><td></td></tr><tr><td class="m">precio</td><td class="m">REAL</td><td>sí</td><td></td><td></td></tr><tr><td class="m">codigo_categoria</td><td class="m">TEXT</td><td></td><td></td><td class="ck m">categoria</td></tr></table>
-<p>En codigo_categoria abres Clave foránea y eliges la tabla categoria y el campo codigo. Luego pulsa Aceptar.</p></section>
+<p>En la fila <code>codigo_categoria</code>, en la columna <strong>Clave foránea</strong> (Foreign Key) elige la tabla <code>categoria</code> y el campo <code>codigo</code>. Luego Aceptar y Ctrl + S.</p>
+<div class="ver"><p><span class="tag v">Debes ver</span> en Estructura las tablas <code>categoria</code> y <code>producto</code>. Al desplegar producto aparece la FK.</p></div></section>
 
 <section class="s"><h2 class="ck">Número automático: PK con AI</h2>
 <table><tr><th>Nombre</th><th>Tipo</th><th>PK</th><th>AI</th></tr><tr><td class="m">id</td><td class="m">INTEGER</td><td class="ck">sí</td><td class="ck">sí</td></tr></table>
 <p>Marcas PK y AI (Autoincrement) en un campo INTEGER. Al registrar dejas el id vacío y el programa pone 1, 2, 3.</p>
 <p class="mu">Lo usarás en la tabla compra.</p></section>
 
-<section class="s"><h2 class="dt">Registrar datos</h2>
-<p>Hoja de datos (Browse Data), Nuevo registro (New Record). Doble clic en cada celda para escribir.</p>
+<section class="s"><h2 class="dt">Registrar datos: primero categoria</h2>
+<ul class="pasos"><li><span>Ve a <strong>Hoja de datos</strong> (Browse Data) y elige la tabla <code>categoria</code>.</span></li>
+<li><span>Pulsa <strong>Nuevo registro</strong> (New Record) y haz doble clic en cada celda para escribir.</span></li>
+<li><span>Carga estas 3 filas y guarda con Ctrl + S.</span></li></ul>
+<table class="d"><tr><th>codigo</th><th>nombre</th></tr><tr><td>C01</td><td>Cuadernos</td></tr><tr><td>C02</td><td>Bolígrafos</td></tr><tr><td>C03</td><td>Papel</td></tr></table>
+<p class="mu">Escribe los códigos exactos, con mayúscula: C01, no c01.</p></section>
+
+<section class="s"><h2 class="dt">Registrar datos: ahora producto</h2>
 <table class="d"><tr><th>codigo</th><th>nombre</th><th>precio</th><th>codigo_categoria</th></tr><tr><td>P01</td><td>Cuaderno rayado</td><td>2.50</td><td>C01</td></tr><tr><td>P02</td><td>Cuaderno cuadriculado</td><td>3.00</td><td>C01</td></tr><tr><td>P03</td><td>Bolígrafo azul</td><td>0.50</td><td>C02</td></tr><tr><td>P04</td><td>Resma carta</td><td>6.00</td><td>C03</td></tr></table>
-<p class="mu">Primero carga categoria: C01 Cuadernos, C02 Bolígrafos, C03 Papel. Guarda con Ctrl + S.</p></section>
+<p>Primero se cargó categoria porque producto la usa. El orden de los datos es el mismo que el de las tablas.</p>
+<div class="ver"><p><span class="tag v">Debes ver</span> categoria con 3 filas y producto con 4. Si no, revisa y guarda.</p></div></section>
 
 <section class="s"><h2>Probemos un error a propósito</h2>
-<p>Registramos <code>P05 Lápiz 0.30 C09</code>. La categoría C09 no existe.</p>
-<div class="row"><button class="go" id="er">Intentar guardar</button></div><div id="em"></div></section>
+<p>Intentaremos registrar <code>P05 Lápiz 0.30 C09</code>. La categoría C09 <strong>no existe</strong>.</p>
+<div class="row"><button class="go" id="er">Ver qué pasa</button></div><div id="em" aria-live="polite"></div>
+<p class="mu">Puedes probarlo en tu archivo, pero si lo guardas bórralo después: tu producto debe quedar con 4 filas.</p></section>
 
 <section class="s"><h2>Tres mensajes que vas a ver</h2>
 <div class="row"><div class="card" style="border-top-color:var(--no)"><p class="m k" style="color:var(--no)">FOREIGN KEY constraint failed</p><p class="mu">El dato al que apuntas no existe. Cárgalo primero.</p></div><div class="card" style="border-top-color:var(--no)"><p class="m k" style="color:var(--no)">UNIQUE constraint failed</p><p class="mu">Repetiste una clave primaria. Cambia el código.</p></div><div class="card" style="border-top-color:var(--no)"><p class="m k" style="color:var(--no)">NOT NULL constraint failed</p><p class="mu">Dejaste vacío un campo obligatorio.</p></div></div>
 <p>Si cierras sin Escribir cambios (Ctrl + S), lo que registraste se pierde.</p></section>
 
-<section class="s" data-ex="4"><span class="tag">Ejercicio 3 <span class="t" data-t></span></span><h2>Sale «UNIQUE constraint failed: producto.codigo». ¿Qué pasó?</h2>
-<div class="opts" data-g="4"><button data-ok="1">Registré un código que ya existe</button><button>Falta la categoría</button><button>Dejé el nombre vacío</button></div><p class="fb"></p></section>
+<section class="s" data-ex="4"><span class="tag">Ejercicio 3</span><h2>Sale «UNIQUE constraint failed: producto.codigo». ¿Qué pasó?</h2>
+<div class="opts" data-g="4"><button data-ok="1">Registré un código que ya existe</button><button>Falta la categoría</button><button>Dejé el nombre vacío</button></div><p class="fb" aria-live="polite"></p></section>
+
+<section class="s" data-ex="5"><span class="tag">Ejercicio 4</span><h2>Sale «FOREIGN KEY constraint failed» al registrar una compra. ¿Qué haces?</h2>
+<div class="opts" data-g="5"><button data-ok="1">Reviso que el cliente y el producto ya estén registrados con ese código</button><button>Borro toda la base y empiezo de nuevo</button><button>Cambio el tipo de dato a REAL</button></div><p class="fb" aria-live="polite"></p></section>
 
 <section class="s"><h2>Si te equivocas, se arregla</h2>
 <div class="row"><div class="card"><p class="k tb">Tabla mal creada</p><p class="mu">En Estructura, clic derecho en la tabla y Modificar tabla (Modify Table). O Eliminar tabla (Delete Table) y la creas de nuevo.</p></div><div class="card d"><p class="k dt">Fila equivocada</p><p class="mu">En Hoja de datos, doble clic en la celda para corregirla, o selecciona la fila y pulsa Eliminar registro (Delete Record).</p></div><div class="card"><p class="k">Todo salió mal</p><p class="mu">Revertir cambios (Revert Changes) vuelve al último guardado.</p></div></div>
-<p>Para eliminar tablas, primero la que apunta (producto) y después la apuntada (categoria). Por eso Escribir cambios (Ctrl + S) conviene hacerlo cada vez que algo quede bien.</p></section>
+<p>Para eliminar tablas, primero la que apunta (producto) y después la apuntada (categoria). Por eso conviene pulsar Ctrl + S cada vez que algo quede bien.</p></section>
 
 <section class="s"><h2 class="cs">Las partes de una consulta</h2>
 <pre><span class="cs k">SELECT</span> nombre, precio
@@ -111,60 +165,121 @@ button.go{background:var(--cs);border-color:var(--cs);color:var(--bg);font-weigh
 <p>Los textos van entre comillas simples: <code>WHERE codigo_categoria = 'C01'</code></p>
 <p class="mu">Termina con punto y coma. Se ejecuta con el botón de ejecutar o con Ctrl + Enter.</p></section>
 
-<section class="s"><h2 class="cs">Consultar en Ejecutar SQL</h2>
+<section class="s"><h2 class="cs">Dónde se escribe y qué resultado sale</h2>
+<ul class="pasos"><li><span>Ve a la pestaña <strong>Ejecutar SQL</strong> (Execute SQL).</span></li>
+<li><span>Escribe la consulta en el cuadro de arriba.</span></li>
+<li><span>Pulsa el botón de ejecutar (triángulo) o Ctrl + Enter. El resultado aparece abajo.</span></li></ul>
+<p class="mu">Toca una consulta para ver lo que devolvería con los datos de la Papelería.</p>
 <div class="row" id="qb"><button data-q="0">SELECT *</button><button data-q="1">WHERE</button><button data-q="2">ORDER BY</button><button data-q="3">WHERE con texto</button></div>
-<pre id="qs">Elige una consulta y ejecútala</pre><div id="qr"></div></section>
+<pre id="qs">Elige una consulta</pre><div id="qr"></div></section>
 
-<section class="s" data-ex="3"><span class="tag">Ejercicio 4 <span class="t" data-t></span></span><h2>Productos con precio mayor a 2, ordenados por precio</h2>
-<div class="opts" data-g="3"><button class="m" data-ok="1">SELECT * FROM producto WHERE precio &gt; 2 ORDER BY precio;</button><button class="m">SELECT * FROM producto ORDER BY precio WHERE precio &gt; 2;</button><button class="m">SELECT * FROM producto WHERE precio = 2 ORDER BY precio;</button></div><p class="fb"></p></section>
+<section class="s" data-ex="3"><span class="tag">Ejercicio 5</span><h2>Productos con precio mayor a 2, ordenados por precio</h2>
+<div class="opts" data-g="3"><button class="m" data-ok="1">SELECT * FROM producto WHERE precio &gt; 2 ORDER BY precio;</button><button class="m">SELECT * FROM producto ORDER BY precio WHERE precio &gt; 2;</button><button class="m">SELECT * FROM producto WHERE precio = 2 ORDER BY precio;</button></div><p class="fb" aria-live="polite"></p></section>
 
-<section class="s"><h2>Ahora te toca</h2>
-<p>En tu <code>papeleria.db</code>:</p>
-<p><span class="tb k">1.</span> Crea <code>cliente</code>: cedula TEXT (PK), nombre TEXT (NN), telefono TEXT.</p>
-<p><span class="ck k">2.</span> Crea <code>compra</code>: id INTEGER (PK, AI), cedula TEXT (FK a cliente), codigo_producto TEXT (FK a producto), fecha TEXT, cantidad INTEGER.</p>
-<p><span class="dt k">3.</span> Registra 3 clientes y luego 3 compras. Primero el cliente, después sus compras.</p>
-<p><span class="cs k">4.</span> Escribe una consulta de productos con precio mayor a 2, ordenados por precio.</p>
-<p class="mu">Guarda con Escribir cambios y entrega el archivo como Apellido_Nombre.db.</p></section>
+<section class="s" data-ex="6"><span class="tag">Ejercicio 6</span><h2>Escríbela tú</h2>
+<p>Escribe una consulta que muestre los productos de la categoría <code>C01</code>.</p>
+<input type="text" id="qi" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu consulta" placeholder="SELECT ...">
+<div class="row"><button class="go" id="qc">Comprobar</button><span class="fb" id="qf" aria-live="polite"></span></div>
+<p class="mu">Pista: usa WHERE y el texto entre comillas simples.</p></section>
+
+<section class="s"><span class="tag p">Tu práctica 1 de 4</span><h2 class="tb">Crea la tabla cliente</h2>
+<table><tr><th>Nombre</th><th>Tipo</th><th>NN</th><th>PK</th></tr><tr><td class="m">cedula</td><td class="m">TEXT</td><td></td><td class="ck">sí</td></tr><tr><td class="m">nombre</td><td class="m">TEXT</td><td>sí</td><td></td></tr><tr><td class="m">telefono</td><td class="m">TEXT</td><td></td><td></td></tr></table>
+<p>Luego regístrale estos 3 clientes de prueba. Usa estos datos de ejemplo, no personas reales.</p>
+<table class="d"><tr><th>cedula</th><th>nombre</th><th>telefono</th></tr><tr><td>V-20000001</td><td>Cliente Uno</td><td>0414-0000001</td></tr><tr><td>V-20000002</td><td>Cliente Dos</td><td>0414-0000002</td></tr><tr><td>V-20000003</td><td>Cliente Tres</td><td>0414-0000003</td></tr></table></section>
+
+<section class="s"><span class="tag p">Tu práctica 2 de 4</span><h2 class="tb">Crea la tabla compra</h2>
+<table><tr><th>Nombre</th><th>Tipo</th><th>PK</th><th>AI</th><th>FK</th></tr><tr><td class="m">id</td><td class="m">INTEGER</td><td class="ck">sí</td><td class="ck">sí</td><td></td></tr><tr><td class="m">cedula</td><td class="m">TEXT</td><td></td><td></td><td class="ck m">cliente</td></tr><tr><td class="m">codigo_producto</td><td class="m">TEXT</td><td></td><td></td><td class="ck m">producto</td></tr><tr><td class="m">fecha</td><td class="m">TEXT</td><td></td><td></td><td></td></tr><tr><td class="m">cantidad</td><td class="m">INTEGER</td><td></td><td></td><td></td></tr></table>
+<p>Esta tabla tiene <strong>dos</strong> claves foráneas: cedula apunta a cliente.cedula y codigo_producto apunta a producto.codigo.</p>
+<div class="ver"><p><span class="tag v">Debes ver</span> cuatro tablas en Estructura: categoria, producto, cliente y compra.</p></div></section>
+
+<section class="s"><span class="tag p">Tu práctica 3 de 4</span><h2 class="dt">Registra 3 compras</h2>
+<p>Deja el <code>id</code> vacío: lo pone el programa. Los clientes y productos ya existen, por eso no habrá error.</p>
+<table class="d"><tr><th>id</th><th>cedula</th><th>codigo_producto</th><th>fecha</th><th>cantidad</th></tr><tr><td class="mu">(vacío)</td><td>V-20000001</td><td>P01</td><td>2026-12-03</td><td>2</td></tr><tr><td class="mu">(vacío)</td><td>V-20000002</td><td>P03</td><td>2026-12-03</td><td>10</td></tr><tr><td class="mu">(vacío)</td><td>V-20000003</td><td>P04</td><td>2026-12-04</td><td>1</td></tr></table>
+<p class="mu">Guarda con Ctrl + S. Los ids deben salir 1, 2 y 3.</p></section>
+
+<section class="s"><span class="tag p">Tu práctica 4 de 4</span><h2 class="cs">Escribe tu consulta final</h2>
+<p>En Ejecutar SQL, escribe una consulta de <strong>productos con precio mayor a 2, ordenados por precio</strong>.</p>
+<div class="ver"><p><span class="tag v">Debes ver</span> 3 productos, en este orden:</p><p class="m">Cuaderno rayado 2.5 · Cuaderno cuadriculado 3.0 · Resma carta 6.0</p></div>
+<p class="mu">Si no sale así, repasa el orden: SELECT, FROM, WHERE y al final ORDER BY.</p></section>
 
 <section class="s"><h2>Antes de entregar, revisa</h2>
-<div class="row"><div class="card"><p class="k tb">Estructura</p><p class="mu">4 tablas: categoria, producto, cliente y compra. Cada una con su PK. FK en producto (a categoria) y en compra (a cliente y a producto).</p></div><div class="card d"><p class="k dt">Hoja de datos</p><p class="mu">categoria 3 filas, producto 4, cliente 3 y compra 3.</p></div></div>
-<div class="card q"><p class="k cs">Tu consulta debe mostrar 3 productos, en este orden</p><p class="m">Cuaderno rayado 2.50 · Cuaderno cuadriculado 3.00 · Resma carta 6.00</p></div>
-<p class="mu">Si todo coincide, pulsa Escribir cambios y entrega tu archivo .db.</p></section>
+<p class="mu">Marca cada punto cuando lo hayas comprobado en tu archivo.</p>
+<div class="opts" id="rv" style="gap:8px;width:100%">
+<label class="chk"><input type="checkbox"><span>Estructura: 4 tablas, <strong>categoria, producto, cliente y compra</strong>, cada una con su PK.</span></label>
+<label class="chk"><input type="checkbox"><span>FK en producto (a categoria) y en compra (a cliente y a producto).</span></label>
+<label class="chk"><input type="checkbox"><span>Hoja de datos: categoria 3 filas, producto 4, cliente 3 y compra 3.</span></label>
+<label class="chk"><input type="checkbox"><span>Los ids de compra salieron 1, 2 y 3 solos.</span></label>
+<label class="chk"><input type="checkbox"><span>Mi consulta muestra 3 productos: Cuaderno rayado, Cuaderno cuadriculado y Resma carta.</span></label>
+<label class="chk"><input type="checkbox"><span>Pulsé <strong>Escribir cambios</strong> (Ctrl + S) y cerré DB Browser.</span></label></div>
+<p class="fb" id="rvf" aria-live="polite">0 de 6 comprobados</p></section>
+
+<section class="s"><h2 class="ck">Cómo entregar tu taller</h2>
+<ul class="pasos"><li><span>Pon el nombre <code>Apellido_Nombre.db</code> a tu archivo. Ejemplo: <code>Perez_Ana.db</code>.</span></li>
+<li><span>Entra a la plataforma, a <strong>Mis evaluaciones</strong>, y abre el taller de Modelado de Bases de Datos.</span></li>
+<li><span>Pulsa <strong>Elegir archivo</strong> y selecciona tu <code>.db</code>.</span></li>
+<li><span>Comprueba que aparezca en <strong>Tu entrega</strong> con el mensaje «Archivo entregado».</span></li></ul>
+<div class="nota"><p>Puedes cambiar el archivo mientras el taller esté abierto. Una vez calificado ya no se puede cambiar.</p></div>
+<p class="mu">Solo entrega el archivo <code>.db</code>. Cierra DB Browser antes, para que no quede un archivo temporal.</p></section>
+
+<section class="s"><h2>Si algo falla</h2>
+<div class="row"><div class="card"><p class="k tb">No aparece mi tabla</p><p class="mu">Pulsaste Aceptar pero no Escribir cambios. Repite y guarda con Ctrl + S.</p></div><div class="card"><p class="k tb">No me deja elegir la FK</p><p class="mu">La tabla a la que apuntas debe existir ya. Crea esa primero.</p></div><div class="card d"><p class="k dt">No sale el error de FK</p><p class="mu">En Editar pragmas marca Claves foráneas (Foreign Keys) y guarda.</p></div><div class="card q"><p class="k cs">Mi consulta da error</p><p class="mu">Revisa el punto y coma, las comillas simples y que escribiste bien los nombres.</p></div></div>
+<p>Si la plataforma rechaza tu archivo, revisa que termine en <code>.db</code> y que pese menos del máximo del taller.</p></section>
+
+<section class="s"><h2>Lo que aprendiste hoy</h2>
+<div class="row"><div class="card"><p class="k tb">Tablas</p><p class="mu">Entidad = tabla, atributo = campo, registro = fila.</p></div><div class="card c"><p class="k ck">Claves</p><p class="mu">La PK identifica. La FK conecta con otra tabla.</p></div><div class="card d"><p class="k dt">Orden</p><p class="mu">Se crea y se carga primero lo que otros usan.</p></div><div class="card q"><p class="k cs">Consultas</p><p class="mu">SELECT, FROM, WHERE y ORDER BY.</p></div></div>
+<p>Ya tienes todo para entregar tu taller. Éxito.</p></section>
 
 <div class="nav"><button id="pv" aria-label="Anterior">←</button><div class="bar"><i id="pg"></i></div><span class="t" id="nn"></span><button id="nx" aria-label="Siguiente">→</button><button id="th" aria-label="Cambiar entre modo claro y oscuro" title="Claro / oscuro">Tema</button></div>
 <script>
-var CONFIG={docente:'Ing. Luis Solorzano',segundosEjercicio:180};
-var S=[].slice.call(document.querySelectorAll('.s')),i=0,tm=null;
-function fmt(n){return Math.floor(n/60)+':'+('0'+n%60).slice(-2)}
+var S=[].slice.call(document.querySelectorAll('.s')),i=0;
+function $(id){return document.getElementById(id)}
 function show(n){
   i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle('on',k===i)});
   try{history.replaceState(null,'','#'+(i+1))}catch(e){}
-  document.getElementById('pg').style.width=((i+1)/S.length*100)+'%';document.getElementById('nn').textContent=(i+1)+' / '+S.length;
-  clearInterval(tm);var t=S[i].querySelector('[data-t]');
-  if(t){var r=CONFIG.segundosEjercicio;t.textContent=fmt(r);tm=setInterval(function(){r=Math.max(0,r-1);t.textContent=fmt(r);if(!r)clearInterval(tm)},1000)}
+  $('pg').style.width=((i+1)/S.length*100)+'%';$('nn').textContent=(i+1)+' / '+S.length;
 }
-document.getElementById('nx').onclick=function(){show(i+1)};document.getElementById('pv').onclick=function(){show(i-1)};
-document.addEventListener('keydown',function(e){var t=e.target.tagName;if(t==='SELECT'||(t==='BUTTON'&&(e.key===' '||e.key==='Enter')))return;
+$('nx').onclick=function(){show(i+1)};$('pv').onclick=function(){show(i-1)};
+document.addEventListener('keydown',function(e){var t=e.target.tagName;if(t==='SELECT'||t==='INPUT'||(t==='BUTTON'&&(e.key===' '||e.key==='Enter')))return;
   if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();show(i+1)}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(i-1)}});
 var tx=0,ty=0;document.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,w=e.target.closest&&e.target.closest('.tw,#qr');
   if(w&&w.scrollWidth>w.clientWidth)return;if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.6)show(i+(dx<0?1:-1))},{passive:true});
 document.querySelectorAll('table').forEach(function(t){var w=document.createElement('div');w.className='tw';t.parentNode.insertBefore(w,t);w.appendChild(t)});
-document.querySelectorAll('.fb').forEach(function(x){x.setAttribute('aria-live','polite')});
-document.getElementById('th').onclick=function(){var d=document.documentElement,dk=d.getAttribute('data-theme')==='dark'||(!d.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);d.setAttribute('data-theme',dk?'light':'dark')};
-document.getElementById('c1').onclick=function(){var ok=0,ss=document.querySelectorAll('#e1 select');ss.forEach(function(s){var g=s.value===s.dataset.a;s.className=s.value?(g?'good':'bad'):'';if(g)ok++});
-  document.getElementById('f1').textContent=ok===ss.length?'Todos correctos. Las fechas van como TEXT.':ok+' de '+ss.length+' correctos. Revisa los marcados.'};
-document.querySelectorAll('.opts').forEach(function(g){var f=g.parentNode.querySelector('.fb');g.querySelectorAll('button').forEach(function(b){b.onclick=function(){
-  if(g.dataset.done)return;var ok=!!b.dataset.ok;b.classList.add(ok?'good':'bad');if(ok)g.dataset.done=1;
-  f.textContent=ok?({'2':'Correcto: producto apunta a categoria, así que categoria va primero.','3':'Correcto: primero SELECT y WHERE, al final ORDER BY.','4':'Correcto: la clave primaria no se puede repetir.'})[g.dataset.g]:'Todavía no. Prueba con otra.'}})});
-document.getElementById('er').onclick=function(){document.getElementById('em').innerHTML='<div class="err">FOREIGN KEY constraint failed</div><p class="mu" style="margin-top:12px">La base rechaza el registro porque la categoría no existe. Así protege los datos.</p>'};
+$('th').onclick=function(){var d=document.documentElement,dk=d.getAttribute('data-theme')==='dark'||(!d.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);d.setAttribute('data-theme',dk?'light':'dark')};
+/* Pestañas de DB Browser */
+var MK=['Aquí creas las tablas y ves cómo están hechas: sus campos, claves primarias y foráneas. Aquí empiezas.','Aquí registras datos y ves las filas de cada tabla. Elige la tabla arriba.','Ajustes de la base. Aquí se activan las Claves foráneas (Foreign Keys) para que la base avise cuando una FK no existe.','Aquí escribes las consultas (SELECT) y ves el resultado abajo.'];
+function mk(n){$('mc').textContent=MK[n];document.querySelectorAll('#mk button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.m==n))})}
+document.querySelectorAll('#mk button').forEach(function(b){b.onclick=function(){mk(b.dataset.m)}});mk(0);
+/* Ejercicio 1 */
+$('c1').onclick=function(){var ok=0,ss=document.querySelectorAll('#e1 select');ss.forEach(function(s){var g=s.value===s.dataset.a;s.className=s.value?(g?'good':'bad'):'';if(g)ok++});
+  $('f1').textContent=ok===ss.length?'Todos correctos. Teléfono y fecha van como TEXT.':ok+' de '+ss.length+' correctos. Revisa los marcados en rojo.'};
+/* Opciones con explicación */
+var FB={'2':'Correcto: producto apunta a categoria, así que categoria va primero.','3':'Correcto: primero SELECT y WHERE, al final ORDER BY.','4':'Correcto: la clave primaria no se puede repetir.','5':'Correcto: casi siempre falta cargar primero el dato al que apuntas.'};
+var MAL={'2':'Todavía no. Piensa: ¿cuál de las dos necesita a la otra?','3':'Todavía no. WHERE filtra y ORDER BY va siempre al final.','4':'Todavía no. UNIQUE tiene que ver con claves que no se pueden repetir.','5':'Todavía no. Piensa en qué significa que la FK apunte a algo que no existe.'};
+document.querySelectorAll('.opts[data-g]').forEach(function(g){var f=g.parentNode.querySelector('.fb');g.querySelectorAll('button').forEach(function(b){b.onclick=function(){
+  if(g.dataset.done)return;var ok=!!b.dataset.ok;b.classList.add(ok?'good':'bad');if(ok)g.dataset.done=1;f.textContent=ok?FB[g.dataset.g]:MAL[g.dataset.g]}})});
+document.querySelectorAll('.opts[data-g]').forEach(function(g){var b=[].slice.call(g.children);b.sort(function(){return Math.random()-.5});b.forEach(function(x){g.appendChild(x)})});
+/* Error a propósito */
+$('er').onclick=function(){$('em').innerHTML='<div class="err">FOREIGN KEY constraint failed</div><p class="mu" style="margin-top:12px">La base rechaza el registro porque la categoría C09 no existe. Así protege los datos.</p>'};
+/* Consultas de ejemplo */
 var Q=[['SELECT * FROM producto;',['codigo','nombre','precio','codigo_categoria'],[['P01','Cuaderno rayado','2.5','C01'],['P02','Cuaderno cuadriculado','3.0','C01'],['P03','Bolígrafo azul','0.5','C02'],['P04','Resma carta','6.0','C03']]],
 ['SELECT * FROM producto WHERE precio > 2;',['codigo','nombre','precio','codigo_categoria'],[['P01','Cuaderno rayado','2.5','C01'],['P02','Cuaderno cuadriculado','3.0','C01'],['P04','Resma carta','6.0','C03']]],
 ['SELECT nombre, precio FROM producto ORDER BY precio;',['nombre','precio'],[['Bolígrafo azul','0.5'],['Cuaderno rayado','2.5'],['Cuaderno cuadriculado','3.0'],['Resma carta','6.0']]],
 ["SELECT * FROM producto WHERE codigo_categoria = 'C01';",['codigo','nombre','precio','codigo_categoria'],[['P01','Cuaderno rayado','2.5','C01'],['P02','Cuaderno cuadriculado','3.0','C01']]]];
-document.querySelectorAll('#qb button').forEach(function(b){b.onclick=function(){var q=Q[b.dataset.q];document.querySelectorAll('#qb button').forEach(function(x){x.classList.toggle('go',x===b)});document.getElementById('qs').textContent=q[0];
-  document.getElementById('qr').innerHTML='<table class="q"><tr>'+q[1].map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr>'+q[2].map(function(r){return'<tr>'+r.map(function(c){return'<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}});
-document.querySelectorAll('.opts').forEach(function(g){var b=[].slice.call(g.children);b.sort(function(){return Math.random()-.5});b.forEach(function(x){g.appendChild(x)})});
+document.querySelectorAll('#qb button').forEach(function(b){b.onclick=function(){var q=Q[b.dataset.q];document.querySelectorAll('#qb button').forEach(function(x){x.classList.toggle('go',x===b)});$('qs').textContent=q[0];
+  $('qr').innerHTML='<table class="q"><tr>'+q[1].map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr>'+q[2].map(function(r){return'<tr>'+r.map(function(c){return'<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}});
+/* Ejercicio 6: escribir la consulta */
+$('qc').onclick=function(){var v=$('qi').value.toLowerCase().replace(/\s+/g,' ').replace(/;\s*$/,'').trim(),f=$('qf'),m;
+  if(!v){f.textContent='Escribe tu consulta primero.';return}
+  if(!/^select /.test(v)){f.textContent='Una consulta empieza con SELECT.';return}
+  if(!/ from producto( |$)/.test(v)){f.textContent='Falta FROM producto: ¿de qué tabla sacas los datos?';return}
+  if(!/ where /.test(v)){f.textContent='Falta WHERE para filtrar la categoría.';return}
+  m=/ where codigo_categoria ?= ?'c01'$/.exec(v);
+  if(m){f.textContent='Correcto. Devuelve Cuaderno rayado y Cuaderno cuadriculado.';return}
+  f.textContent=/codigo_categoria/.test(v)?'Casi. Revisa el texto: va entre comillas simples y es C01.':'Casi. El campo que se compara es codigo_categoria.'};
+/* Lista de revisión final */
+var cb=document.querySelectorAll('#rv input');
+cb.forEach(function(c){c.onchange=function(){var n=0;cb.forEach(function(x){if(x.checked)n++});$('rvf').textContent=n===cb.length?'Todo comprobado. Ya puedes entregar tu archivo.':n+' de '+cb.length+' comprobados'}});
 window.addEventListener('hashchange',function(){var m=/^#(\d+)$/.exec(location.hash||'');if(m&&(+m[1]-1)!==i)show(+m[1]-1)});
 show((parseInt(location.hash.slice(1),10)||1)-1);
 </script></body></html>

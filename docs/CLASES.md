@@ -62,8 +62,8 @@ where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
 
 -- Modelado de Base de Datos (UNERMB) · Clase de cierre: DB Browser con la Papelería
 insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
-select c.universidad_id, c.id, 'Clase de cierre: DB Browser con la Papelería', 'Crear tablas con claves, registrar datos y consultar en DB Browser, con ejercicios y práctica.',
-       'modelado-bd-clase-db-browser', 22, '#c8f31d', 2
+select c.universidad_id, c.id, 'Clase de cierre: DB Browser con la Papelería', 'Guía paso a paso para hacer el taller solo: tablas con claves, datos, consultas, ejercicios con respuesta y revisión final.',
+       'modelado-bd-clase-db-browser', 34, '#c8f31d', 2
 from public.curso c join public.universidad u on u.id = c.universidad_id
 where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
 

@@ -60,6 +60,13 @@ select c.universidad_id, c.id, 'Clases 5 y 6: modelado de bases de datos', 'Del 
 from public.curso c join public.universidad u on u.id = c.universidad_id
 where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
 
+-- Modelado de Base de Datos (UNERMB) · Clase de cierre: DB Browser con la Papelería
+insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
+select c.universidad_id, c.id, 'Clase de cierre: DB Browser con la Papelería', 'Crear tablas con claves, registrar datos y consultar en DB Browser, con ejercicios y práctica.',
+       'modelado-bd-clase-db-browser', 22, '#c8f31d', 2
+from public.curso c join public.universidad u on u.id = c.universidad_id
+where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
+
 -- Cuando existan los cursos de Seguridad Informática y de Sistemas I, ajustar sigla y código y ejecutar:
 -- insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
 -- select c.universidad_id, c.id, 'Ingeniería social', 'Fraude electrónico, ingeniería social y análisis de vulnerabilidades.',

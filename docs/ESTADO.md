@@ -24,6 +24,8 @@
 - Bloqueo de ingreso por estudiante **y** red (0011): 5 fallos por red = 15 min en esa red; tope general de 25 fallos en 15 min en cualquier red.
 
 - La evaluación vieja de prueba (publicada, con reglas anteriores y un intento de prueba anulable) se dejó intacta; la importación real está en una evaluación nueva «Evaluación 3 - 2do Corte (10%)» en estado cerrada.
+| — | Clases interactivas dentro de cada curso (estudiante: lista y marco con avance; docente: ver, publicar/ocultar y ver completados) | Hecho en el repositorio (0018, `api/clase.ts`, `estudiante-examen` y `admin-evaluaciones`). Falta aplicar la migración, crear `CLASES_SECRETO` (Supabase y Vercel), redesplegar las dos funciones, registrar las clases y probar en un celular real. Ver `docs/CLASES.md` |
+
 - Las notas importadas están **sin publicar**: `/verificar` no muestra nota hasta que el docente las publique.
 
 ## Riesgos conocidos

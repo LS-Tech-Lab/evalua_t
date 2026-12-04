@@ -14,6 +14,7 @@
     "test:tiempo": "node --experimental-strip-types tests/tiempo.test.ts",
     "test:inicio": "node --experimental-strip-types tests/inicioDocente.test.ts",
     "test:calc": "node --experimental-strip-types tests/calc.test.ts",
+    "test:pase": "node --experimental-strip-types tests/pase.test.ts",
     "test:sello": "node --experimental-strip-types tests/sello.test.ts && node --experimental-strip-types tests/excel.test.ts && node --experimental-strip-types tests/sello_legado.test.ts"
   },
   "dependencies": {

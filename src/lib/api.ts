@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -155,6 +155,16 @@ export const talleresApi = {
   },
 };
 
+// -------------------------------------------------- clases interactivas (estudiante)
+
+export const clasesApi = {
+  listar: (curso_id: string) => examen<{ clases: ClaseEstudiante[] }>('clases', { curso_id }).then((r) => r.clases),
+  pase: (clase_id: string) => examen<PaseClase>('clase-pase', { clase_id }),
+  /** keepalive: llega aunque la pestaña se cierre o se oculte. */
+  avance: (clase_id: string, diapositiva: number, keepalive = false) =>
+    examen<{ ok: true }>('clase-avance', { clase_id, diapositiva }, keepalive),
+};
+
 // -------------------------------------------------- talleres y reportes (docente)
 
 async function adminEval<T>(cuerpo: Record<string, unknown>): Promise<T> {
@@ -184,6 +194,8 @@ export const adminEvalApi = {
     adminEval<{ ok: true }>({ accion: 'abrir_ahora', universidad_id, evaluacion_id }),
   cerrarAhora: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ ok: true; enviados: number }>({ accion: 'cerrar_ahora', universidad_id, evaluacion_id }),
+  clasePase: (universidad_id: string, clase_id: string) =>
+    adminEval<PaseClase>({ accion: 'clase_pase', universidad_id, clase_id }),
 };
 
 // ------------------------------------------------------------ verificación pública (sin sesión)

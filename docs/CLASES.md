@@ -1,0 +1,89 @@
+# Clases interactivas dentro de cada curso
+
+Cada curso puede tener clases interactivas (archivos HTML de una sola pieza, como las diapositivas de Seguridad Informática o de Modelado de Bases de Datos).
+Cada clase **conserva su propio diseño**; la plataforma le pone un marco (volver al curso, título, avance y pantalla completa).
+
+- **Estudiante:** entra a «Mis cursos» → toca el curso → ve las clases publicadas. Retoma donde se quedó y se marca «Completada» al llegar a la última diapositiva.
+- **Docente:** en el curso, sección «Clases»: las ve todas (publicadas u ocultas), las abre, las publica u oculta y ve cuántos estudiantes la empezaron y la completaron.
+- Solo ven una clase los estudiantes con **matrícula activa en ese curso** y solo si está **publicada**.
+
+## Cómo funciona (por dentro)
+
+1. El archivo de la clase vive en `clases/<nombre>.html` del repositorio. **No** está en `public/`, así que nadie lo descarga directo.
+2. Al abrir una clase, el estudiante pide un **pase** a `estudiante-examen` (`/clase-pase`); la base comprueba matrícula y publicación. El docente lo pide a `admin-evaluaciones` (`clase_pase`).
+3. El pase es un texto firmado (HMAC con `CLASES_SECRETO`) que vale 4 horas y nombra una sola clase.
+4. La función de Vercel `api/clase.ts` verifica la firma y entrega ese HTML con **reglas de seguridad propias**: recuadro aislado (`sandbox`), sin conexiones a ningún servidor, sin acceso a la cookie ni al almacenamiento de la plataforma. Le inyecta (a) un almacenamiento en memoria, porque el recuadro aislado no tiene `localStorage`, y (b) un «puente» que avisa la diapositiva actual.
+5. La plataforma guarda el avance con `/clase-avance` (cada ~2,5 s de calma y al salir). El docente no guarda avance.
+
+## Activarlo (una sola vez)
+
+1. Aplicar la migración `0018_clases_interactivas.sql` (pasar antes `supabase/tests/clases.sql`).
+2. Crear el secreto **`CLASES_SECRETO`** con el **mismo valor** en dos lugares: secretos de las funciones de Supabase y variables de entorno de Vercel (Production). Debe tener 32 caracteres o más; por ejemplo: `openssl rand -base64 48`.
+3. Redesplegar `estudiante-examen` y `admin-evaluaciones` (subir también `_shared/`, que ahora incluye `pase.ts`).
+4. Subir los archivos a `main` (Vercel despliega `api/clase.ts`, `clases/` y las fuentes de `public/clases-fuentes/`).
+5. Registrar las clases en la base (más abajo) y publicarlas desde el curso.
+
+Si falta `CLASES_SECRETO` en cualquiera de los dos lados, la clase no abre y el mensaje lo dice.
+
+## Agregar una clase nueva
+
+1. Preparar el archivo (quita las fuentes de Google, agrega `viewport` y, si hace falta, el guardado de la diapositiva en la dirección):
+   `node scripts/preparar-clase.mjs "Mi clase.html" nombre-de-la-clase`
+   El nombre solo lleva minúsculas, números y guiones. Genera `clases/nombre-de-la-clase.html`. **Lee el aviso que imprime**: si dice «ATENCIÓN», esa clase no guarda su diapositiva en la dirección y su avance no funcionará.
+2. Contar sus diapositivas (se escribe en `total_diapositivas`).
+3. Subir `clases/nombre-de-la-clase.html` a `main` y registrar la clase (SQL más abajo). Nace **oculta**; se publica desde el curso.
+
+### Lo que debe cumplir una clase
+
+- Un solo archivo HTML (estilos y scripts adentro; las imágenes como `data:`).
+- Guardar la diapositiva actual en la dirección como `#N` (por ejemplo `history.replaceState(null,'','#'+n)`) y leerla al abrir.
+- No conectarse a nada (no `fetch`, ni CDN, ni fuentes externas): el recuadro lo bloquea. Las fuentes deben ir dentro del archivo o ser de `public/clases-fuentes/` (Bricolage Grotesque, DM Sans, Instrument Sans, Figtree y JetBrains Mono).
+- Funcionar con las flechas del teclado y verse bien en pantallas de 360 px.
+- Los enlaces externos llevan `target="_blank"` y se abren aparte.
+
+## Registrar las clases (SQL)
+
+Ejecutar con el editor SQL de Supabase. Las filas nacen ocultas (`publicada = false`).
+
+```sql
+-- Gerencia de Cómputo (PSM) · Estándar TIA-942
+insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
+select c.universidad_id, c.id, 'Estándar TIA-942 y centro de cómputo', 'Niveles de disponibilidad, cableado, energía y enfriamiento.',
+       'tia-942-centro-de-computo', 30, '#c6f135', 1
+from public.curso c join public.universidad u on u.id = c.universidad_id
+where u.sigla = 'PSM' and c.codigo = 'GEC-2026-2';
+
+-- Modelado de Base de Datos (UNERMB) · Clases 5 y 6
+insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
+select c.universidad_id, c.id, 'Clases 5 y 6: modelado de bases de datos', 'Del modelo entidad-relación a tablas, claves y normalización.',
+       'modelado-bd-clases-5-y-6', 23, '#c8f31d', 1
+from public.curso c join public.universidad u on u.id = c.universidad_id
+where u.sigla = 'UNERMB' and c.codigo = 'Mod2026-3';
+
+-- Cuando existan los cursos de Seguridad Informática y de Sistemas I, ajustar sigla y código y ejecutar:
+-- insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
+-- select c.universidad_id, c.id, 'Ingeniería social', 'Fraude electrónico, ingeniería social y análisis de vulnerabilidades.',
+--        'ingenieria-social', 41, '#c4ee2e', 1
+-- from public.curso c join public.universidad u on u.id = c.universidad_id where u.sigla = '<SIGLA>' and c.codigo = '<CODIGO-DEL-CURSO>';
+--
+-- insert into public.clase (universidad_id, curso_id, titulo, resumen, archivo, total_diapositivas, color, orden)
+-- select c.universidad_id, c.id, 'Modelos de proceso y requerimientos', 'Modelos de proceso de software y cómo levantar requerimientos.',
+--        'modelos-de-proceso-y-requerimientos', 23, '#d4ff2a', 1
+-- from public.curso c join public.universidad u on u.id = c.universidad_id where u.sigla = '<SIGLA>' and c.codigo = '<CODIGO-DEL-CURSO>';
+```
+
+El color de cada clase es su acento (se ve en la tarjeta y en la línea de avance del marco).
+
+## Pruebas
+
+```
+npm run test:pase                                  # pase firmado, función de Vercel y que sus copias coincidan
+psql -v ON_ERROR_STOP=1 -f supabase/tests/clases.sql   # SQL: quién ve qué, aislamiento, avance, permisos (39 comprobaciones)
+```
+
+## Límites de esta primera versión
+
+- Las clases se agregan subiendo archivos al repositorio y registrándolas con SQL; todavía no hay botón para subirlas desde el panel.
+- El avance se mide por la diapositiva más lejana que vio el estudiante, no por tiempo de lectura.
+- Un pase compartido sirve hasta 4 horas para esa clase.
+- En pantalla completa de iPhone (Safari) el botón no aparece: ese navegador no la permite para este tipo de recuadro.

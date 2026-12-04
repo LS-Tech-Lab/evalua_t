@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
+import PanelClases from '../../components/PanelClases';
 import PanelEstudiantes from '../../components/PanelEstudiantes';
 import { supabase } from '../../lib/supabase';
 import { codigoSugerido } from '../../lib/codigoCurso';
@@ -80,6 +81,8 @@ export default function CursoDetalle() {
           <p className="suave">Cambiar el nombre, el código o el período no afecta a los estudiantes ni a las evaluaciones del curso. Los reportes que ya descargaste no cambian.</p>
         </section>
       )}
+
+      <PanelClases uni={uni} cursoId={curso.id} />
 
       <h2>Estudiantes</h2>
       <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />

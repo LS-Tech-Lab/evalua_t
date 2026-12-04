@@ -2,11 +2,13 @@
 //   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento, /salida, /justificar   (exámenes)
 //   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar   (talleres)
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
+//   /clases, /clase-pase, /clase-avance                       (clases interactivas del curso)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
 // Las respuestas correctas no pasan por aquí: la base solo entrega preguntas sin marcas.
 import { clienteAdmin, ErrorHttp, esUuid, json, leerJson, responderError } from '../_shared/comun.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { cookieBorrada, exigirEstudiante } from '../_shared/sesion.ts';
+import { firmarPase } from '../_shared/pase.ts';
 
 // Errores de negocio que lanza la base -> respuesta HTTP con mensaje en español.
 const ERRORES: Record<string, [number, string]> = {
@@ -25,6 +27,7 @@ const ERRORES: Record<string, [number, string]> = {
   demasiados_archivos: [400, 'Ya subiste el máximo de archivos permitido.'],
   entrega_calificada: [409, 'Tu entrega ya fue calificada y no se puede cambiar.'],
   archivo_invalido: [404, 'No se encontró ese archivo.'],
+  clase_no_disponible: [404, 'Esta clase no está disponible para ti.'],
 };
 
 function traducir(e: { message?: string } | null): never {
@@ -254,6 +257,42 @@ Deno.serve(async (req) => {
 
     if (ruta === 'avisos-leidos') {
       const { error } = await admin.rpc('marcar_avisos_leidos', { p_membresia: membresiaId, p_universidad: universidadId });
+      if (error) traducir(error);
+      return json(req, { ok: true });
+    }
+
+    // ------------------------------------------------------------ clases interactivas
+    // El estudiante solo ve clases publicadas de cursos donde tiene matrícula activa (lo decide la base).
+    if (ruta === 'clases') {
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      const { data, error } = await admin.rpc('listar_clases_estudiante', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
+      });
+      if (error) traducir(error);
+      return json(req, { clases: data ?? [] });
+    }
+
+    // Pase firmado de 4 h para que /api/clase entregue el HTML de esa clase (y de ninguna otra).
+    if (ruta === 'clase-pase') {
+      if (!esUuid(cuerpo.clase_id)) throw new ErrorHttp(400, 'Falta la clase');
+      const { data, error } = await admin.rpc('acceso_clase_estudiante', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_clase: cuerpo.clase_id,
+      });
+      if (error) traducir(error);
+      const c = Array.isArray(data) ? data[0] : data;
+      if (!c) throw new ErrorHttp(404, ERRORES.clase_no_disponible[1]);
+      const secreto = Deno.env.get('CLASES_SECRETO') ?? '';
+      if (secreto.length < 32) throw new ErrorHttp(503, 'Las clases todavía no están activadas. Avisa a tu profesor.');
+      const pase = await firmarPase(secreto, { c: c.id, u: universidadId, a: c.archivo, r: 'e' });
+      return json(req, { pase, clase: { id: c.id, curso_id: c.curso_id, titulo: c.titulo, color: c.color, total_diapositivas: c.total_diapositivas, diapositiva: c.diapositiva } });
+    }
+
+    if (ruta === 'clase-avance') {
+      const d = Number(cuerpo.diapositiva);
+      if (!esUuid(cuerpo.clase_id) || !Number.isInteger(d) || d < 1 || d > 500) throw new ErrorHttp(400, 'Datos inválidos');
+      const { error } = await admin.rpc('guardar_avance_clase', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_clase: cuerpo.clase_id, p_diapositiva: d,
+      });
       if (error) traducir(error);
       return json(req, { ok: true });
     }

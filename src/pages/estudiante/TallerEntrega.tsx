@@ -86,7 +86,7 @@ export default function TallerEntrega() {
           {t.instrucciones && <p className="instrucciones" style={{ whiteSpace: 'pre-wrap' }}>{t.instrucciones}</p>}
           <details className="nota-plegable">
             <summary>Tipos de archivo permitidos</summary>
-            <p>PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, PNG, JPG, ZIP.</p>
+            <p>PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, PNG, JPG, ZIP, bases de datos (.db, .sqlite, .sqlite3, .db3) y .sql.</p>
           </details>
         </section>
 

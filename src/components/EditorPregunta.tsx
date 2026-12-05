@@ -14,6 +14,13 @@ type Props = {
   onCancelar: () => void;
 };
 
+/** Recorta el texto y la explicación; si la explicación queda vacía, la opción no lleva ese campo. */
+function limpiarOpcion(o: Opcion): Opcion {
+  const { feedback, ...resto } = o;
+  const f = feedback?.trim();
+  return { ...resto, texto: resto.texto.trim(), ...(f ? { feedback: f } : {}) };
+}
+
 export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, onGuardar, onCancelar }: Props) {
   const tipoInicial = inicial?.tipo ?? 'opcion_multiple';
   const [tipo, setTipo] = useState<TipoPregunta>(tipoInicial);
@@ -34,6 +41,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
 
   const marcarCorrecta = (id: string) => setOpciones((os) => os.map((o) => ({ ...o, correcta: o.id === id })));
   const editarOpcion = (id: string, texto: string) => setOpciones((os) => os.map((o) => (o.id === id ? { ...o, texto } : o)));
+  const editarFeedback = (id: string, feedback: string) => setOpciones((os) => os.map((o) => (o.id === id ? { ...o, feedback } : o)));
   const quitarOpcion = (id: string) =>
     setOpciones((os) => {
       const resto = os.filter((o) => o.id !== id);
@@ -59,7 +67,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
       tipo,
       enunciado: enunciado.trim(),
       puntaje: pts,
-      opciones: tipo === 'opcion_multiple' || tipo === 'verdadero_falso' ? opciones.map((o) => ({ ...o, texto: o.texto.trim() })) : [],
+      opciones: tipo === 'opcion_multiple' || tipo === 'verdadero_falso' ? opciones.map(limpiarOpcion) : [],
       respuestas_aceptadas: tipo === 'respuesta_corta' ? lista : [],
       tema: conEtiquetas && tema.trim() ? tema.trim() : null,
       dificultad: conEtiquetas && dificultad ? dificultad : null,
@@ -104,11 +112,13 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
       {tipo === 'opcion_multiple' && (
         <fieldset>
           <legend>Opciones (marca la correcta)</legend>
+          <p className="suave">Opcional: debajo de cada opción puedes explicar por qué es correcta o incorrecta. El estudiante lo verá cuando se muestren las respuestas correctas.</p>
           {opciones.map((o, i) => (
             <div key={o.id} className="opcion-editable">
               <input type="radio" name="correcta" checked={o.correcta} onChange={() => marcarCorrecta(o.id)} aria-label={`Opción ${i + 1} es la correcta`} />
               <input value={o.texto} onChange={(e) => editarOpcion(o.id, e.target.value)} placeholder={`Opción ${i + 1}`} aria-label={`Texto de la opción ${i + 1}`} maxLength={500} />
               {opciones.length > 2 && <button type="button" onClick={() => quitarOpcion(o.id)} aria-label={`Quitar opción ${i + 1}`}>Quitar</button>}
+              <input className="opcion-feedback" value={o.feedback ?? ''} onChange={(e) => editarFeedback(o.id, e.target.value)} placeholder="¿Por qué? (opcional)" aria-label={`Explicación opcional de la opción ${i + 1}`} maxLength={500} />
             </div>
           ))}
           {opciones.length < 8 && (
@@ -121,9 +131,12 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
         <fieldset>
           <legend>Respuesta correcta</legend>
           {opciones.map((o) => (
-            <label key={o.id} className="radio-linea">
-              <input type="radio" name="vf" checked={o.correcta} onChange={() => marcarCorrecta(o.id)} /> {o.texto}
-            </label>
+            <div key={o.id} className="opcion-vf">
+              <label className="radio-linea">
+                <input type="radio" name="vf" checked={o.correcta} onChange={() => marcarCorrecta(o.id)} /> {o.texto}
+              </label>
+              <input className="opcion-feedback" value={o.feedback ?? ''} onChange={(e) => editarFeedback(o.id, e.target.value)} placeholder="¿Por qué? (opcional)" aria-label={`Explicación opcional de «${o.texto}»`} maxLength={500} />
+            </div>
           ))}
         </fieldset>
       )}

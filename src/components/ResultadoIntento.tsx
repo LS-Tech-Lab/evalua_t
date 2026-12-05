@@ -55,6 +55,8 @@ export default function ResultadoIntento({ r, porTiempo }: Props) {
                     <p className="enunciado">{e.enunciado}</p>
                     <p><span className="suave">Tu respuesta:</span> {e.tu_respuesta?.trim() ? e.tu_respuesta : <em>Sin responder</em>}</p>
                     {e.correcta && <p><span className="suave">Correcta:</span> <strong>{e.correcta}</strong></p>}
+                    {e.feedback_tu_respuesta && <p className="est-feedback"><span className="suave">Sobre tu respuesta:</span> {e.feedback_tu_respuesta}</p>}
+                    {e.feedback_correcta && <p className="est-feedback"><span className="suave">Por qué es la correcta:</span> {e.feedback_correcta}</p>}
                   </li>
                 ))}
               </ol>

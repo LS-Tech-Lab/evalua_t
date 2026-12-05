@@ -49,6 +49,8 @@ export default function ResultadoDetalle() {
                     <p className="enunciado">{p.enunciado}</p>
                     <p className="est-tu-respuesta"><span className="suave">Tu respuesta</span>{p.respuesta?.trim() ? p.respuesta : <em>Sin responder</em>}</p>
                     {p.correcta && p.puntaje != null && p.puntaje < p.puntaje_max && <p className="est-correcta"><span className="suave">Respuesta correcta</span><strong>{p.correcta}</strong></p>}
+                    {p.feedback_tu_respuesta && <p className="est-feedback"><span className="suave">{p.puntaje != null && p.puntaje >= p.puntaje_max ? 'Explicación' : 'Sobre tu respuesta'}</span>{p.feedback_tu_respuesta}</p>}
+                    {p.feedback_correcta && p.puntaje != null && p.puntaje < p.puntaje_max && <p className="est-feedback"><span className="suave">Por qué es la correcta</span>{p.feedback_correcta}</p>}
                     {p.comentario && <p className="est-comentario"><span className="suave">Comentario</span>{p.comentario}</p>}
                   </li>
                 );

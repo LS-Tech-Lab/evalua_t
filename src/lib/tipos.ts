@@ -29,7 +29,8 @@ export type ResultadoFila = {
 export type TipoPregunta = 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta' | 'ensayo' | 'numerica' | 'calculada_opcion';
 export type Dificultad = 'facil' | 'media' | 'dificil';
 
-export type Opcion = { id: string; texto: string; correcta: boolean };
+/** `feedback`: explicación opcional (hasta 500 caracteres) de por qué la opción es correcta o incorrecta. */
+export type Opcion = { id: string; texto: string; correcta: boolean; feedback?: string };
 
 /** Contenido de una pregunta (banco o examen): lo que edita el docente. */
 export type ContenidoPregunta = {
@@ -165,7 +166,7 @@ export type ResultadoIntento = {
   puntos_obtenidos: number | null;
   puntos_posibles: number;
   partes: { seccion: string; titulo: string; obtenidos: number; posibles: number }[];
-  errores: { enunciado: string; tipo: TipoPregunta; tu_respuesta: string | null; correcta: string | null; puntaje_max: number }[];
+  errores: { enunciado: string; tipo: TipoPregunta; tu_respuesta: string | null; correcta: string | null; feedback_tu_respuesta?: string | null; feedback_correcta?: string | null; puntaje_max: number }[];
 };
 
 export type DatosIntento = {
@@ -247,7 +248,7 @@ export type DetalleResultado = {
   titulo: string;
   nota: number | null;
   nota_maxima: number;
-  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null; correcta?: string | null }[];
+  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null; correcta?: string | null; feedback_tu_respuesta?: string | null; feedback_correcta?: string | null }[];
 };
 
 export type Aviso = {

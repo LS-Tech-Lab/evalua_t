@@ -200,6 +200,9 @@ legend { font-weight: 500; padding: 0 .4rem; }
 .radio-linea input { width: auto; min-height: auto; margin-top: .35rem; accent-color: var(--acento); }
 .opcion-editable { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; margin: .45rem 0; }
 .opcion-editable input[type=radio] { width: 22px; min-height: 22px; accent-color: var(--acento); }
+.opcion-editable .opcion-feedback { grid-column: 2 / -1; font-size: .92rem; }
+.opcion-vf { display: grid; gap: .3rem; margin: .45rem 0; }
+.opcion-vf .opcion-feedback { font-size: .92rem; }
 
 .lista-preguntas { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .75rem; }
 ol.lista-preguntas { counter-reset: p; }
@@ -675,6 +678,8 @@ button.peligro:not(.enlace) { border-color: var(--error); }
 .est-tu-respuesta, .est-correcta, .est-respuestas .est-comentario { display: grid; gap: .1rem; margin: 0; padding: .6rem .85rem; border-radius: var(--r-tile); background: var(--superficie-2); overflow-wrap: anywhere; }
 .est-tu-respuesta .suave, .est-correcta .suave, .est-respuestas .est-comentario .suave { font-size: .8rem; }
 .est-correcta { background: color-mix(in srgb, var(--teal) 16%, var(--superficie)); }
+.est-feedback { display: grid; gap: .1rem; margin: 0; padding: .6rem .85rem; border-radius: var(--r-tile); background: var(--superficie-2); overflow-wrap: anywhere; }
+.est-feedback .suave { font-size: .8rem; }
 .est-pildora[data-estado="cerrada"] { background: color-mix(in srgb, var(--alerta) 14%, var(--superficie)); color: var(--alerta-fuerte); }
 
 .solo-movil { display: none; }

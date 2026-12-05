@@ -132,6 +132,13 @@ En **Entregas** del taller, junto a la nota de cada estudiante calificado aparec
 - Despliegue: solo la migración 0020 (cambia funciones de la base y añade `entrega.reabierta_hasta`); luego subir la web. No hay que redesplegar funciones de Supabase.
 - Prueba: `supabase/tests/anular_calificacion.sql` (después de la 0020).
 
+### Explicación por opción de respuesta (migración 0022)
+
+Al crear o editar una pregunta de **opción múltiple** o **verdadero/falso**, cada opción tiene una casilla opcional «¿Por qué?» (hasta 500 caracteres) para explicar por qué es correcta o incorrecta. El texto vive dentro de `opciones`, así que se copia solo al agregar la pregunta del banco a un examen. **Mientras el estudiante rinde no lo recibe**: solo sale por «Tus errores» y «Ver mis respuestas», y únicamente cuando el docente permite ver las correctas (`mostrar_correctas`). Las preguntas que ya existen no cambian y los exámenes ya armados no reciben explicaciones nuevas (hay que editarlas dentro del examen).
+
+- Despliegue: la migración 0022 (redefine `validar_contenido_pregunta`, `resultado_intento` y `detalle_resultado`; no hay tablas nuevas ni cambios de permisos); luego subir la web. No hay que redesplegar funciones de Supabase.
+- Prueba: `supabase/tests/feedback_opcion.sql` (después de la 0022).
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.

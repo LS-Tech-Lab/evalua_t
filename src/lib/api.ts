@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -196,6 +196,12 @@ export const adminEvalApi = {
     adminEval<{ ok: true; enviados: number }>({ accion: 'cerrar_ahora', universidad_id, evaluacion_id }),
   clasePase: (universidad_id: string, clase_id: string) =>
     adminEval<PaseClase>({ accion: 'clase_pase', universidad_id, clase_id }),
+  habilitados: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<Habilitados>({ accion: 'habilitados', universidad_id, evaluacion_id }),
+  fijarHabilitados: (universidad_id: string, evaluacion_id: string, solo_elegidos: boolean, membresias: string[]) =>
+    adminEval<{ solo_elegidos: boolean; habilitados: number; avisados: number }>({
+      accion: 'fijar_habilitados', universidad_id, evaluacion_id, solo_elegidos, membresias,
+    }),
 };
 
 // ------------------------------------------------------------ verificación pública (sin sesión)

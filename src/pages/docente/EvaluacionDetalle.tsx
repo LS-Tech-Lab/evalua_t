@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, EvaluacionPregunta, Pregunta, Universidad } from '../../lib/tipos';
 import { TIPOS, aLocal, deLocal, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import ElegirEstudiantes from '../../components/ElegirEstudiantes';
 
 type Pestana = 'resumen' | 'preguntas' | 'config';
 
@@ -198,7 +199,7 @@ export default function EvaluacionDetalle() {
       <header className="cab-pagina">
         <div>
           <h1>{ev.titulo}</h1>
-          <p className="suave">{curso ? `${curso.codigo} · ${curso.nombre}` : ''}{' '}<span className={`etiqueta ${paso > 0 ? 'ok' : ''}`}>{estadoTxt}</span></p>
+          <p className="suave">{curso ? `${curso.codigo} · ${curso.nombre}` : ''}{' '}<span className={`etiqueta ${paso > 0 ? 'ok' : ''}`}>{estadoTxt}</span>{ev.solo_elegidos && <> <span className="etiqueta alerta">Solo estudiantes elegidos</span></>}</p>
         </div>
         {!borrador && (
           <div className="acciones-cab">
@@ -260,6 +261,8 @@ export default function EvaluacionDetalle() {
             </dl>
             <div className="acciones" style={{ marginTop: '1rem' }}><button className="chico" onClick={() => irA('config')}>Cambiar configuración</button></div>
           </section>
+
+          <ElegirEstudiantes uni={uni} ev={ev} onGuardado={() => void cargar()} />
 
           {!borrador && (
             <section className="panel" aria-labelledby="mas">

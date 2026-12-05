@@ -130,7 +130,7 @@ export default function PanelEnVivo() {
         </p>
       )}
 
-      {filas === null ? <Cargando /> : lista.length === 0 ? <p className="vacio">No hay estudiantes matriculados en el curso.</p> : (
+      {filas === null ? <Cargando /> : lista.length === 0 ? <p className="vacio">No hay estudiantes para mostrar. Si el examen es solo para estudiantes elegidos, márcalos en el resumen del examen.</p> : (
         <>
         <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={lista.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante o estado" />
         <div className="tabla-envoltura tabla-fija">

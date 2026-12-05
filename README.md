@@ -125,6 +125,13 @@ Botón «Borrar» en la lista de evaluaciones. Si nadie la ha usado (sin intento
 - Si la otra respuesta está en blanco o no es un número, la pregunta que depende de ella queda incorrecta. Se acepta coma o punto decimal.
 - Despliegue: solo la migración (cambia una función de la base; no hay que redesplegar funciones ni la web). Prueba: sección 8 de `supabase/tests/hito5.sql`.
 
+### Anular la calificación de un taller (migración 0020)
+
+En **Entregas** del taller, junto a la nota de cada estudiante calificado aparece **Anular calificación**. Quita la nota y el comentario (lo anterior queda en la auditoría con el motivo) y **no borra los archivos**. Opcionalmente se marca **Dar otra oportunidad de enviar** con una fecha límite propia de ese estudiante, que vale aunque el taller ya haya cerrado y no cambia el cierre para los demás. Si las notas estaban publicadas o se reabre la entrega, el estudiante recibe un aviso; al recalificar se le avisa de nuevo.
+
+- Despliegue: solo la migración 0020 (cambia funciones de la base y añade `entrega.reabierta_hasta`); luego subir la web. No hay que redesplegar funciones de Supabase.
+- Prueba: `supabase/tests/anular_calificacion.sql` (después de la 0020).
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.

@@ -4,7 +4,7 @@ import { adminEvalApi } from '../../lib/api';
 import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EntregaFila, Evaluacion, Universidad } from '../../lib/tipos';
-import { fecha, mensajeError, numero } from '../../lib/util';
+import { aLocal, deLocal, fecha, mensajeError, numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
@@ -85,6 +85,9 @@ export default function EntregasTaller() {
               <tr key={f.membresia_id}>
                 <td>{f.nombre}</td>
                 <td>
+                  {f.nota == null && f.reabierta_hasta && new Date(f.reabierta_hasta).getTime() > Date.now() && (
+                    <p><span className="etiqueta">Puede reenviar hasta {fecha(f.reabierta_hasta)}</span></p>
+                  )}
                   {f.archivos.length === 0 ? <span className="suave">No entregó</span> : (
                     <ul className="lista-simple">
                       {f.archivos.map((a) => (
@@ -94,7 +97,7 @@ export default function EntregasTaller() {
                   )}
                 </td>
                 <td>{f.entrega_id && f.archivos.length > 0
-                  ? <Calificar key={f.entrega_id + String(f.nota)} f={f} max={ev.nota_maxima} onListo={cargar} />
+                  ? <Calificar key={f.entrega_id + String(f.nota)} f={f} max={ev.nota_maxima} cierre={ev.cierra_en} onListo={cargar} onAnulada={(m) => setAviso(m)} />
                   : <span className="suave">—</span>}</td>
               </tr>
             ))}
@@ -105,11 +108,12 @@ export default function EntregasTaller() {
   );
 }
 
-function Calificar({ f, max, onListo }: { f: EntregaFila; max: number; onListo: () => Promise<void> }) {
+function Calificar({ f, max, cierre, onListo, onAnulada }: { f: EntregaFila; max: number; cierre: string | null; onListo: () => Promise<void>; onAnulada: (mensaje: string) => void }) {
   const [nota, setNota] = useState(f.nota == null ? '' : String(f.nota));
   const [coment, setComent] = useState(f.comentario ?? '');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [anulando, setAnulando] = useState(false);
 
   async function guardar() {
     const n = Number(nota.replace(',', '.'));
@@ -125,7 +129,61 @@ function Calificar({ f, max, onListo }: { f: EntregaFila; max: number; onListo: 
       <input aria-label={`Nota de ${f.nombre}`} inputMode="decimal" value={nota} onChange={(e) => setNota(e.target.value)} style={{ width: '5rem' }} placeholder={`/ ${numero(max)}`} />
       <input aria-label={`Comentario para ${f.nombre}`} value={coment} onChange={(e) => setComent(e.target.value)} maxLength={1000} placeholder="Comentario (opcional)" />
       <button className="primario" onClick={() => void guardar()} disabled={guardando}>{f.nota == null ? 'Calificar' : 'Actualizar'}</button>
+      {f.nota != null && <button onClick={() => setAnulando((v) => !v)} aria-expanded={anulando}>Anular calificación</button>}
       {error && <span className="error" role="alert">{error}</span>}
+      {anulando && f.entrega_id && (
+        <AnularCalificacion f={f} cierre={cierre} onCancelar={() => setAnulando(false)}
+          onListo={async (m) => { onAnulada(m); await onListo(); }} />
+      )}
+    </div>
+  );
+}
+
+/** Quita la nota y el comentario de una entrega y, si el docente quiere, le da al estudiante otra oportunidad de enviar. */
+function AnularCalificacion({ f, cierre, onCancelar, onListo }: {
+  f: EntregaFila; cierre: string | null; onCancelar: () => void; onListo: (mensaje: string) => Promise<void>;
+}) {
+  const [reabrir, setReabrir] = useState(true);
+  const [hasta, setHasta] = useState(() => aLocal(new Date(Date.now() + 3 * 86400000).toISOString()));
+  const [motivo, setMotivo] = useState('');
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  async function anular() {
+    let limite: string | null = null;
+    if (reabrir) {
+      limite = deLocal(hasta);
+      if (!limite || new Date(limite).getTime() <= Date.now()) { setError('Indica una fecha límite futura.'); return; }
+    }
+    setError(''); setEnviando(true);
+    const { error: er } = await supabase.rpc('anular_calificacion', { p_entrega: f.entrega_id, p_reabrir_hasta: limite, p_motivo: motivo.trim() || null });
+    setEnviando(false);
+    if (er) { setError(mensajeError(er, 'No se pudo anular la calificación.')); return; }
+    await onListo(limite ? `Calificación de ${f.nombre} anulada. Puede reenviar hasta ${fecha(limite)}.` : `Calificación de ${f.nombre} anulada.`);
+  }
+
+  return (
+    <div className="panel interno" role="group" aria-label={`Anular la calificación de ${f.nombre}`} style={{ flexBasis: '100%' }}>
+      <p>Se quitarán la nota ({numero(f.nota ?? 0)}) y el comentario de {f.nombre}. Lo anterior queda guardado en la auditoría y sus archivos no se borran.</p>
+      <p>
+        <label><input type="checkbox" checked={reabrir} onChange={(e) => setReabrir(e.target.checked)} /> Dar otra oportunidad de enviar el trabajo</label>
+      </p>
+      {reabrir && (
+        <p>
+          <label htmlFor={`hasta-${f.membresia_id}`}>Puede enviar hasta</label>{' '}
+          <input id={`hasta-${f.membresia_id}`} type="datetime-local" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+          <br /><small className="suave">El taller cierra el {fecha(cierre)}; este plazo vale solo para este estudiante.</small>
+        </p>
+      )}
+      <p>
+        <label htmlFor={`motivo-${f.membresia_id}`}>Motivo (opcional)</label>{' '}
+        <input id={`motivo-${f.membresia_id}`} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} placeholder="Por ejemplo: subió el archivo equivocado" style={{ minWidth: '16rem' }} />
+      </p>
+      <p className="acciones">
+        <button className="peligro" onClick={() => void anular()} disabled={enviando}>Anular calificación</button>
+        <button onClick={onCancelar} disabled={enviando}>Cancelar</button>
+      </p>
+      {error && <p className="error" role="alert">{error}</p>}
     </div>
   );
 }

@@ -25,6 +25,7 @@
 
 - La evaluación vieja de prueba (publicada, con reglas anteriores y un intento de prueba anulable) se dejó intacta; la importación real está en una evaluación nueva «Evaluación 3 - 2do Corte (10%)» en estado cerrada.
 | — | Clases interactivas dentro de cada curso (estudiante: lista y marco con avance; docente: ver, publicar/ocultar y ver completados) | Hecho en el repositorio (0018, `api/clase.ts`, `estudiante-examen` y `admin-evaluaciones`). Falta aplicar la migración, crear `CLASES_SECRETO` (Supabase y Vercel), redesplegar las dos funciones, registrar las clases y probar en un celular real. Ver `docs/CLASES.md` |
+| — | Anular la calificación de un taller y dar otra oportunidad de enviar (plazo propio por estudiante) | Hecho en el repositorio (0020 y pantalla de Entregas). Falta aplicar la migración y subir la web; probado con Postgres local (`supabase/tests/anular_calificacion.sql`), no en un navegador real |
 
 - Las notas importadas están **sin publicar**: `/verificar` no muestra nota hasta que el docente las publique.
 

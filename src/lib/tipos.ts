@@ -239,7 +239,7 @@ export type DetalleResultado = {
 
 export type Aviso = {
   id: string;
-  tipo: 'evaluacion_nueva' | 'notas_publicadas' | 'entrega_calificada';
+  tipo: 'evaluacion_nueva' | 'notas_publicadas' | 'entrega_calificada' | 'entrega_reabierta';
   titulo: string;
   cuerpo: string | null;
   evaluacion_id: string | null;
@@ -255,6 +255,8 @@ export type EntregaFila = {
   comentario: string | null;
   actualizada_en: string | null;
   archivos: ArchivoEntrega[];
+  /** Plazo propio de este estudiante, si el docente le reabrió la entrega. */
+  reabierta_hasta: string | null;
 };
 
 export type FilaReporte = {

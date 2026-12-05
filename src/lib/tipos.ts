@@ -1,6 +1,7 @@
 export type Universidad = { id: string; nombre: string; sigla: string };
 
-export type Curso = { id: string; universidad_id: string; nombre: string; codigo: string; periodo: string; estado: string };
+/** `practica_abierta`: si es falso, ningún estudiante del curso puede usar el Modo Práctica. */
+export type Curso = { id: string; universidad_id: string; nombre: string; codigo: string; periodo: string; estado: string; practica_abierta: boolean };
 
 export type CursoResumen = { id: string; codigo: string; nombre: string };
 
@@ -47,6 +48,8 @@ export type Pregunta = ContenidoPregunta & {
   curso_id: string;
   tema: string | null;
   dificultad: Dificultad | null;
+  /** Si es verdadero, los estudiantes pueden practicar con ella (Modo Práctica). Por defecto, falso. */
+  para_practica: boolean;
 };
 
 export type Evaluacion = {
@@ -316,6 +319,50 @@ export type ResultadoVerificacion =
 // ------------------------------------------------------------------ clases interactivas
 
 /** Lo que ve el estudiante de una clase de su curso (el servidor ya filtró por matrícula y publicación). */
+// ------------------------------------------------------------ Modo Práctica (estudiante)
+
+export type PracticaOpciones = {
+  total: number;
+  temas: { tema: string; total: number }[];
+  dificultades: Partial<Record<Dificultad, number>>;
+};
+
+/** Pregunta tal como la recibe el estudiante: sin marca de correcta ni explicaciones. */
+export type PracticaPregunta = {
+  id: string;
+  tipo: 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta';
+  enunciado: string;
+  opciones: { id: string; texto: string }[];
+};
+
+/** Lo que se muestra DESPUÉS de responder una pregunta. */
+export type PracticaCorreccion = {
+  correcta: boolean;
+  respuesta_correcta: string | null;
+  feedback_tu_respuesta: string | null;
+  feedback_correcta: string | null;
+};
+
+export type PracticaRespondida = PracticaCorreccion & { pregunta: string; valor: { opcion?: string; texto?: string } };
+
+export type PracticaSesion = {
+  sesion_id: string;
+  curso_id: string;
+  total: number;
+  preguntas: PracticaPregunta[];
+  respondidas: PracticaRespondida[];
+};
+
+export type PracticaRespuesta = PracticaCorreccion & { respondidas: number; total: number; terminada: boolean };
+
+export type PracticaResumen = {
+  total: number;
+  respondidas: number;
+  aciertos: number;
+  fallos: number;
+  por_tema: { tema: string | null; respondidas: number; aciertos: number }[];
+};
+
 export type ClaseEstudiante = {
   id: string; titulo: string; resumen: string | null; color: string; total_diapositivas: number; orden: number;
   diapositiva: number; maxima: number; completada: boolean;

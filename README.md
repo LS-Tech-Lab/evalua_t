@@ -139,6 +139,13 @@ Al crear o editar una pregunta de **opción múltiple** o **verdadero/falso**, c
 - Despliegue: la migración 0022 (redefine `validar_contenido_pregunta`, `resultado_intento` y `detalle_resultado`; no hay tablas nuevas ni cambios de permisos); luego subir la web. No hay que redesplegar funciones de Supabase.
 - Prueba: `supabase/tests/feedback_opcion.sql` (después de la 0022).
 
+### Modo Práctica (migración 0023)
+- El estudiante practica con preguntas del banco que el docente haya marcado «Disponible para practicar» (`pregunta.para_practica`, por defecto apagado). Sin tiempo y sin nota; al responder ve la respuesta correcta y las explicaciones.
+- Interruptor por curso: `curso.practica_abierta` (en el detalle del curso). Si está cerrado, el estudiante no ve la sección «Practicar».
+- Tablas nuevas `practica_sesion` y `practica_respuesta` (separadas de intentos y notas; no tocan calificaciones). Máximo 30 preguntas por sesión; el ensayo no entra.
+- Despliegue: migración 0023; redesplegar `estudiante-examen` (`--no-verify-jwt`, con `_shared/`); luego subir la web.
+- Prueba: `supabase/tests/practica.sql` (después de la 0023).
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.

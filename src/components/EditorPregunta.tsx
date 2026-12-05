@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { ContenidoPregunta, Dificultad, Opcion, TipoPregunta } from '../lib/tipos';
 import { DIFICULTADES, TIPOS, nuevoId, opcionesIniciales } from '../lib/util';
 
-export type DatosPregunta = ContenidoPregunta & { tema: string | null; dificultad: Dificultad | null };
+export type DatosPregunta = ContenidoPregunta & { tema: string | null; dificultad: Dificultad | null; para_practica?: boolean };
 
 type Props = {
   inicial?: Partial<DatosPregunta>;
@@ -28,6 +28,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
   const [puntaje, setPuntaje] = useState(String(inicial?.puntaje ?? 1));
   const [tema, setTema] = useState(inicial?.tema ?? '');
   const [dificultad, setDificultad] = useState<Dificultad | ''>(inicial?.dificultad ?? '');
+  const [paraPractica, setParaPractica] = useState(inicial?.para_practica ?? false);
   const [opciones, setOpciones] = useState<Opcion[]>(inicial?.opciones?.length ? inicial.opciones : opcionesIniciales(tipoInicial));
   const [aceptadas, setAceptadas] = useState((inicial?.respuestas_aceptadas ?? []).join('\n'));
   const [error, setError] = useState('');
@@ -71,6 +72,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
       respuestas_aceptadas: tipo === 'respuesta_corta' ? lista : [],
       tema: conEtiquetas && tema.trim() ? tema.trim() : null,
       dificultad: conEtiquetas && dificultad ? dificultad : null,
+      ...(conEtiquetas ? { para_practica: tipo !== 'ensayo' && paraPractica } : {}),
     });
     if (msg) setError(msg);
     setGuardando(false);
@@ -105,6 +107,13 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
           </>
         )}
       </div>
+
+      {conEtiquetas && tipo !== 'ensayo' && (
+        <label className="radio-linea">
+          <input type="checkbox" checked={paraPractica} onChange={(e) => setParaPractica(e.target.checked)} />
+          Disponible para que los estudiantes practiquen (verán la respuesta correcta al responder)
+        </label>
+      )}
 
       <label htmlFor="ep-enun">Enunciado</label>
       <textarea id="ep-enun" rows={3} value={enunciado} onChange={(e) => setEnunciado(e.target.value)} maxLength={5000} required />

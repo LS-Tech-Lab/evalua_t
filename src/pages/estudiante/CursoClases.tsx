@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ErrorApi, clasesApi, estudianteApi, type PerfilEstudiante } from '../../lib/api';
+import { ErrorApi, clasesApi, estudianteApi, practicaApi, type PerfilEstudiante } from '../../lib/api';
 import type { ClaseEstudiante } from '../../lib/tipos';
 import { plural } from '../../lib/util';
 import BotonTema from '../../components/BotonTema';
@@ -14,6 +14,7 @@ export default function CursoClases() {
   const [perfil, setPerfil] = useState<PerfilEstudiante | null>(null);
   const [clases, setClases] = useState<ClaseEstudiante[] | null>(null);
   const [error, setError] = useState('');
+  const [practicables, setPracticables] = useState(0);
 
   const cargar = useCallback(async () => {
     try {
@@ -27,6 +28,10 @@ export default function CursoClases() {
     }
   }, [cursoId, navegar]);
   useEffect(() => { void cargar(); }, [cargar]);
+  // Si el docente cerró la práctica (404) o no hay preguntas, simplemente no se ofrece.
+  useEffect(() => {
+    practicaApi.opciones(cursoId ?? '').then((o) => setPracticables(o.total)).catch(() => setPracticables(0));
+  }, [cursoId]);
 
   if (!perfil && error) {
     return (
@@ -62,6 +67,14 @@ export default function CursoClases() {
       </header>
 
       <div className="est-curso-cuerpo">
+        {practicables > 0 && (
+          <section aria-labelledby="prc" className="practica-oferta">
+            <h2 id="prc" className="est-h2">Practicar</h2>
+            <p>Ejercicios con corrección inmediata, sin nota y sin tiempo.</p>
+            <Link className="boton primario" to={`/curso/${curso.id}/practica`}>Empezar a practicar</Link>
+          </section>
+        )}
+
         <section aria-labelledby="cls">
           <h2 id="cls" className="est-h2">Clases</h2>
           {clases.length === 0 ? (

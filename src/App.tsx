@@ -25,6 +25,8 @@ const RendirExamen = lazy(() => import('./pages/estudiante/RendirExamen'));
 const TallerEntrega = lazy(() => import('./pages/estudiante/TallerEntrega'));
 const ResultadoDetalle = lazy(() => import('./pages/estudiante/ResultadoDetalle'));
 const CursoClases = lazy(() => import('./pages/estudiante/CursoClases'));
+const Practica = lazy(() => import('./pages/estudiante/Practica'));
+const PracticaSesion = lazy(() => import('./pages/estudiante/PracticaSesion'));
 const VerClase = lazy(() => import('./pages/estudiante/VerClase'));
 const VerClaseDocente = lazy(() => import('./pages/docente/VerClaseDocente'));
 const EntregasTaller = lazy(() => import('./pages/docente/EntregasTaller'));
@@ -65,6 +67,8 @@ export default function App() {
       <Route path="/resultado/:evaluacionId" element={<ResultadoDetalle />} />
       <Route path="/curso/:cursoId" element={<CursoClases />} />
       <Route path="/curso/:cursoId/clase/:claseId" element={<VerClase />} />
+      <Route path="/curso/:cursoId/practica" element={<Practica />} />
+      <Route path="/practica/:sesionId" element={<PracticaSesion />} />
 
       {/* Docente: la universidad activa va siempre en la URL */}
       <Route path="/docente/ingresar" element={<DocenteIngresar />} />

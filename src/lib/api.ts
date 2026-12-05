@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -163,6 +163,19 @@ export const clasesApi = {
   /** keepalive: llega aunque la pestaña se cierre o se oculte. */
   avance: (clase_id: string, diapositiva: number, keepalive = false) =>
     examen<{ ok: true }>('clase-avance', { clase_id, diapositiva }, keepalive),
+};
+
+// -------------------------------------------------- modo práctica (estudiante)
+
+export const practicaApi = {
+  /** Qué se puede practicar en el curso. Falla (404) si el docente cerró la práctica. */
+  opciones: (curso_id: string) => examen<PracticaOpciones>('practica-opciones', { curso_id }),
+  iniciar: (curso_id: string, o: { tema?: string; dificultad?: string; cantidad: number; repasar_de?: string }) =>
+    examen<{ sesion_id: string }>('practica-iniciar', { curso_id, ...o }).then((r) => r.sesion_id),
+  ver: (sesion_id: string) => examen<PracticaSesion>('practica-ver', { sesion_id }),
+  responder: (sesion_id: string, pregunta_id: string, valor: { opcion?: string; texto?: string }) =>
+    examen<PracticaRespuesta>('practica-responder', { sesion_id, pregunta_id, valor }),
+  resumen: (sesion_id: string) => examen<PracticaResumen>('practica-resumen', { sesion_id }),
 };
 
 // -------------------------------------------------- talleres y reportes (docente)

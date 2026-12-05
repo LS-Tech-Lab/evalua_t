@@ -72,6 +72,8 @@ export type Evaluacion = {
   nota_al_entregar: boolean;
   /** Cuándo el estudiante ve las respuestas correctas de sus errores. */
   mostrar_correctas: 'nunca' | 'al_entregar' | 'al_cerrar';
+  /** Si es verdadero, solo la presentan los estudiantes activados (si no, todo el curso). */
+  solo_elegidos: boolean;
   /** Si no es nulo, el examen es una plantilla con datos propios por estudiante. */
   plantilla: {
     caso?: string; variables?: Record<string, unknown>; grupos?: Record<string, { toma: number }>;
@@ -189,6 +191,17 @@ export type DatosIntento = {
 export type Bloqueo = { salidas: number; maximo_salidas: number; bloqueado: boolean; pendiente_justificacion: boolean };
 
 export type EstadoSalida = { estado: 'justificar' | 'bloqueado' | 'ignorada'; salidas: number };
+
+/** Un matriculado del curso con su casilla en «Solo estudiantes elegidos». */
+export type EstudianteHabilitado = {
+  membresia_id: string;
+  nombre: string;
+  habilitado: boolean;
+  /** Ya empezó o entregó: conserva su intento y su nota aunque se le desactive. */
+  con_actividad: boolean;
+};
+
+export type Habilitados = { solo_elegidos: boolean; estudiantes: EstudianteHabilitado[] };
 
 /** Fila del panel en vivo del docente. */
 export type FilaPanel = {

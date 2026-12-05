@@ -243,10 +243,10 @@ CREATE OR REPLACE FUNCTION public.listar_talleres_estudiante(p_membresia uuid, p
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  select e.id, c.codigo, c.nombre, e.titulo, e.instrucciones, e.abre_en, e.cierra_en, e.max_archivos, e.tam_max_mb,
-         case when now() < e.abre_en then 'proxima' when now() > e.cierra_en then 'cerrada' else 'abierta' end,
+  select e.id, c.codigo, c.nombre, e.titulo, e.instrucciones, e.abre_en, x.cierre, e.max_archivos, e.tam_max_mb,
+         case when now() < e.abre_en then 'proxima' when now() > x.cierre then 'cerrada' else 'abierta' end,
          now(),
-         coalesce((select en.nota is not null from public.entrega en where en.evaluacion_id = e.id and en.membresia_id = p_membresia), false),
+         coalesce(x.nota is not null, false),
          coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nombre', a.nombre, 'tam_bytes', a.tam_bytes, 'subido_en', a.subido_en) order by a.creado_en)
                      from public.entrega en
                      join public.entrega_archivo a on a.entrega_id = en.id and a.universidad_id = en.universidad_id and a.estado = 'subido'
@@ -254,10 +254,12 @@ AS $function$
     from public.matricula m
     join public.evaluacion e on e.curso_id = m.curso_id and e.universidad_id = m.universidad_id
     join public.curso c on c.id = e.curso_id and c.universidad_id = e.universidad_id
+    left join public.entrega en2 on en2.evaluacion_id = e.id and en2.membresia_id = p_membresia and en2.universidad_id = e.universidad_id
+    cross join lateral (select en2.nota as nota, greatest(e.cierra_en, coalesce(en2.reabierta_hasta, e.cierra_en)) as cierre) x
    where m.membresia_id = p_membresia and m.universidad_id = p_universidad and m.estado = 'activa'
      and e.tipo = 'taller' and e.estado = 'publicada'
      and public.puede_presentar(e.id, e.universidad_id, m.membresia_id)
-   order by e.cierra_en, e.titulo;
+   order by x.cierre, e.titulo;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.iniciar_intento(p_membresia uuid, p_universidad uuid, p_evaluacion uuid)
@@ -331,6 +333,7 @@ declare
   usados int;
   nuevo uuid := gen_random_uuid();
   nombre_limpio text;
+  reab timestamptz;
 begin
   perform pg_advisory_xact_lock(hashtext('entrega' || p_membresia::text || p_evaluacion::text));
 
@@ -342,7 +345,9 @@ begin
      or not public.puede_presentar(e.id, p_universidad, p_membresia) then
     raise exception 'no_disponible';
   end if;
-  if now() < e.abre_en or now() > e.cierra_en then raise exception 'fuera_de_ventana'; end if;
+  select en.reabierta_hasta into reab from public.entrega en
+   where en.evaluacion_id = p_evaluacion and en.membresia_id = p_membresia and en.universidad_id = p_universidad;
+  if now() < e.abre_en or now() > greatest(e.cierra_en, coalesce(reab, e.cierra_en)) then raise exception 'fuera_de_ventana'; end if;
 
   nombre_limpio := left(btrim(regexp_replace(coalesce(p_nombre, ''), '^.*[\\/]', '')), 200);
   ext := public.extension_permitida(nombre_limpio);
@@ -371,7 +376,7 @@ end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.entregas_taller(p_evaluacion uuid)
- RETURNS TABLE(membresia_id uuid, nombre text, entrega_id uuid, nota numeric, comentario text, actualizada_en timestamp with time zone, archivos jsonb)
+ RETURNS TABLE(membresia_id uuid, nombre text, entrega_id uuid, nota numeric, comentario text, actualizada_en timestamp with time zone, archivos jsonb, reabierta_hasta timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
@@ -387,7 +392,8 @@ begin
   select me.id, me.nombre, en.id, en.nota, en.comentario, en.actualizada_en,
          coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nombre', a.nombre, 'tam_bytes', a.tam_bytes, 'subido_en', a.subido_en) order by a.creado_en)
                      from public.entrega_archivo a
-                    where a.entrega_id = en.id and a.universidad_id = en.universidad_id and a.estado = 'subido'), '[]'::jsonb)
+                    where a.entrega_id = en.id and a.universidad_id = en.universidad_id and a.estado = 'subido'), '[]'::jsonb),
+         en.reabierta_hasta
     from public.matricula m
     join public.membresia me on me.id = m.membresia_id and me.universidad_id = m.universidad_id
     left join public.entrega en on en.membresia_id = me.id and en.evaluacion_id = e.id and en.universidad_id = e.universidad_id

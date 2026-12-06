@@ -162,6 +162,11 @@ Al crear o editar una pregunta de **opción múltiple** o **verdadero/falso**, c
 - Despliegue: solo la migración 0025 y la web (no hay cambios en Edge Functions).
 - Prueba: `supabase/tests/analitica.sql` (después de la 0025).
 
+### Accesibilidad (sin migración)
+- Auditoría con axe-core (WCAG 2.0/2.1/2.2 AA) sobre las pantallas del estudiante y del docente, en claro y oscuro, en PC y a 375 px: sin problemas pendientes.
+- Cambios: título de pestaña para las pantallas nuevas (práctica y analítica); anuncio del cambio de pantalla a lectores de pantalla; enlace «Saltar al contenido» también para estudiante y pantallas públicas; contraste de las etiquetas de alerta; sin desborde horizontal en el examen en pantallas de 380 px o menos.
+- Despliegue: solo la web.
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.

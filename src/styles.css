@@ -985,3 +985,7 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
 .barra-bajo { background: var(--alerta); }
 .barra-medio { background: #b07a00; }
 .barra-alto { background: var(--ok); }
+
+/* Borradores de preguntas con IA */
+.opciones-borrador { list-style: none; margin: .25rem 0 .5rem; padding: 0; }
+.opciones-borrador li { padding: .1rem 0; }

@@ -407,3 +407,15 @@ export type ClaseDocente = {
   id: string; universidad_id: string; curso_id: string; titulo: string; resumen: string | null; archivo: string;
   total_diapositivas: number; color: string; orden: number; publicada: boolean;
 };
+
+// ---- Preguntas con IA (migración 0026)
+export type TipoGeneracionIA = 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta' | 'mixto';
+export type PreguntaIA = {
+  id: string; universidad_id: string; trabajo_id: string; curso_id: string;
+  tipo: 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta';
+  enunciado: string; puntaje: number; tema: string | null; dificultad: Dificultad | null;
+  opciones: Opcion[]; respuestas_aceptadas: string[]; fuente: string | null;
+  estado: 'pendiente' | 'aceptada' | 'descartada';
+};
+export type UsoIA = { gasto_usd: number; trabajos_24h: number };
+export type ResultadoGeneracionIA = { trabajo_id: string; generadas: number; rechazadas: number; costo_usd: number };

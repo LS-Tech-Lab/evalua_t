@@ -23,6 +23,7 @@ const TITULOS: Array<[string, string]> = [
   ['/u/:uid/cursos/:cid/analitica', 'Analítica del curso'],
   ['/u/:uid/ver-clase/:claseId', 'Clase'],
   ['/u/:uid/estudiantes', 'Estudiantes'],
+  ['/u/:uid/banco/generar', 'Generar preguntas con IA'],
   ['/u/:uid/banco', 'Banco de preguntas'],
   ['/u/:uid/evaluaciones', 'Evaluaciones'],
   ['/u/:uid/evaluaciones/:eid', 'Evaluación'],

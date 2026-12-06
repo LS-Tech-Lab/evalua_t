@@ -8,6 +8,8 @@ type Props = {
   inicial?: Partial<DatosPregunta>;
   /** En el banco se piden tema y dificultad; dentro de un examen no. */
   conEtiquetas: boolean;
+  /** Borradores de IA: el tipo no se puede cambiar y no se ofrece «práctica» (se decide al pasar al banco). */
+  borrador?: boolean;
   etiquetaBoton: string;
   /** Devuelve un mensaje de error, o null si se guardó bien. */
   onGuardar: (d: DatosPregunta) => Promise<string | null>;
@@ -21,7 +23,7 @@ function limpiarOpcion(o: Opcion): Opcion {
   return { ...resto, texto: resto.texto.trim(), ...(f ? { feedback: f } : {}) };
 }
 
-export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, onGuardar, onCancelar }: Props) {
+export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, borrador, onGuardar, onCancelar }: Props) {
   const tipoInicial = inicial?.tipo ?? 'opcion_multiple';
   const [tipo, setTipo] = useState<TipoPregunta>(tipoInicial);
   const [enunciado, setEnunciado] = useState(inicial?.enunciado ?? '');
@@ -83,7 +85,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
       <div className="formulario fila">
         <div>
           <label htmlFor="ep-tipo">Tipo</label>
-          <select id="ep-tipo" value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoPregunta)}>
+          <select id="ep-tipo" value={tipo} disabled={borrador} onChange={(e) => cambiarTipo(e.target.value as TipoPregunta)}>
             {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
@@ -108,7 +110,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, o
         )}
       </div>
 
-      {conEtiquetas && tipo !== 'ensayo' && (
+      {conEtiquetas && !borrador && tipo !== 'ensayo' && (
         <label className="radio-linea">
           <input type="checkbox" checked={paraPractica} onChange={(e) => setParaPractica(e.target.checked)} />
           Disponible para que los estudiantes practiquen (verán la respuesta correcta al responder)

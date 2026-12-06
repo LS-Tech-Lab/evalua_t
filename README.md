@@ -244,3 +244,6 @@ Probado aquí:
 - **Una cédula, un solo código activo por universidad, y distinto entre universidades.** Así, cédula + código siempre apunta a una única membresía.
 - **El estudiante no entra a tablas.** Todo pasa por funciones del servidor con la universidad tomada de su sesión.
 - **La cookie del estudiante necesita el mismo sitio que la app.** Por eso `vercel.json` (y el proxy de Vite en desarrollo) reenvían `/api/estudiante/*` a la función.
+
+### Preguntas con IA desde un PDF (migración 0026)
+En **Banco → Generar desde PDF** el docente sube un PDF y la IA propone borradores que él acepta, edita o descarta; nada entra al banco sin su aprobación. Límites de uso y gasto, secretos, despliegue y pruebas: `docs/IA.md`. Pruebas: `supabase/tests/ia_preguntas.sql`, `npm run test:ia`. Despliegue: migración 0026, función nueva `ia-preguntas` (con JWT) y secretos `GEMINI_API_KEY` / `IA_PROVEEDOR`.

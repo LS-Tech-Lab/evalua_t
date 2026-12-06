@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante, TipoGeneracionIA, ResultadoGeneracionIA,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -217,6 +217,27 @@ export const adminEvalApi = {
     adminEval<{ solo_elegidos: boolean; habilitados: number; avisados: number }>({
       accion: 'fijar_habilitados', universidad_id, evaluacion_id, solo_elegidos, membresias,
     }),
+};
+
+// -------------------------------------------------- preguntas con IA (docente)
+
+async function ia<T>(cuerpo: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('ia-preguntas', { body: cuerpo });
+  if (error) throw new Error(await mensajeDe(error));
+  return data as T;
+}
+
+export const iaApi = {
+  /** Sube el PDF a un espacio privado y temporal, y lo manda a generar. El servidor borra el PDF al terminar. */
+  async generar(f: { universidad_id: string; curso_id: string; archivo: File; tipo: TipoGeneracionIA; cantidad: number; tema: string }) {
+    const sub = await ia<{ ruta: string; token: string }>({ accion: 'subir', universidad_id: f.universidad_id, curso_id: f.curso_id });
+    const { error } = await supabase.storage.from('fuentes_ia').uploadToSignedUrl(sub.ruta, sub.token, f.archivo, { contentType: 'application/pdf' });
+    if (error) throw new Error('No se pudo subir el PDF. Revisa que pese menos de 10 MB.');
+    return ia<ResultadoGeneracionIA>({
+      accion: 'generar', universidad_id: f.universidad_id, curso_id: f.curso_id, ruta: sub.ruta,
+      archivo_nombre: f.archivo.name, tipo: f.tipo, cantidad: f.cantidad, tema: f.tema.trim() || null,
+    });
+  },
 };
 
 // ------------------------------------------------------------ verificación pública (sin sesión)

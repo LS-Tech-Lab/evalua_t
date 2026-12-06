@@ -15,8 +15,8 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0025, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
-- `supabase/functions/` (`_shared/` + 5 funciones). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
+- `supabase/migrations/` 0001–0026, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/functions/` (`_shared/` + 6 funciones; `ia-preguntas` se despliega CON verificación de JWT). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
@@ -26,7 +26,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 ## Comandos
 ```
 npm run typecheck && npm run build   # build necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores falsos sirven)
-npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase
+npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase && npm run test:ia
 # SQL: ver sección «Pruebas» del README (todas deben pasar antes de aplicar una migración a producción)
 ```
 
@@ -37,6 +37,8 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
 - `CLASES_SECRETO` debe ser el mismo valor en los secretos de Supabase y en las variables de Vercel. El bloque «pase» de `supabase/functions/_shared/pase.ts` está copiado tal cual en `api/clase.ts` (Vercel no importa archivos entre funciones de forma fiable): cambiar uno exige cambiar el otro (`npm run test:pase` lo comprueba).
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
+
+- `supabase/functions/_shared/ia.ts` (adaptador Gemini/OpenAI/simulado) y `docs/IA.md`: la IA solo crea borradores (`pregunta_ia`); nunca escribe en `pregunta`.
 
 ## Estado
 Ver `docs/ESTADO.md`. Plan de traer los datos y funciones de eval3: `docs/PLAN_MIGRACION_EVAL3.md`.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
 import { supabase } from '../../lib/supabase';
@@ -68,7 +68,7 @@ export default function BancoPreguntas() {
   return (
     <>
       <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
-        acciones={!editando && <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button>} />
+        acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button></>} />
       {error && <p className="error" role="alert">{error}</p>}
       {cursos.length === 0 && <p className="vacio">Crea un curso primero.</p>}
 

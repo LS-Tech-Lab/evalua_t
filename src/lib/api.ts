@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante, TipoGeneracionIA, ResultadoGeneracionIA,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante, TipoGeneracionIA, ResultadoGeneracionIA, ClaseVivoEstudiante,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -178,6 +178,10 @@ export const practicaApi = {
   responder: (sesion_id: string, pregunta_id: string, valor: { opcion?: string; texto?: string }) =>
     examen<PracticaRespuesta>('practica-responder', { sesion_id, pregunta_id, valor }),
   resumen: (sesion_id: string) => examen<PracticaResumen>('practica-resumen', { sesion_id }),
+};
+
+export const clasesVivoApi = {
+  listar: (curso_id: string) => examen<ClaseVivoEstudiante[]>('clases-vivo', { curso_id }),
 };
 
 // -------------------------------------------------- talleres y reportes (docente)

@@ -419,3 +419,14 @@ export type PreguntaIA = {
 };
 export type UsoIA = { gasto_usd: number; trabajos_24h: number };
 export type ResultadoGeneracionIA = { trabajo_id: string; generadas: number; rechazadas: number; costo_usd: number };
+
+// ---- Clases en vivo (migración 0027)
+export type ClaseVivo = {
+  id: string; universidad_id: string; curso_id: string; titulo: string; descripcion: string | null;
+  inicia_en: string; duracion_min: number; enlace: string; grabacion_url: string | null; estado: 'programada' | 'cancelada';
+};
+/** Lo que ve el estudiante: el enlace viene vacío hasta 15 min antes del inicio. */
+export type ClaseVivoEstudiante = {
+  id: string; titulo: string; descripcion: string | null; inicia_en: string; duracion_min: number;
+  puede_entrar: boolean; enlace: string | null; terminada: boolean; grabacion_url: string | null;
+};

@@ -3,6 +3,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import PanelClases from '../../components/PanelClases';
 import PanelEstudiantes from '../../components/PanelEstudiantes';
+import PanelClasesVivo from './PanelClasesVivo';
 import { supabase } from '../../lib/supabase';
 import { codigoSugerido } from '../../lib/codigoCurso';
 import type { Curso, Universidad } from '../../lib/tipos';
@@ -81,6 +82,8 @@ export default function CursoDetalle() {
           <p className="suave">Cambiar el nombre, el código o el período no afecta a los estudiantes ni a las evaluaciones del curso. Los reportes que ya descargaste no cambian.</p>
         </section>
       )}
+
+      <PanelClasesVivo universidadId={uni.id} cursoId={curso.id} />
 
       <PanelPractica uni={uni} curso={curso} onCambio={setCurso} />
 

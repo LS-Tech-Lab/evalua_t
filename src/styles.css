@@ -1022,3 +1022,7 @@ html[data-texto="enorme"] { font-size: 125%; }
 :root[data-contraste="alto"] a:not(.boton) { text-decoration: underline; }
 :root[data-contraste="alto"] button:focus-visible, :root[data-contraste="alto"] a:focus-visible,
 :root[data-contraste="alto"] input:focus-visible, :root[data-contraste="alto"] select:focus-visible, :root[data-contraste="alto"] textarea:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+
+/* Clases en vivo (estudiante): aire entre una clase y la siguiente */
+.practica-oferta .lista-simple { gap: 1.1rem; }
+.practica-oferta .lista-simple p { margin: .25rem 0 0; }

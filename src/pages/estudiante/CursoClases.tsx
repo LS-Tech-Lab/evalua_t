@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ErrorApi, clasesApi, estudianteApi, practicaApi, type PerfilEstudiante } from '../../lib/api';
-import type { ClaseEstudiante } from '../../lib/tipos';
+import { ErrorApi, clasesApi, clasesVivoApi, estudianteApi, practicaApi, type PerfilEstudiante } from '../../lib/api';
+import type { ClaseEstudiante, ClaseVivoEstudiante } from '../../lib/tipos';
 import { plural } from '../../lib/util';
 import BotonTema from '../../components/BotonTema';
 import Cargando from '../../components/Cargando';
@@ -15,6 +15,7 @@ export default function CursoClases() {
   const [clases, setClases] = useState<ClaseEstudiante[] | null>(null);
   const [error, setError] = useState('');
   const [practicables, setPracticables] = useState(0);
+  const [envivo, setEnvivo] = useState<ClaseVivoEstudiante[]>([]);
 
   const cargar = useCallback(async () => {
     try {
@@ -31,6 +32,15 @@ export default function CursoClases() {
   // Si el docente cerró la práctica (404) o no hay preguntas, simplemente no se ofrece.
   useEffect(() => {
     practicaApi.opciones(cursoId ?? '').then((o) => setPracticables(o.total)).catch(() => setPracticables(0));
+  }, [cursoId]);
+
+  // Clases en vivo: se vuelve a pedir cada minuto para que el botón «Entrar» aparezca solo cuando llega la hora.
+  useEffect(() => {
+    let vivo = true;
+    const pedir = () => clasesVivoApi.listar(cursoId ?? '').then((l) => { if (vivo) setEnvivo(l); }).catch(() => { if (vivo) setEnvivo([]); });
+    void pedir();
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void pedir(); }, 60_000);
+    return () => { vivo = false; window.clearInterval(t); };
   }, [cursoId]);
 
   if (!perfil && error) {
@@ -67,6 +77,8 @@ export default function CursoClases() {
       </header>
 
       <div className="est-curso-cuerpo">
+        <ClasesEnVivo clases={envivo} />
+
         {practicables > 0 && (
           <section aria-labelledby="prc" className="practica-oferta">
             <h2 id="prc" className="est-h2">Practicar</h2>
@@ -109,5 +121,42 @@ function TarjetaClase({ c, cursoId }: { c: ClaseEstudiante; cursoId: string }) {
       </div>
       <Link className="boton primario" to={`/curso/${cursoId}/clase/${c.id}`}>{boton}</Link>
     </li>
+  );
+}
+
+const cuandoEs = (iso: string) => new Date(iso).toLocaleString('es-VE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+function ClasesEnVivo({ clases }: { clases: ClaseVivoEstudiante[] }) {
+  const proximas = clases.filter((c) => !c.terminada);
+  const grabadas = clases.filter((c) => c.terminada && c.grabacion_url).reverse();
+  if (proximas.length === 0 && grabadas.length === 0) return null;
+  return (
+    <section aria-labelledby="env" className="practica-oferta">
+      <h2 id="env" className="est-h2">Clases en vivo</h2>
+      {proximas.length > 0 && (
+        <ul className="lista-simple">
+          {proximas.map((c) => (
+            <li key={c.id}>
+              <strong>{c.titulo}</strong>
+              <div className="suave">{cuandoEs(c.inicia_en)} · {c.duracion_min} min</div>
+              {c.descripcion && <p className="suave">{c.descripcion}</p>}
+              {c.puede_entrar && c.enlace
+                ? <a className="boton primario" href={c.enlace} target="_blank" rel="noopener noreferrer">Entrar a la clase</a>
+                : <p className="suave">El botón para entrar aparece 15 minutos antes de la hora de inicio.</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {grabadas.length > 0 && (
+        <>
+          <h3>Grabaciones</h3>
+          <ul className="lista-simple">
+            {grabadas.map((c) => (
+              <li key={c.id}><a href={c.grabacion_url ?? '#'} target="_blank" rel="noopener noreferrer">{c.titulo}</a> <span className="suave">· {cuandoEs(c.inicia_en)}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

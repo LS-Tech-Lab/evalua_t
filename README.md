@@ -250,3 +250,6 @@ En **Banco → Generar desde PDF** el docente sube un PDF y la IA propone borrad
 
 ### Ajustes de lectura: tamaño del texto y alto contraste
 Botón «Aa» junto al de modo claro/oscuro (en todas las pantallas que lo tienen). Tamaño Normal / Grande / Muy grande (sube todo lo escrito en `rem`) y Alto contraste (claro y oscuro). Se guarda en el navegador; si nunca se eligió, el alto contraste sigue la preferencia del sistema (`prefers-contrast`). `public/tema.js` los aplica antes de pintar (atributos `data-texto` y `data-contraste` en `<html>`). Sin migración ni cambios de servidor.
+
+### Clases en vivo (migración 0027)
+El docente programa en el curso una clase con el enlace de Google Meet (también Zoom, Jitsi o Teams); el estudiante ve el enlace desde 15 minutos antes. No hay video propio. Detalles, despliegue y pendientes: `docs/CLASES_EN_VIVO.md`. Pruebas: `supabase/tests/clases_en_vivo.sql`.

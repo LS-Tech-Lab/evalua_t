@@ -4,6 +4,7 @@
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 //   /clases, /clase-pase, /clase-avance                       (clases interactivas del curso)
 //   /practica-opciones, /practica-iniciar, /practica-ver, /practica-responder, /practica-resumen   (modo práctica)
+//   /clases-vivo   (clases en vivo con enlace de videollamada)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
 // Las respuestas correctas no pasan por aquí: la base solo entrega preguntas sin marcas.
 import { clienteAdmin, ErrorHttp, esUuid, json, leerJson, responderError } from '../_shared/comun.ts';
@@ -370,6 +371,16 @@ Deno.serve(async (req) => {
       });
       if (error) traducir(error);
       return json(req, data);
+    }
+
+    // Clases en vivo (enlace de videollamada): el enlace solo viaja desde 15 min antes del inicio.
+    if (ruta === 'clases-vivo') {
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      const { data, error } = await admin.rpc('clases_vivo_estudiante', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
+      });
+      if (error) traducir(error);
+      return json(req, data ?? []);
     }
 
     throw new ErrorHttp(404, 'No encontrado');

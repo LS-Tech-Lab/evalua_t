@@ -57,7 +57,7 @@ export default function CursoDetalle() {
     <>
       <Encabezado
         migas={[{ texto: 'Cursos', a: '../cursos' }, { texto: curso.nombre }]} titulo={curso.nombre} sub={`${curso.codigo} · ${curso.periodo}`}
-        acciones={!editando ? <button onClick={() => void abrirEdicion()}>Editar curso</button> : undefined}
+        acciones={!editando ? <><Link className="boton" to="analitica">Analítica</Link> <button onClick={() => void abrirEdicion()}>Editar curso</button></> : undefined}
       />
       {error && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="ok" role="status">{aviso}</p>}

@@ -15,6 +15,7 @@ const LayoutUniversidad = lazy(() => import('./pages/docente/LayoutUniversidad')
 const Inicio = lazy(() => import('./pages/docente/Inicio'));
 const Cursos = lazy(() => import('./pages/docente/Cursos'));
 const CursoDetalle = lazy(() => import('./pages/docente/CursoDetalle'));
+const AnaliticaCurso = lazy(() => import('./pages/docente/AnaliticaCurso'));
 const Estudiantes = lazy(() => import('./pages/docente/Estudiantes'));
 const BancoPreguntas = lazy(() => import('./pages/docente/BancoPreguntas'));
 const Evaluaciones = lazy(() => import('./pages/docente/Evaluaciones'));
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="inicio" element={<Inicio />} />
         <Route path="cursos" element={<Cursos />} />
         <Route path="cursos/:cid" element={<CursoDetalle />} />
+        <Route path="cursos/:cid/analitica" element={<AnaliticaCurso />} />
         <Route path="estudiantes" element={<Estudiantes />} />
         <Route path="banco" element={<BancoPreguntas />} />
         <Route path="evaluaciones" element={<Evaluaciones />} />

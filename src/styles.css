@@ -973,3 +973,14 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
 .rubrica-cal-niveles { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
 .rubrica-cal-criterio .calificar-linea input:last-child { flex: 1 1 14rem; }
 .rubrica-total { font-size: 1.05rem; margin: .7rem 0; }
+
+/* ---- Analítica del curso ---- */
+.resumen-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem; margin: 1rem 0; }
+.resumen-tarjetas .panel { display: grid; gap: .2rem; margin: 0; }
+.barras-tema { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .9rem; }
+.barras-cab { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .25rem; }
+.barra-fondo { height: 12px; border-radius: 99px; background: var(--borde); overflow: hidden; }
+.barra-fondo i { display: block; height: 100%; border-radius: 99px; }
+.barra-bajo { background: var(--alerta); }
+.barra-medio { background: #d9a400; }
+.barra-alto { background: var(--ok); }

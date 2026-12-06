@@ -155,6 +155,13 @@ Al crear o editar una pregunta de **opción múltiple** o **verdadero/falso**, c
 - Despliegue: migración 0024; redesplegar `estudiante-examen` (`--no-verify-jwt`, con `_shared/`); luego subir la web.
 - Prueba: `supabase/tests/rubricas.sql` (después de la 0024).
 
+### Analítica del curso (migración 0025)
+- Pantalla del docente `Cursos > (curso) > Analítica`. Solo lectura: no tiene tablas nuevas ni toca notas.
+- Aciertos por tema (`analitica_temas`): exámenes (mejor intento de cada estudiante activo, sin ensayos; lo no respondido cuenta como fallo) y práctica. El tema sale de la pregunta del banco; sin tema o con la pregunta borrada: «Sin tema». No existe un campo «competencia» aparte: se usa el tema.
+- Estudiantes en riesgo (`analitica_riesgo`): promedio bajo el umbral (50% por defecto), evaluaciones cerradas sin presentar, caída de 20 puntos o más entre las dos últimas notas. Alto con 2 señales o más (o 2 sin presentar), medio con 1. Se puede exportar a CSV.
+- Despliegue: solo la migración 0025 y la web (no hay cambios en Edge Functions).
+- Prueba: `supabase/tests/analitica.sql` (después de la 0025).
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.

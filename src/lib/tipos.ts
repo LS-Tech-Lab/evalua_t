@@ -363,6 +363,15 @@ export type PracticaResumen = {
   por_tema: { tema: string | null; respondidas: number; aciertos: number }[];
 };
 
+// ---- Analítica del curso (migración 0025)
+export type FilaTema = { tema: string; fuente: 'examen' | 'practica'; total: number; aciertos: number };
+export type RazonRiesgo = 'promedio_bajo' | 'sin_presentar' | 'caida';
+export type EstudianteRiesgo = {
+  membresia_id: string; nombre: string; calificadas: number; promedio: number | null; faltantes: number;
+  ultima: number | null; penultima: number | null; razones: RazonRiesgo[]; nivel: 'alto' | 'medio' | 'ninguno';
+};
+export type AnaliticaRiesgo = { evaluaciones: number; estudiantes: EstudianteRiesgo[] };
+
 // ---- Rúbricas de talleres (migración 0024)
 export type RubricaNivel = { id: string; nombre: string; descripcion: string | null; puntos: number };
 export type RubricaCriterio = {

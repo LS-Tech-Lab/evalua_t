@@ -363,6 +363,26 @@ export type PracticaResumen = {
   por_tema: { tema: string | null; respondidas: number; aciertos: number }[];
 };
 
+// ---- Rúbricas de talleres (migración 0024)
+export type RubricaNivel = { id: string; nombre: string; descripcion: string | null; puntos: number };
+export type RubricaCriterio = {
+  id: string; orden: number; nombre: string; descripcion: string | null; puntos_max: number; niveles: RubricaNivel[];
+};
+export type RubricaPuntaje = { criterio_id: string; puntos: number; nivel_id: string | null; comentario: string | null };
+/** Lo que ve el docente: estructura, si ya se usó para calificar y los puntajes de todas las entregas. */
+export type RubricaDocente = {
+  criterios: RubricaCriterio[];
+  usada: boolean;
+  puntajes: (RubricaPuntaje & { entrega_id: string })[];
+};
+/** Lo que ve el estudiante: los puntajes y la nota solo aparecen con las notas publicadas. */
+export type RubricaEstudiante = {
+  criterios: RubricaCriterio[];
+  nota: number | null;
+  nota_maxima: number;
+  puntajes: RubricaPuntaje[] | null;
+};
+
 export type ClaseEstudiante = {
   id: string; titulo: string; resumen: string | null; color: string; total_diapositivas: number; orden: number;
   diapositiva: number; maxima: number; completada: boolean;

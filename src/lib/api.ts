@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -130,6 +130,8 @@ export const talleresApi = {
   detalle: (evaluacion_id: string) => examen<DetalleResultado>('detalle', { evaluacion_id }),
   avisos: () => examen<{ avisos: Aviso[] }>('avisos').then((r) => r.avisos),
   marcarAvisos: () => examen<{ ok: true }>('avisos-leidos'),
+  /** Rúbrica del taller (null si no tiene). */
+  rubrica: (evaluacion_id: string) => examen<{ rubrica: RubricaEstudiante | null }>('rubrica', { evaluacion_id }).then((r) => r.rubrica),
   quitarArchivo: (archivo_id: string) => examen<{ ok: true }>('archivo-quitar', { archivo_id }),
 
   /** Reserva el lugar, sube directo al almacenamiento y confirma. Si algo falla, no queda nada a medias. */

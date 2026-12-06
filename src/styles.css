@@ -956,3 +956,20 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
 .practica-oferta { margin-bottom: 1.5rem; padding: 1.1rem 1.25rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-tarjeta); box-shadow: var(--sombra); }
 .practica-oferta p { margin: 0 0 .8rem; color: var(--suave); }
 .est-volver-claro { color: var(--enlace); display: inline-block; margin-top: .4rem; }
+
+/* ---- Rúbricas ---- */
+.rubrica-lista { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .6rem; }
+.rubrica-criterio { padding: .7rem .9rem; border: 1px solid var(--borde); border-radius: var(--r-campo); background: var(--superficie); }
+.rubrica-cab { display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; flex-wrap: wrap; }
+.rubrica-criterio p { margin: .3rem 0 0; }
+.rubrica-niveles { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .92rem; color: var(--suave); }
+.rubrica-nivel-elegido { font-size: .92rem; }
+.rubrica-panel { margin: 1rem 0; }
+.rubrica-panel > summary { cursor: pointer; }
+.rubrica-ed-criterio { border: 1px solid var(--borde); border-radius: var(--r-campo); margin: .7rem 0; padding: .7rem .9rem; }
+.rubrica-ed-nivel { align-items: center; margin: .3rem 0; }
+.rubrica-ed-nivel input:nth-child(3) { flex: 1 1 12rem; }
+.rubrica-cal-criterio { padding: .6rem 0; border-bottom: 1px solid var(--borde); }
+.rubrica-cal-niveles { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.rubrica-cal-criterio .calificar-linea input:last-child { flex: 1 1 14rem; }
+.rubrica-total { font-size: 1.05rem; margin: .7rem 0; }

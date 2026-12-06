@@ -146,6 +146,15 @@ Al crear o editar una pregunta de **opción múltiple** o **verdadero/falso**, c
 - Despliegue: migración 0023; redesplegar `estudiante-examen` (`--no-verify-jwt`, con `_shared/`); luego subir la web.
 - Prueba: `supabase/tests/practica.sql` (después de la 0023).
 
+### Rúbricas para talleres (migración 0024)
+- Cada taller puede tener una rúbrica: hasta 12 criterios con puntos máximos y hasta 6 niveles por criterio (nombre, descripción, puntos). Se edita en la pantalla de entregas del taller.
+- Calificar con rúbrica: el docente da puntos por criterio y la nota se calcula sola (suma / total de la rúbrica × nota máxima del taller). La nota sigue en `entrega.nota`, así que reportes y avisos no cambian.
+- Una vez calificado con la rúbrica, su estructura queda bloqueada. Cambiar la nota directo o anular la calificación borra el desglose; lo anterior queda en la auditoría.
+- El estudiante ve la rúbrica antes de entregar; sus puntajes y comentarios por criterio solo con las notas publicadas.
+- Tablas nuevas: `rubrica_criterio`, `rubrica_nivel`, `entrega_criterio`. Se redefinen `calificar_entrega` y `anular_calificacion`.
+- Despliegue: migración 0024; redesplegar `estudiante-examen` (`--no-verify-jwt`, con `_shared/`); luego subir la web.
+- Prueba: `supabase/tests/rubricas.sql` (después de la 0024).
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.

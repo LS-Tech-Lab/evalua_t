@@ -1,6 +1,6 @@
 // Exámenes, talleres, notas y avisos del estudiante. Rutas (POST):
 //   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento, /salida, /justificar   (exámenes)
-//   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar   (talleres)
+//   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar, /rubrica   (talleres)
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 //   /clases, /clase-pase, /clase-avance                       (clases interactivas del curso)
 //   /practica-opciones, /practica-iniciar, /practica-ver, /practica-responder, /practica-resumen   (modo práctica)
@@ -183,6 +183,14 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.rpc('listar_talleres_estudiante', { p_membresia: membresiaId, p_universidad: universidadId });
       if (error) traducir(error);
       return json(req, { talleres: data ?? [] });
+    }
+
+    // Rúbrica del taller: la estructura siempre; los puntajes solo con las notas publicadas (lo decide la base).
+    if (ruta === 'rubrica') {
+      if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta el taller');
+      const { data, error } = await admin.rpc('rubrica_estudiante', { p_membresia: membresiaId, p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id });
+      if (error) traducir(error);
+      return json(req, { rubrica: data ?? null });
     }
 
     // La base reserva el lugar (valida ventana, cantidad, tipo y tamaño) y el navegador sube directo al almacenamiento.

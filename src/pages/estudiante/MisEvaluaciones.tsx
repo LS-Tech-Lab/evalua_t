@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorApi, estudianteApi, examenApi, talleresApi, type PerfilEstudiante } from '../../lib/api';
-import type { Aviso, EvaluacionEstudiante, ResultadoEstudiante, TallerEstudiante } from '../../lib/tipos';
+import type { Aviso, EvaluacionEstudiante, ResultadoEstudiante, RubricaEstudiante, TallerEstudiante } from '../../lib/tipos';
+import RubricaVista from '../../components/RubricaVista';
 import BotonTema from '../../components/BotonTema';
 import { fecha, numero, plural } from '../../lib/util';
 import { duracion, faltan, iniciales, nombrePropio, saludo } from '../../lib/tiempo';
@@ -282,6 +283,15 @@ function TarjetaTaller({ t }: { t: TallerEstudiante }) {
 }
 
 function TarjetaNota({ n }: { n: ResultadoEstudiante }) {
+  const [rub, setRub] = useState<RubricaEstudiante | null>(null);
+  const [verRub, setVerRub] = useState(false);
+  const [errRub, setErrRub] = useState('');
+  async function alternarRubrica() {
+    if (verRub) { setVerRub(false); return; }
+    setErrRub('');
+    try { setRub(await talleresApi.rubrica(n.evaluacion_id)); setVerRub(true); }
+    catch { setErrRub('No se pudo cargar la rúbrica.'); }
+  }
   const hay = n.presentado && n.nota != null;
   const pct = hay && n.nota_maxima > 0 ? Math.max(0, Math.min(100, (Number(n.nota) / Number(n.nota_maxima)) * 100)) : 0;
   return (
@@ -297,6 +307,13 @@ function TarjetaNota({ n }: { n: ResultadoEstudiante }) {
         </>
       ) : <span className="etiqueta alerta">{n.presentado ? 'Sin calificar' : 'No presentado'}</span>}
       {n.comentario && <p className="est-comentario">{n.comentario}</p>}
+      {n.tipo === 'taller' && hay && (
+        <>
+          <button className="boton chico" onClick={() => void alternarRubrica()} aria-expanded={verRub}>{verRub ? 'Ocultar detalle' : 'Ver detalle de la nota'}</button>
+          {errRub && <p className="error" role="alert">{errRub}</p>}
+          {verRub && (rub ? <RubricaVista criterios={rub.criterios} puntajes={rub.puntajes} /> : <p className="suave">Este taller se calificó con una sola nota.</p>)}
+        </>
+      )}
       {n.mostrar_detalle && n.presentado && <Link className="boton chico" to={`/resultado/${n.evaluacion_id}`}>Ver mis respuestas</Link>}
     </li>
   );

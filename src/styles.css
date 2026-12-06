@@ -44,7 +44,7 @@
 [data-acento="2"] { --uni: #f5b83d; }
 
 * { box-sizing: border-box; }
-body { margin: 0; font: 400 17px/1.5 var(--fuente); background: var(--fondo); color: var(--texto); -webkit-font-smoothing: antialiased; transition: background-color .2s, color .2s; }
+body { margin: 0; font: 400 1.0625rem/1.5 var(--fuente); background: var(--fondo); color: var(--texto); -webkit-font-smoothing: antialiased; transition: background-color .2s, color .2s; }
 h1, h2, h3 { font-family: var(--titulos); font-weight: 700; letter-spacing: -.015em; line-height: 1.1; margin: 0; }
 h1 { font-size: 1.9rem; margin: 1.75rem 0 1.25rem; }
 h2 { font-size: 1.2rem; margin: 2.25rem 0 .9rem; }
@@ -85,6 +85,7 @@ input[type=file] { padding: .55rem; }
 .tarjeta-centrada .boton.fantasma { margin-top: .6rem; }
 .pagina-estrecha > .boton.chico { margin: .25rem 0 .5rem; }
 .tema-flotante { position: fixed; top: 1rem; right: 1rem; z-index: 20; }
+.grupo-ajustes { display: flex; gap: .5rem; }
 .pagina-estrecha { max-width: 660px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
 .centrado { text-align: center; margin-top: 20vh; color: var(--suave); }
 .suave { color: var(--suave); font-size: .9rem; }
@@ -989,3 +990,35 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
 /* Borradores de preguntas con IA */
 .opciones-borrador { list-style: none; margin: .25rem 0 .5rem; padding: 0; }
 .opciones-borrador li { padding: .1rem 0; }
+
+/* Ajustes de lectura: tamaño del texto (todo lo que está en rem crece) y alto contraste. Los aplica public/tema.js. */
+html[data-texto="grande"] { font-size: 112.5%; }
+html[data-texto="enorme"] { font-size: 125%; }
+.ajustes { position: relative; display: inline-flex; }
+.ajustes-aa { font-weight: 800; font-size: .95rem; letter-spacing: -.02em; }
+.ajustes-panel { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 30; width: 15rem; max-width: calc(100vw - 2rem); padding: 1rem 1.1rem; background: var(--superficie); border: 1px solid var(--borde-fuerte); border-radius: var(--r-tile); box-shadow: 0 12px 32px rgba(16, 32, 64, .25); text-align: left; }
+.ajustes-panel fieldset { border: 0; margin: 0 0 .5rem; padding: 0; }
+.ajustes-panel legend { font-weight: 700; font-size: .88rem; padding: 0; margin-bottom: .25rem; }
+.ajustes-panel .radio-linea { margin: .35rem 0; }
+.ajustes-panel button.chico { margin-top: .6rem; width: 100%; }
+@media (max-width: 480px) { .ajustes-panel { position: fixed; top: 4.5rem; left: 1rem; right: 1rem; width: auto; max-width: none; } }
+
+:root[data-contraste="alto"] {
+  --fondo: #fff; --superficie: #fff; --superficie-2: #fff; --texto: #000; --suave: #1a1a1a;
+  --borde: #000; --borde-fuerte: #000; --borde-campo: #000;
+  --acento: #0a1f4d; --acento-texto: #fff; --acento-suave: #e8eefc; --enlace: #00386b;
+  --error: #8f0000; --ok: #04504a; --ok-fuerte: #04504a; --alerta: #6b2e00; --alerta-fuerte: #5a2600; --foco: #000;
+  --pri-fondo: #0a1f4d; --btn-fondo: #fff; --sombra: none; --btn-sombra: none; --btn-sombra-hover: none; --pri-sombra: none; --pri-sombra-hover: none;
+}
+:root[data-tema="oscuro"][data-contraste="alto"] {
+  --fondo: #000; --superficie: #000; --superficie-2: #000; --texto: #fff; --suave: #f0f0f0;
+  --borde: #fff; --borde-fuerte: #fff; --borde-campo: #fff;
+  --acento: #ffe14d; --acento-texto: #000; --acento-suave: #1a1a1a; --enlace: #8fd8ff;
+  --error: #ff9c94; --ok: #6ff0e2; --ok-fuerte: #6ff0e2; --alerta: #ffd37a; --alerta-fuerte: #ffd37a; --foco: #ffe14d;
+  --pri-fondo: #ffe14d; --btn-fondo: #000;
+}
+:root[data-contraste="alto"] button, :root[data-contraste="alto"] .boton, :root[data-contraste="alto"] input,
+:root[data-contraste="alto"] select, :root[data-contraste="alto"] textarea, :root[data-contraste="alto"] .panel { border-width: 2px; }
+:root[data-contraste="alto"] a:not(.boton) { text-decoration: underline; }
+:root[data-contraste="alto"] button:focus-visible, :root[data-contraste="alto"] a:focus-visible,
+:root[data-contraste="alto"] input:focus-visible, :root[data-contraste="alto"] select:focus-visible, :root[data-contraste="alto"] textarea:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }

@@ -247,3 +247,6 @@ Probado aquí:
 
 ### Preguntas con IA desde un PDF (migración 0026)
 En **Banco → Generar desde PDF** el docente sube un PDF y la IA propone borradores que él acepta, edita o descarta; nada entra al banco sin su aprobación. Límites de uso y gasto, secretos, despliegue y pruebas: `docs/IA.md`. Pruebas: `supabase/tests/ia_preguntas.sql`, `npm run test:ia`. Despliegue: migración 0026, función nueva `ia-preguntas` (con JWT) y secretos `GEMINI_API_KEY` / `IA_PROVEEDOR`.
+
+### Ajustes de lectura: tamaño del texto y alto contraste
+Botón «Aa» junto al de modo claro/oscuro (en todas las pantallas que lo tienen). Tamaño Normal / Grande / Muy grande (sube todo lo escrito en `rem`) y Alto contraste (claro y oscuro). Se guarda en el navegador; si nunca se eligió, el alto contraste sigue la preferencia del sistema (`prefers-contrast`). `public/tema.js` los aplica antes de pintar (atributos `data-texto` y `data-contraste` en `<html>`). Sin migración ni cambios de servidor.

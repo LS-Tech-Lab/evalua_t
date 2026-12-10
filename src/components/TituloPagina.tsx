@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 
 // Un título distinto por pantalla: se ve en la pestaña, en el historial y lo leen los lectores de pantalla.
@@ -13,13 +13,17 @@ const TITULOS: Array<[string, string]> = [
   ['/resultado/:evaluacionId', 'Resultado'],
   ['/curso/:cursoId', 'Clases del curso'],
   ['/curso/:cursoId/clase/:claseId', 'Clase'],
+  ['/curso/:cursoId/practica', 'Practicar'],
+  ['/practica/:sesionId', 'Práctica'],
   ['/docente/ingresar', 'Ingreso del docente'],
   ['/docente', 'Universidades'],
   ['/u/:uid/inicio', 'Inicio'],
   ['/u/:uid/cursos', 'Cursos'],
   ['/u/:uid/cursos/:cid', 'Curso'],
+  ['/u/:uid/cursos/:cid/analitica', 'Analítica del curso'],
   ['/u/:uid/ver-clase/:claseId', 'Clase'],
   ['/u/:uid/estudiantes', 'Estudiantes'],
+  ['/u/:uid/banco/generar', 'Generar preguntas con IA'],
   ['/u/:uid/banco', 'Banco de preguntas'],
   ['/u/:uid/evaluaciones', 'Evaluaciones'],
   ['/u/:uid/evaluaciones/:eid', 'Evaluación'],
@@ -29,11 +33,20 @@ const TITULOS: Array<[string, string]> = [
   ['/u/:uid/evaluaciones/:eid/en-vivo', 'En vivo'],
 ];
 
+/**
+ * Pone el título de la pestaña y, al cambiar de pantalla, lo anuncia a los lectores de pantalla
+ * (en una app de una sola página el navegador no avisa que «se cargó otra página»).
+ */
 export default function TituloPagina() {
   const { pathname } = useLocation();
+  const [anuncio, setAnuncio] = useState('');
+  const primera = useRef(true);
   useEffect(() => {
     const hallado = TITULOS.find(([patron]) => matchPath({ path: patron, end: true }, pathname));
     document.title = hallado ? `${hallado[1]} · Evalúa-T` : 'Evalúa-T · Evaluación inteligente';
+    // La carga inicial ya la lee el navegador; solo se anuncian los cambios posteriores.
+    if (primera.current) { primera.current = false; return; }
+    setAnuncio(hallado ? hallado[1] : '');
   }, [pathname]);
-  return null;
+  return <div className="solo-lectores" role="status" aria-live="polite">{anuncio}</div>;
 }

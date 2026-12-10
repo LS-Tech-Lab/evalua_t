@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante, TipoGeneracionIA, ResultadoGeneracionIA, ClaseVivoEstudiante,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -130,6 +130,8 @@ export const talleresApi = {
   detalle: (evaluacion_id: string) => examen<DetalleResultado>('detalle', { evaluacion_id }),
   avisos: () => examen<{ avisos: Aviso[] }>('avisos').then((r) => r.avisos),
   marcarAvisos: () => examen<{ ok: true }>('avisos-leidos'),
+  /** Rúbrica del taller (null si no tiene). */
+  rubrica: (evaluacion_id: string) => examen<{ rubrica: RubricaEstudiante | null }>('rubrica', { evaluacion_id }).then((r) => r.rubrica),
   quitarArchivo: (archivo_id: string) => examen<{ ok: true }>('archivo-quitar', { archivo_id }),
 
   /** Reserva el lugar, sube directo al almacenamiento y confirma. Si algo falla, no queda nada a medias. */
@@ -163,6 +165,23 @@ export const clasesApi = {
   /** keepalive: llega aunque la pestaña se cierre o se oculte. */
   avance: (clase_id: string, diapositiva: number, keepalive = false) =>
     examen<{ ok: true }>('clase-avance', { clase_id, diapositiva }, keepalive),
+};
+
+// -------------------------------------------------- modo práctica (estudiante)
+
+export const practicaApi = {
+  /** Qué se puede practicar en el curso. Falla (404) si el docente cerró la práctica. */
+  opciones: (curso_id: string) => examen<PracticaOpciones>('practica-opciones', { curso_id }),
+  iniciar: (curso_id: string, o: { tema?: string; dificultad?: string; cantidad: number; repasar_de?: string }) =>
+    examen<{ sesion_id: string }>('practica-iniciar', { curso_id, ...o }).then((r) => r.sesion_id),
+  ver: (sesion_id: string) => examen<PracticaSesion>('practica-ver', { sesion_id }),
+  responder: (sesion_id: string, pregunta_id: string, valor: { opcion?: string; texto?: string }) =>
+    examen<PracticaRespuesta>('practica-responder', { sesion_id, pregunta_id, valor }),
+  resumen: (sesion_id: string) => examen<PracticaResumen>('practica-resumen', { sesion_id }),
+};
+
+export const clasesVivoApi = {
+  listar: (curso_id: string) => examen<ClaseVivoEstudiante[]>('clases-vivo', { curso_id }),
 };
 
 // -------------------------------------------------- talleres y reportes (docente)
@@ -202,6 +221,27 @@ export const adminEvalApi = {
     adminEval<{ solo_elegidos: boolean; habilitados: number; avisados: number }>({
       accion: 'fijar_habilitados', universidad_id, evaluacion_id, solo_elegidos, membresias,
     }),
+};
+
+// -------------------------------------------------- preguntas con IA (docente)
+
+async function ia<T>(cuerpo: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('ia-preguntas', { body: cuerpo });
+  if (error) throw new Error(await mensajeDe(error));
+  return data as T;
+}
+
+export const iaApi = {
+  /** Sube el PDF a un espacio privado y temporal, y lo manda a generar. El servidor borra el PDF al terminar. */
+  async generar(f: { universidad_id: string; curso_id: string; archivo: File; tipo: TipoGeneracionIA; cantidad: number; tema: string }) {
+    const sub = await ia<{ ruta: string; token: string }>({ accion: 'subir', universidad_id: f.universidad_id, curso_id: f.curso_id });
+    const { error } = await supabase.storage.from('fuentes_ia').uploadToSignedUrl(sub.ruta, sub.token, f.archivo, { contentType: 'application/pdf' });
+    if (error) throw new Error('No se pudo subir el PDF. Revisa que pese menos de 10 MB.');
+    return ia<ResultadoGeneracionIA>({
+      accion: 'generar', universidad_id: f.universidad_id, curso_id: f.curso_id, ruta: sub.ruta,
+      archivo_nombre: f.archivo.name, tipo: f.tipo, cantidad: f.cantidad, tema: f.tema.trim() || null,
+    });
+  },
 };
 
 // ------------------------------------------------------------ verificación pública (sin sesión)

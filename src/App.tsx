@@ -5,6 +5,7 @@ import { configurado } from './lib/supabase';
 import IngresoEstudiante from './pages/estudiante/IngresoEstudiante';
 import Cargando from './components/Cargando';
 import TituloPagina from './components/TituloPagina';
+import SaltarAlContenido from './components/SaltarAlContenido';
 
 // Cada pantalla se descarga solo cuando se necesita: el estudiante no baja el código del docente.
 const CambiarClave = lazy(() => import('./pages/estudiante/CambiarClave'));
@@ -15,6 +16,8 @@ const LayoutUniversidad = lazy(() => import('./pages/docente/LayoutUniversidad')
 const Inicio = lazy(() => import('./pages/docente/Inicio'));
 const Cursos = lazy(() => import('./pages/docente/Cursos'));
 const CursoDetalle = lazy(() => import('./pages/docente/CursoDetalle'));
+const AnaliticaCurso = lazy(() => import('./pages/docente/AnaliticaCurso'));
+const GenerarPreguntas = lazy(() => import('./pages/docente/GenerarPreguntas'));
 const Estudiantes = lazy(() => import('./pages/docente/Estudiantes'));
 const BancoPreguntas = lazy(() => import('./pages/docente/BancoPreguntas'));
 const Evaluaciones = lazy(() => import('./pages/docente/Evaluaciones'));
@@ -25,6 +28,8 @@ const RendirExamen = lazy(() => import('./pages/estudiante/RendirExamen'));
 const TallerEntrega = lazy(() => import('./pages/estudiante/TallerEntrega'));
 const ResultadoDetalle = lazy(() => import('./pages/estudiante/ResultadoDetalle'));
 const CursoClases = lazy(() => import('./pages/estudiante/CursoClases'));
+const Practica = lazy(() => import('./pages/estudiante/Practica'));
+const PracticaSesion = lazy(() => import('./pages/estudiante/PracticaSesion'));
 const VerClase = lazy(() => import('./pages/estudiante/VerClase'));
 const VerClaseDocente = lazy(() => import('./pages/docente/VerClaseDocente'));
 const EntregasTaller = lazy(() => import('./pages/docente/EntregasTaller'));
@@ -51,6 +56,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<Cargando pantalla />}>
+    <SaltarAlContenido />
     <TituloPagina />
     <Routes>
       {/* Estudiante: pantalla neutra, no muestra ninguna universidad hasta validar el código */}
@@ -65,6 +71,8 @@ export default function App() {
       <Route path="/resultado/:evaluacionId" element={<ResultadoDetalle />} />
       <Route path="/curso/:cursoId" element={<CursoClases />} />
       <Route path="/curso/:cursoId/clase/:claseId" element={<VerClase />} />
+      <Route path="/curso/:cursoId/practica" element={<Practica />} />
+      <Route path="/practica/:sesionId" element={<PracticaSesion />} />
 
       {/* Docente: la universidad activa va siempre en la URL */}
       <Route path="/docente/ingresar" element={<DocenteIngresar />} />
@@ -76,8 +84,10 @@ export default function App() {
         <Route path="inicio" element={<Inicio />} />
         <Route path="cursos" element={<Cursos />} />
         <Route path="cursos/:cid" element={<CursoDetalle />} />
+        <Route path="cursos/:cid/analitica" element={<AnaliticaCurso />} />
         <Route path="estudiantes" element={<Estudiantes />} />
         <Route path="banco" element={<BancoPreguntas />} />
+        <Route path="banco/generar" element={<GenerarPreguntas />} />
         <Route path="evaluaciones" element={<Evaluaciones />} />
         <Route path="evaluaciones/:eid" element={<EvaluacionDetalle />} />
         <Route path="evaluaciones/:eid/calificar" element={<CalificarEvaluacion />} />

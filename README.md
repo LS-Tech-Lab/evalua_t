@@ -132,6 +132,41 @@ En **Entregas** del taller, junto a la nota de cada estudiante calificado aparec
 - Despliegue: solo la migración 0020 (cambia funciones de la base y añade `entrega.reabierta_hasta`); luego subir la web. No hay que redesplegar funciones de Supabase.
 - Prueba: `supabase/tests/anular_calificacion.sql` (después de la 0020).
 
+### Explicación por opción de respuesta (migración 0022)
+
+Al crear o editar una pregunta de **opción múltiple** o **verdadero/falso**, cada opción tiene una casilla opcional «¿Por qué?» (hasta 500 caracteres) para explicar por qué es correcta o incorrecta. El texto vive dentro de `opciones`, así que se copia solo al agregar la pregunta del banco a un examen. **Mientras el estudiante rinde no lo recibe**: solo sale por «Tus errores» y «Ver mis respuestas», y únicamente cuando el docente permite ver las correctas (`mostrar_correctas`). Las preguntas que ya existen no cambian y los exámenes ya armados no reciben explicaciones nuevas (hay que editarlas dentro del examen).
+
+- Despliegue: la migración 0022 (redefine `validar_contenido_pregunta`, `resultado_intento` y `detalle_resultado`; no hay tablas nuevas ni cambios de permisos); luego subir la web. No hay que redesplegar funciones de Supabase.
+- Prueba: `supabase/tests/feedback_opcion.sql` (después de la 0022).
+
+### Modo Práctica (migración 0023)
+- El estudiante practica con preguntas del banco que el docente haya marcado «Disponible para practicar» (`pregunta.para_practica`, por defecto apagado). Sin tiempo y sin nota; al responder ve la respuesta correcta y las explicaciones.
+- Interruptor por curso: `curso.practica_abierta` (en el detalle del curso). Si está cerrado, el estudiante no ve la sección «Practicar».
+- Tablas nuevas `practica_sesion` y `practica_respuesta` (separadas de intentos y notas; no tocan calificaciones). Máximo 30 preguntas por sesión; el ensayo no entra.
+- Despliegue: migración 0023; redesplegar `estudiante-examen` (`--no-verify-jwt`, con `_shared/`); luego subir la web.
+- Prueba: `supabase/tests/practica.sql` (después de la 0023).
+
+### Rúbricas para talleres (migración 0024)
+- Cada taller puede tener una rúbrica: hasta 12 criterios con puntos máximos y hasta 6 niveles por criterio (nombre, descripción, puntos). Se edita en la pantalla de entregas del taller.
+- Calificar con rúbrica: el docente da puntos por criterio y la nota se calcula sola (suma / total de la rúbrica × nota máxima del taller). La nota sigue en `entrega.nota`, así que reportes y avisos no cambian.
+- Una vez calificado con la rúbrica, su estructura queda bloqueada. Cambiar la nota directo o anular la calificación borra el desglose; lo anterior queda en la auditoría.
+- El estudiante ve la rúbrica antes de entregar; sus puntajes y comentarios por criterio solo con las notas publicadas.
+- Tablas nuevas: `rubrica_criterio`, `rubrica_nivel`, `entrega_criterio`. Se redefinen `calificar_entrega` y `anular_calificacion`.
+- Despliegue: migración 0024; redesplegar `estudiante-examen` (`--no-verify-jwt`, con `_shared/`); luego subir la web.
+- Prueba: `supabase/tests/rubricas.sql` (después de la 0024).
+
+### Analítica del curso (migración 0025)
+- Pantalla del docente `Cursos > (curso) > Analítica`. Solo lectura: no tiene tablas nuevas ni toca notas.
+- Aciertos por tema (`analitica_temas`): exámenes (mejor intento de cada estudiante activo, sin ensayos; lo no respondido cuenta como fallo) y práctica. El tema sale de la pregunta del banco; sin tema o con la pregunta borrada: «Sin tema». No existe un campo «competencia» aparte: se usa el tema.
+- Estudiantes en riesgo (`analitica_riesgo`): promedio bajo el umbral (50% por defecto), evaluaciones cerradas sin presentar, caída de 20 puntos o más entre las dos últimas notas. Alto con 2 señales o más (o 2 sin presentar), medio con 1. Se puede exportar a CSV.
+- Despliegue: solo la migración 0025 y la web (no hay cambios en Edge Functions).
+- Prueba: `supabase/tests/analitica.sql` (después de la 0025).
+
+### Accesibilidad (sin migración)
+- Auditoría con axe-core (WCAG 2.0/2.1/2.2 AA) sobre las pantallas del estudiante y del docente, en claro y oscuro, en PC y a 375 px: sin problemas pendientes.
+- Cambios: título de pestaña para las pantallas nuevas (práctica y analítica); anuncio del cambio de pantalla a lectores de pantalla; enlace «Saltar al contenido» también para estudiante y pantallas públicas; contraste de las etiquetas de alerta; sin desborde horizontal en el examen en pantallas de 380 px o menos.
+- Despliegue: solo la web.
+
 ## Primer uso
 
 Entra en `/docente/ingresar`, escanea el QR con una aplicación autenticadora y escribe el código. Después: elige universidad → crea un curso → ábrelo → agrega estudiantes (manual o CSV) → descarga la lista de códigos (se muestra **una sola vez**). El estudiante entra desde la página principal con su cédula y su código.
@@ -209,3 +244,12 @@ Probado aquí:
 - **Una cédula, un solo código activo por universidad, y distinto entre universidades.** Así, cédula + código siempre apunta a una única membresía.
 - **El estudiante no entra a tablas.** Todo pasa por funciones del servidor con la universidad tomada de su sesión.
 - **La cookie del estudiante necesita el mismo sitio que la app.** Por eso `vercel.json` (y el proxy de Vite en desarrollo) reenvían `/api/estudiante/*` a la función.
+
+### Preguntas con IA desde un PDF (migración 0026)
+En **Banco → Generar desde PDF** el docente sube un PDF y la IA propone borradores que él acepta, edita o descarta; nada entra al banco sin su aprobación. Límites de uso y gasto, secretos, despliegue y pruebas: `docs/IA.md`. Pruebas: `supabase/tests/ia_preguntas.sql`, `npm run test:ia`. Despliegue: migración 0026, función nueva `ia-preguntas` (con JWT) y secretos `GEMINI_API_KEY` / `IA_PROVEEDOR`.
+
+### Ajustes de lectura: tamaño del texto y alto contraste
+Botón «Aa» junto al de modo claro/oscuro (en todas las pantallas que lo tienen). Tamaño Normal / Grande / Muy grande (sube todo lo escrito en `rem`) y Alto contraste (claro y oscuro). Se guarda en el navegador; si nunca se eligió, el alto contraste sigue la preferencia del sistema (`prefers-contrast`). `public/tema.js` los aplica antes de pintar (atributos `data-texto` y `data-contraste` en `<html>`). Sin migración ni cambios de servidor.
+
+### Clases en vivo (migración 0027)
+El docente programa en el curso una clase con el enlace de Google Meet (también Zoom, Jitsi o Teams); el estudiante ve el enlace desde 15 minutos antes. No hay video propio. Detalles, despliegue y pendientes: `docs/CLASES_EN_VIVO.md`. Pruebas: `supabase/tests/clases_en_vivo.sql`.

@@ -1,8 +1,10 @@
 // Exámenes, talleres, notas y avisos del estudiante. Rutas (POST):
 //   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento, /salida, /justificar   (exámenes)
-//   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar   (talleres)
+//   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar, /rubrica   (talleres)
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 //   /clases, /clase-pase, /clase-avance                       (clases interactivas del curso)
+//   /practica-opciones, /practica-iniciar, /practica-ver, /practica-responder, /practica-resumen   (modo práctica)
+//   /clases-vivo   (clases en vivo con enlace de videollamada)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
 // Las respuestas correctas no pasan por aquí: la base solo entrega preguntas sin marcas.
 import { clienteAdmin, ErrorHttp, esUuid, json, leerJson, responderError } from '../_shared/comun.ts';
@@ -28,6 +30,10 @@ const ERRORES: Record<string, [number, string]> = {
   entrega_calificada: [409, 'Tu entrega ya fue calificada y no se puede cambiar.'],
   archivo_invalido: [404, 'No se encontró ese archivo.'],
   clase_no_disponible: [404, 'Esta clase no está disponible para ti.'],
+  practica_cerrada: [404, 'La práctica no está disponible en este curso.'],
+  practica_sin_preguntas: [404, 'No hay preguntas para practicar con esas opciones. Prueba con otro tema o dificultad.'],
+  practica_sesion_invalida: [404, 'No se encontró esa sesión de práctica.'],
+  practica_ya_respondida: [409, 'Ya respondiste esta pregunta.'],
 };
 
 function traducir(e: { message?: string } | null): never {
@@ -180,6 +186,14 @@ Deno.serve(async (req) => {
       return json(req, { talleres: data ?? [] });
     }
 
+    // Rúbrica del taller: la estructura siempre; los puntajes solo con las notas publicadas (lo decide la base).
+    if (ruta === 'rubrica') {
+      if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta el taller');
+      const { data, error } = await admin.rpc('rubrica_estudiante', { p_membresia: membresiaId, p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id });
+      if (error) traducir(error);
+      return json(req, { rubrica: data ?? null });
+    }
+
     // La base reserva el lugar (valida ventana, cantidad, tipo y tamaño) y el navegador sube directo al almacenamiento.
     if (ruta === 'archivo-preparar') {
       if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta el taller');
@@ -295,6 +309,78 @@ Deno.serve(async (req) => {
       });
       if (error) traducir(error);
       return json(req, { ok: true });
+    }
+
+    // ------------------------------------------------------------ modo práctica
+    // Preguntas del banco que el docente marcó para practicar: sin nota ni tiempo. La respuesta correcta y las
+    // explicaciones se entregan solo DESPUÉS de responder cada pregunta (lo decide la base, no esta función).
+    if (ruta === 'practica-opciones') {
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      const { data, error } = await admin.rpc('practica_opciones', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    if (ruta === 'practica-iniciar') {
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      const cantidad = cuerpo.cantidad === undefined ? 10 : Number(cuerpo.cantidad);
+      if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 30) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      const tema = typeof cuerpo.tema === 'string' && cuerpo.tema.trim() ? cuerpo.tema.trim() : null;
+      if (tema !== null && tema.length > 80) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      const dificultad = typeof cuerpo.dificultad === 'string' && cuerpo.dificultad ? cuerpo.dificultad : null;
+      if (dificultad !== null && !['facil', 'media', 'dificil'].includes(dificultad)) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      const repasar = cuerpo.repasar_de === undefined || cuerpo.repasar_de === null ? null : cuerpo.repasar_de;
+      if (repasar !== null && !esUuid(repasar)) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      const { data, error } = await admin.rpc('practica_iniciar', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
+        p_tema: tema, p_dificultad: dificultad, p_cantidad: cantidad, p_repasar_de: repasar,
+      });
+      if (error) traducir(error);
+      return json(req, { sesion_id: data });
+    }
+
+    if (ruta === 'practica-ver') {
+      if (!esUuid(cuerpo.sesion_id)) throw new ErrorHttp(400, 'Falta la sesión de práctica');
+      const { data, error } = await admin.rpc('practica_ver', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_sesion: cuerpo.sesion_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    if (ruta === 'practica-responder') {
+      if (!esUuid(cuerpo.sesion_id) || !esUuid(cuerpo.pregunta_id)) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      const v = cuerpo.valor;
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      for (const dato of Object.values(v as Record<string, unknown>)) {
+        if (typeof dato !== 'string' || dato.length > 500) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+      }
+      const { data, error } = await admin.rpc('practica_responder', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_sesion: cuerpo.sesion_id, p_pregunta: cuerpo.pregunta_id, p_valor: v,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    if (ruta === 'practica-resumen') {
+      if (!esUuid(cuerpo.sesion_id)) throw new ErrorHttp(400, 'Falta la sesión de práctica');
+      const { data, error } = await admin.rpc('practica_resumen', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_sesion: cuerpo.sesion_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    // Clases en vivo (enlace de videollamada): el enlace solo viaja desde 15 min antes del inicio.
+    if (ruta === 'clases-vivo') {
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      const { data, error } = await admin.rpc('clases_vivo_estudiante', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
+      });
+      if (error) traducir(error);
+      return json(req, data ?? []);
     }
 
     throw new ErrorHttp(404, 'No encontrado');

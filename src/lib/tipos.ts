@@ -1,6 +1,7 @@
 export type Universidad = { id: string; nombre: string; sigla: string };
 
-export type Curso = { id: string; universidad_id: string; nombre: string; codigo: string; periodo: string; estado: string };
+/** `practica_abierta`: si es falso, ningún estudiante del curso puede usar el Modo Práctica. */
+export type Curso = { id: string; universidad_id: string; nombre: string; codigo: string; periodo: string; estado: string; practica_abierta: boolean };
 
 export type CursoResumen = { id: string; codigo: string; nombre: string };
 
@@ -29,7 +30,8 @@ export type ResultadoFila = {
 export type TipoPregunta = 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta' | 'ensayo' | 'numerica' | 'calculada_opcion';
 export type Dificultad = 'facil' | 'media' | 'dificil';
 
-export type Opcion = { id: string; texto: string; correcta: boolean };
+/** `feedback`: explicación opcional (hasta 500 caracteres) de por qué la opción es correcta o incorrecta. */
+export type Opcion = { id: string; texto: string; correcta: boolean; feedback?: string };
 
 /** Contenido de una pregunta (banco o examen): lo que edita el docente. */
 export type ContenidoPregunta = {
@@ -46,6 +48,8 @@ export type Pregunta = ContenidoPregunta & {
   curso_id: string;
   tema: string | null;
   dificultad: Dificultad | null;
+  /** Si es verdadero, los estudiantes pueden practicar con ella (Modo Práctica). Por defecto, falso. */
+  para_practica: boolean;
 };
 
 export type Evaluacion = {
@@ -165,7 +169,7 @@ export type ResultadoIntento = {
   puntos_obtenidos: number | null;
   puntos_posibles: number;
   partes: { seccion: string; titulo: string; obtenidos: number; posibles: number }[];
-  errores: { enunciado: string; tipo: TipoPregunta; tu_respuesta: string | null; correcta: string | null; puntaje_max: number }[];
+  errores: { enunciado: string; tipo: TipoPregunta; tu_respuesta: string | null; correcta: string | null; feedback_tu_respuesta?: string | null; feedback_correcta?: string | null; puntaje_max: number }[];
 };
 
 export type DatosIntento = {
@@ -247,7 +251,7 @@ export type DetalleResultado = {
   titulo: string;
   nota: number | null;
   nota_maxima: number;
-  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null; correcta?: string | null }[];
+  preguntas: { enunciado: string; tipo: TipoPregunta; puntaje_max: number; puntaje: number | null; respuesta: string | null; comentario: string | null; correcta?: string | null; feedback_tu_respuesta?: string | null; feedback_correcta?: string | null }[];
 };
 
 export type Aviso = {
@@ -315,6 +319,79 @@ export type ResultadoVerificacion =
 // ------------------------------------------------------------------ clases interactivas
 
 /** Lo que ve el estudiante de una clase de su curso (el servidor ya filtró por matrícula y publicación). */
+// ------------------------------------------------------------ Modo Práctica (estudiante)
+
+export type PracticaOpciones = {
+  total: number;
+  temas: { tema: string; total: number }[];
+  dificultades: Partial<Record<Dificultad, number>>;
+};
+
+/** Pregunta tal como la recibe el estudiante: sin marca de correcta ni explicaciones. */
+export type PracticaPregunta = {
+  id: string;
+  tipo: 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta';
+  enunciado: string;
+  opciones: { id: string; texto: string }[];
+};
+
+/** Lo que se muestra DESPUÉS de responder una pregunta. */
+export type PracticaCorreccion = {
+  correcta: boolean;
+  respuesta_correcta: string | null;
+  feedback_tu_respuesta: string | null;
+  feedback_correcta: string | null;
+};
+
+export type PracticaRespondida = PracticaCorreccion & { pregunta: string; valor: { opcion?: string; texto?: string } };
+
+export type PracticaSesion = {
+  sesion_id: string;
+  curso_id: string;
+  total: number;
+  preguntas: PracticaPregunta[];
+  respondidas: PracticaRespondida[];
+};
+
+export type PracticaRespuesta = PracticaCorreccion & { respondidas: number; total: number; terminada: boolean };
+
+export type PracticaResumen = {
+  total: number;
+  respondidas: number;
+  aciertos: number;
+  fallos: number;
+  por_tema: { tema: string | null; respondidas: number; aciertos: number }[];
+};
+
+// ---- Analítica del curso (migración 0025)
+export type FilaTema = { tema: string; fuente: 'examen' | 'practica'; total: number; aciertos: number };
+export type RazonRiesgo = 'promedio_bajo' | 'sin_presentar' | 'caida';
+export type EstudianteRiesgo = {
+  membresia_id: string; nombre: string; calificadas: number; promedio: number | null; faltantes: number;
+  ultima: number | null; penultima: number | null; razones: RazonRiesgo[]; nivel: 'alto' | 'medio' | 'ninguno';
+};
+export type AnaliticaRiesgo = { evaluaciones: number; estudiantes: EstudianteRiesgo[] };
+
+// ---- Rúbricas de talleres (migración 0024)
+export type RubricaNivel = { id: string; nombre: string; descripcion: string | null; puntos: number };
+export type RubricaCriterio = {
+  id: string; orden: number; nombre: string; descripcion: string | null; puntos_max: number; niveles: RubricaNivel[];
+};
+export type RubricaPuntaje = { criterio_id: string; puntos: number; nivel_id: string | null; comentario: string | null };
+/** Lo que ve el docente: estructura, si ya se usó para calificar y los puntajes de todas las entregas. */
+export type RubricaDocente = {
+  criterios: RubricaCriterio[];
+  usada: boolean;
+  puntajes: (RubricaPuntaje & { entrega_id: string })[];
+};
+/** Lo que ve el estudiante: los puntajes y la nota solo aparecen con las notas publicadas. */
+export type RubricaEstudiante = {
+  criterios: RubricaCriterio[];
+  nota: number | null;
+  nota_maxima: number;
+  puntajes: RubricaPuntaje[] | null;
+};
+
 export type ClaseEstudiante = {
   id: string; titulo: string; resumen: string | null; color: string; total_diapositivas: number; orden: number;
   diapositiva: number; maxima: number; completada: boolean;
@@ -329,4 +406,27 @@ export type PaseClase = {
 export type ClaseDocente = {
   id: string; universidad_id: string; curso_id: string; titulo: string; resumen: string | null; archivo: string;
   total_diapositivas: number; color: string; orden: number; publicada: boolean;
+};
+
+// ---- Preguntas con IA (migración 0026)
+export type TipoGeneracionIA = 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta' | 'mixto';
+export type PreguntaIA = {
+  id: string; universidad_id: string; trabajo_id: string; curso_id: string;
+  tipo: 'opcion_multiple' | 'verdadero_falso' | 'respuesta_corta';
+  enunciado: string; puntaje: number; tema: string | null; dificultad: Dificultad | null;
+  opciones: Opcion[]; respuestas_aceptadas: string[]; fuente: string | null;
+  estado: 'pendiente' | 'aceptada' | 'descartada';
+};
+export type UsoIA = { gasto_usd: number; trabajos_24h: number };
+export type ResultadoGeneracionIA = { trabajo_id: string; generadas: number; rechazadas: number; costo_usd: number };
+
+// ---- Clases en vivo (migración 0027)
+export type ClaseVivo = {
+  id: string; universidad_id: string; curso_id: string; titulo: string; descripcion: string | null;
+  inicia_en: string; duracion_min: number; enlace: string; grabacion_url: string | null; estado: 'programada' | 'cancelada';
+};
+/** Lo que ve el estudiante: el enlace viene vacío hasta 15 min antes del inicio. */
+export type ClaseVivoEstudiante = {
+  id: string; titulo: string; descripcion: string | null; inicia_en: string; duracion_min: number;
+  puede_entrar: boolean; enlace: string | null; terminada: boolean; grabacion_url: string | null;
 };

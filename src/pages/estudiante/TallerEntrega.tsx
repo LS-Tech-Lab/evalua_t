@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorApi, talleresApi } from '../../lib/api';
-import type { TallerEstudiante } from '../../lib/tipos';
+import type { RubricaEstudiante, TallerEstudiante } from '../../lib/tipos';
+import RubricaVista from '../../components/RubricaVista';
 import { fecha, plural } from '../../lib/util';
 import { duracion, faltan } from '../../lib/tiempo';
 import Cargando from '../../components/Cargando';
@@ -17,6 +18,7 @@ export default function TallerEntrega() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [subiendo, setSubiendo] = useState(false);
+  const [rubrica, setRubrica] = useState<RubricaEstudiante | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
 
   const alFallar = useCallback((e: unknown) => {
@@ -31,6 +33,10 @@ export default function TallerEntrega() {
     } catch (e) { alFallar(e); }
   }, [evaluacionId, alFallar]);
   useEffect(() => { void cargar(); }, [cargar]);
+  // La rúbrica es un extra: si falla, el taller se entrega igual.
+  useEffect(() => {
+    if (evaluacionId) talleresApi.rubrica(evaluacionId).then(setRubrica).catch(() => setRubrica(null));
+  }, [evaluacionId]);
 
   if (t === undefined) return error ? <main className="tarjeta-centrada"><p className="error" role="alert">{error}</p></main> : <Cargando pantalla />;
   if (t === null) return (
@@ -84,6 +90,12 @@ export default function TallerEntrega() {
             <span><IconoArchivo /> Hasta {plural(t.max_archivos, 'archivo', 'archivos')}, de máximo {t.tam_max_mb} MB cada uno</span>
           </div>
           {t.instrucciones && <p className="instrucciones" style={{ whiteSpace: 'pre-wrap' }}>{t.instrucciones}</p>}
+          {rubrica && (
+            <details className="nota-plegable" open>
+              <summary>Rúbrica: así se calificará</summary>
+              <RubricaVista criterios={rubrica.criterios} puntajes={rubrica.puntajes} />
+            </details>
+          )}
           <details className="nota-plegable">
             <summary>Tipos de archivo permitidos</summary>
             <p>PDF, Word, Excel, PowerPoint, OpenDocument, TXT, CSV, PNG, JPG, ZIP, bases de datos (.db, .sqlite, .sqlite3, .db3) y .sql.</p>

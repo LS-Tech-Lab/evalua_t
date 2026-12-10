@@ -3,7 +3,9 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { adminEvalApi } from '../../lib/api';
 import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
-import type { EntregaFila, Evaluacion, Universidad } from '../../lib/tipos';
+import type { EntregaFila, Evaluacion, RubricaDocente, Universidad } from '../../lib/tipos';
+import EditorRubrica from '../../components/EditorRubrica';
+import CalificarRubrica from '../../components/CalificarRubrica';
 import { aLocal, deLocal, fecha, mensajeError, numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
@@ -18,6 +20,7 @@ export default function EntregasTaller() {
   const [filas, setFilas] = useState<EntregaFila[]>([]);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [rubrica, setRubrica] = useState<RubricaDocente>({ criterios: [], usada: false, puntajes: [] });
 
   const cargar = useCallback(async () => {
     const { data: e } = await supabase.from('evaluacion').select('*').eq('id', eid ?? '').eq('universidad_id', uni.id).eq('tipo', 'taller').maybeSingle();
@@ -25,6 +28,8 @@ export default function EntregasTaller() {
     if (!e) return;
     const { data, error: er } = await supabase.rpc('entregas_taller', { p_evaluacion: e.id });
     if (er) setError(mensajeError(er, 'No se pudieron cargar las entregas.')); else setFilas((data ?? []) as EntregaFila[]);
+    const { data: r } = await supabase.rpc('rubrica_docente', { p_evaluacion: e.id });
+    if (r) setRubrica(r as RubricaDocente);
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
@@ -66,6 +71,12 @@ export default function EntregasTaller() {
       </div>
       <p className="error" role="alert">{error}</p>
       <p className="ok" role="status">{aviso}</p>
+      <details className="panel rubrica-panel" open={rubrica.criterios.length > 0 || undefined}>
+        <summary><strong>Rúbrica</strong> <span className="suave">{rubrica.criterios.length === 0 ? 'Sin rúbrica' : `${rubrica.criterios.length} criterios`}</span></summary>
+        <EditorRubrica key={JSON.stringify(rubrica.criterios) + String(rubrica.usada)} evaluacionId={ev.id}
+          inicial={rubrica.criterios} bloqueada={rubrica.usada} onGuardada={cargar} />
+        {rubrica.usada && rubrica.criterios.length > 0 && <p className="suave">Criterios: {rubrica.criterios.map((c) => `${c.nombre} (${numero(c.puntos_max)})`).join(' · ')}</p>}
+      </details>
       <p className="acciones">
         {ev.notas_publicadas
           ? <><span className="etiqueta ok">Notas publicadas</span><button onClick={() => void publicar(false)}>Ocultar notas</button></>
@@ -97,7 +108,7 @@ export default function EntregasTaller() {
                   )}
                 </td>
                 <td>{f.entrega_id && f.archivos.length > 0
-                  ? <Calificar key={f.entrega_id + String(f.nota)} f={f} max={ev.nota_maxima} cierre={ev.cierra_en} onListo={cargar} onAnulada={(m) => setAviso(m)} />
+                  ? <Calificar key={f.entrega_id + String(f.nota)} f={f} max={ev.nota_maxima} cierre={ev.cierra_en} rubrica={rubrica} onListo={cargar} onAnulada={(m) => setAviso(m)} />
                   : <span className="suave">—</span>}</td>
               </tr>
             ))}
@@ -108,12 +119,15 @@ export default function EntregasTaller() {
   );
 }
 
-function Calificar({ f, max, cierre, onListo, onAnulada }: { f: EntregaFila; max: number; cierre: string | null; onListo: () => Promise<void>; onAnulada: (mensaje: string) => void }) {
+function Calificar({ f, max, cierre, rubrica, onListo, onAnulada }: { f: EntregaFila; max: number; cierre: string | null; rubrica: RubricaDocente; onListo: () => Promise<void>; onAnulada: (mensaje: string) => void }) {
   const [nota, setNota] = useState(f.nota == null ? '' : String(f.nota));
   const [coment, setComent] = useState(f.comentario ?? '');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [anulando, setAnulando] = useState(false);
+  const [conRubrica, setConRubrica] = useState(false);
+  const hayRubrica = rubrica.criterios.length > 0;
+  const previos = rubrica.puntajes.filter((p) => p.entrega_id === f.entrega_id);
 
   async function guardar() {
     const n = Number(nota.replace(',', '.'));
@@ -124,8 +138,34 @@ function Calificar({ f, max, cierre, onListo, onAnulada }: { f: EntregaFila; max
     if (er) setError(mensajeError(er, 'No se pudo guardar la nota.')); else await onListo();
   }
 
+  if (hayRubrica && f.entrega_id && previos.length > 0 || hayRubrica && f.nota == null) {
+    return (
+      <div className="calificar-linea">
+        {f.nota != null && <span><b>{numero(f.nota)}</b> <span className="suave">/ {numero(max)} (rúbrica)</span></span>}
+        {f.comentario && <span className="suave">{f.comentario}</span>}
+        <button className="primario" onClick={() => setConRubrica((v) => !v)} aria-expanded={conRubrica}>{f.nota == null ? 'Calificar con rúbrica' : 'Recalificar'}</button>
+        {f.nota != null && <button onClick={() => setAnulando((v) => !v)} aria-expanded={anulando}>Anular calificación</button>}
+        {conRubrica && f.entrega_id && (
+          <CalificarRubrica entregaId={f.entrega_id} nombre={f.nombre} criterios={rubrica.criterios} previos={previos} notaMaxima={max}
+            comentarioInicial={f.comentario ?? ''} onListo={onListo} onCancelar={() => setConRubrica(false)} />
+        )}
+        {anulando && f.entrega_id && (
+          <AnularCalificacion f={f} cierre={cierre} onCancelar={() => setAnulando(false)}
+            onListo={async (m) => { onAnulada(m); await onListo(); }} />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="calificar-linea">
+      {hayRubrica && f.nota != null && (
+        <button className="chico" onClick={() => setConRubrica((v) => !v)} aria-expanded={conRubrica}>Calificar con rúbrica</button>
+      )}
+      {hayRubrica && conRubrica && f.entrega_id && (
+        <CalificarRubrica entregaId={f.entrega_id} nombre={f.nombre} criterios={rubrica.criterios} previos={previos} notaMaxima={max}
+          comentarioInicial={f.comentario ?? ''} onListo={onListo} onCancelar={() => setConRubrica(false)} />
+      )}
       <input aria-label={`Nota de ${f.nombre}`} inputMode="decimal" value={nota} onChange={(e) => setNota(e.target.value)} style={{ width: '5rem' }} placeholder={`/ ${numero(max)}`} />
       <input aria-label={`Comentario para ${f.nombre}`} value={coment} onChange={(e) => setComent(e.target.value)} maxLength={1000} placeholder="Comentario (opcional)" />
       <button className="primario" onClick={() => void guardar()} disabled={guardando}>{f.nota == null ? 'Calificar' : 'Actualizar'}</button>

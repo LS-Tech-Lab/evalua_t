@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
 import { supabase } from '../../lib/supabase';
@@ -49,6 +49,15 @@ export default function BancoPreguntas() {
     return null;
   }
 
+  /** Marca o desmarca para práctica las preguntas que se ven (respeta los filtros: curso, tema, dificultad). */
+  async function marcarPractica(ids: string[], valor: boolean) {
+    if (ids.length === 0) return;
+    setError('');
+    const { error: e } = await supabase.from('pregunta').update({ para_practica: valor }).in('id', ids).eq('universidad_id', uni.id);
+    if (e) setError(mensajeError(e, 'No se pudo actualizar la práctica.'));
+    else await cargar();
+  }
+
   async function borrar(p: Pregunta) {
     if (!confirm('¿Eliminar esta pregunta del banco? Los exámenes que ya la usan conservan su copia.')) return;
     const { error: e } = await supabase.from('pregunta').delete().eq('id', p.id).eq('universidad_id', uni.id);
@@ -59,7 +68,7 @@ export default function BancoPreguntas() {
   return (
     <>
       <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
-        acciones={!editando && <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button>} />
+        acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button></>} />
       {error && <p className="error" role="alert">{error}</p>}
       {cursos.length === 0 && <p className="vacio">Crea un curso primero.</p>}
 
@@ -102,6 +111,21 @@ export default function BancoPreguntas() {
         </section>
       ) : null}
 
+      {preguntas && preguntas.length > 0 && (() => {
+        const elegibles = preguntas.filter((p) => p.tipo !== 'ensayo');
+        const sinMarcar = elegibles.filter((p) => !p.para_practica).map((p) => p.id);
+        const marcadas = elegibles.filter((p) => p.para_practica).map((p) => p.id);
+        return (
+          <div className="panel acciones" role="group" aria-label="Práctica de estudiantes">
+            <span className="suave">Práctica: {marcadas.length} de {elegibles.length} preguntas mostradas habilitadas.</span>
+            <button disabled={sinMarcar.length === 0} onClick={() => {
+              if (confirm(`¿Habilitar ${sinMarcar.length} preguntas para práctica? Los estudiantes verán la respuesta correcta al responderlas.`)) void marcarPractica(sinMarcar, true);
+            }}>Habilitar las mostradas</button>
+            <button disabled={marcadas.length === 0} onClick={() => void marcarPractica(marcadas, false)}>Quitar las mostradas</button>
+          </div>
+        );
+      })()}
+
       {!preguntas ? <Cargando /> : preguntas.length === 0 ? (
         <p className="vacio">No hay preguntas con esos filtros.</p>
       ) : (
@@ -113,6 +137,7 @@ export default function BancoPreguntas() {
                 <span className="etiqueta">{codigoCurso(p.curso_id)}</span>
                 {p.dificultad && <span className="etiqueta">{DIFICULTADES[p.dificultad as Dificultad]}</span>}
                 {p.tema && <span className="etiqueta">{p.tema}</span>}
+                {p.para_practica && <span className="etiqueta">Práctica</span>}
                 <span className="suave">{numero(p.puntaje)} pt</span>
               </div>
               <p className="enunciado">{p.enunciado}</p>

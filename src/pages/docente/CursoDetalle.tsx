@@ -3,6 +3,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import PanelClases from '../../components/PanelClases';
 import PanelEstudiantes from '../../components/PanelEstudiantes';
+import PanelClasesVivo from './PanelClasesVivo';
 import { supabase } from '../../lib/supabase';
 import { codigoSugerido } from '../../lib/codigoCurso';
 import type { Curso, Universidad } from '../../lib/tipos';
@@ -57,7 +58,7 @@ export default function CursoDetalle() {
     <>
       <Encabezado
         migas={[{ texto: 'Cursos', a: '../cursos' }, { texto: curso.nombre }]} titulo={curso.nombre} sub={`${curso.codigo} · ${curso.periodo}`}
-        acciones={!editando ? <button onClick={() => void abrirEdicion()}>Editar curso</button> : undefined}
+        acciones={!editando ? <><Link className="boton" to="analitica">Analítica</Link> <button onClick={() => void abrirEdicion()}>Editar curso</button></> : undefined}
       />
       {error && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="ok" role="status">{aviso}</p>}
@@ -82,10 +83,51 @@ export default function CursoDetalle() {
         </section>
       )}
 
+      <PanelClasesVivo universidadId={uni.id} cursoId={curso.id} />
+
+      <PanelPractica uni={uni} curso={curso} onCambio={setCurso} />
+
       <PanelClases uni={uni} cursoId={curso.id} />
 
       <h2>Estudiantes</h2>
       <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />
     </>
+  );
+}
+
+/** Interruptor de práctica del curso y cuántas preguntas del banco están habilitadas. */
+function PanelPractica({ uni, curso, onCambio }: { uni: { id: string }; curso: Curso; onCambio: (c: Curso) => void }) {
+  const [habilitadas, setHabilitadas] = useState<number | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    supabase.from('pregunta').select('id', { count: 'exact', head: true })
+      .eq('universidad_id', uni.id).eq('curso_id', curso.id).eq('para_practica', true)
+      .then(({ count }) => setHabilitadas(count ?? 0));
+  }, [uni.id, curso.id]);
+
+  async function cambiar(abierta: boolean) {
+    setError(''); setGuardando(true);
+    const { data, error: e } = await supabase.from('curso').update({ practica_abierta: abierta })
+      .eq('id', curso.id).eq('universidad_id', uni.id).select('*').maybeSingle();
+    if (e || !data) setError('No se pudo cambiar la práctica del curso.');
+    else onCambio(data as Curso);
+    setGuardando(false);
+  }
+
+  return (
+    <section className="panel" aria-labelledby="pr-t">
+      <h2 id="pr-t">Práctica de estudiantes</h2>
+      <label className="radio-linea">
+        <input type="checkbox" checked={curso.practica_abierta} disabled={guardando} onChange={(e) => void cambiar(e.target.checked)} />
+        Práctica abierta para este curso
+      </label>
+      <p className="suave">
+        {habilitadas === null ? 'Contando preguntas…' : `${habilitadas} preguntas del banco están habilitadas para practicar.`}{' '}
+        Se habilitan desde el banco de preguntas. La práctica no tiene nota ni tiempo, y el estudiante ve la respuesta correcta al responder.
+      </p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
   );
 }

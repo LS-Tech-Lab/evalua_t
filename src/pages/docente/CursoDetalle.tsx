@@ -27,7 +27,7 @@ export default function CursoDetalle() {
   }, [cid, uni.id]);
 
   if (curso === undefined) return <Cargando />;
-  if (curso === null) return <><h1>Curso no encontrado</h1><p>No existe en {uni.nombre}.</p><Link className="boton" to="../cursos">Volver a cursos</Link></>;
+  if (curso === null) return <><h1>Unidad curricular no encontrada</h1><p>No existe en {uni.nombre}.</p><Link className="boton" to="../cursos">Volver a unidades curriculares</Link></>;
 
   async function abrirEdicion() {
     if (!curso) return;
@@ -49,23 +49,23 @@ export default function CursoDetalle() {
     const { data, error: e } = await supabase.from('curso')
       .update({ nombre: f.nombre.trim(), codigo: f.codigo.trim(), periodo: f.periodo.trim() })
       .eq('id', curso.id).eq('universidad_id', uni.id).select('*').maybeSingle();
-    if (e) setError(e.code === '23505' ? 'Ya existe un curso con ese código en ese período.' : 'No se pudo guardar el curso.');
-    else if (data) { setCurso(data as Curso); setEditando(false); setAviso('Curso actualizado.'); }
+    if (e) setError(e.code === '23505' ? 'Ya existe una unidad curricular con ese código en ese período.' : 'No se pudo guardar la unidad curricular.');
+    else if (data) { setCurso(data as Curso); setEditando(false); setAviso('Unidad curricular actualizada.'); }
     setGuardando(false);
   }
 
   return (
     <>
       <Encabezado
-        migas={[{ texto: 'Cursos', a: '../cursos' }, { texto: curso.nombre }]} titulo={curso.nombre} sub={`${curso.codigo} · ${curso.periodo}`}
-        acciones={!editando ? <><Link className="boton" to="analitica">Analítica</Link> <button onClick={() => void abrirEdicion()}>Editar curso</button></> : undefined}
+        migas={[{ texto: 'Unidades curriculares', a: '../cursos' }, { texto: curso.nombre }]} titulo={curso.nombre} sub={`${curso.codigo} · ${curso.periodo}`}
+        acciones={!editando ? <><Link className="boton" to="analitica">Analítica</Link> <button onClick={() => void abrirEdicion()}>Editar unidad curricular</button></> : undefined}
       />
       {error && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="ok" role="status">{aviso}</p>}
 
       {editando && (
         <section className="panel" aria-labelledby="ec">
-          <h2 id="ec">Editar curso</h2>
+          <h2 id="ec">Editar unidad curricular</h2>
           <form onSubmit={guardar} className="formulario fila">
             <div><label htmlFor="en">Nombre</label><input id="en" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required minLength={2} maxLength={160} /></div>
             <div><label htmlFor="ep">Período</label><input id="ep" value={f.periodo} onChange={(e) => setF({ ...f, periodo: e.target.value })} required maxLength={40} /></div>
@@ -79,7 +79,7 @@ export default function CursoDetalle() {
               <button type="button" onClick={() => setEditando(false)}>Cancelar</button>
             </div>
           </form>
-          <p className="suave">Cambiar el nombre, el código o el período no afecta a los estudiantes ni a las evaluaciones del curso. Los reportes que ya descargaste no cambian.</p>
+          <p className="suave">Cambiar el nombre, el código o el período no afecta a los estudiantes ni a las evaluaciones de la unidad curricular. Los reportes que ya descargaste no cambian.</p>
         </section>
       )}
 
@@ -111,7 +111,7 @@ function PanelPractica({ uni, curso, onCambio }: { uni: { id: string }; curso: C
     setError(''); setGuardando(true);
     const { data, error: e } = await supabase.from('curso').update({ practica_abierta: abierta })
       .eq('id', curso.id).eq('universidad_id', uni.id).select('*').maybeSingle();
-    if (e || !data) setError('No se pudo cambiar la práctica del curso.');
+    if (e || !data) setError('No se pudo cambiar la práctica de la unidad curricular.');
     else onCambio(data as Curso);
     setGuardando(false);
   }
@@ -121,7 +121,7 @@ function PanelPractica({ uni, curso, onCambio }: { uni: { id: string }; curso: C
       <h2 id="pr-t">Práctica de estudiantes</h2>
       <label className="radio-linea">
         <input type="checkbox" checked={curso.practica_abierta} disabled={guardando} onChange={(e) => void cambiar(e.target.checked)} />
-        Práctica abierta para este curso
+        Práctica abierta para esta unidad curricular
       </label>
       <p className="suave">
         {habilitadas === null ? 'Contando preguntas…' : `${habilitadas} preguntas del banco están habilitadas para practicar.`}{' '}

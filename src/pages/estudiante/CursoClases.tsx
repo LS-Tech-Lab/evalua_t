@@ -47,7 +47,7 @@ export default function CursoClases() {
     return (
       <main className="tarjeta-centrada">
         <p className="error" role="alert">{error}</p>
-        <Link className="boton" to="/mis-evaluaciones">Volver a mis cursos</Link>
+        <Link className="boton" to="/mis-evaluaciones">Volver a mis unidades curriculares</Link>
       </main>
     );
   }
@@ -57,9 +57,9 @@ export default function CursoClases() {
   if (!curso) {
     return (
       <main className="tarjeta-centrada">
-        <h1>Curso no encontrado</h1>
-        <p>No estás inscrito en este curso.</p>
-        <Link className="boton" to="/mis-evaluaciones">Volver a mis cursos</Link>
+        <h1>Unidad curricular no encontrada</h1>
+        <p>No estás inscrito en esta unidad curricular.</p>
+        <Link className="boton" to="/mis-evaluaciones">Volver a mis unidades curriculares</Link>
       </main>
     );
   }
@@ -71,7 +71,7 @@ export default function CursoClases() {
           <Logo solo sobreOscuro />
           <div className="est-hero-acciones"><BotonTema /></div>
         </div>
-        <Link className="est-volver" to="/mis-evaluaciones"><IconoVolver /> Mis cursos</Link>
+        <Link className="est-volver" to="/mis-evaluaciones"><IconoVolver /> Mis unidades curriculares</Link>
         <p className="est-curso-chip">{curso.codigo} · Período {curso.periodo}</p>
         <h1 className="est-nombre">{curso.nombre}</h1>
       </header>
@@ -93,7 +93,7 @@ export default function CursoClases() {
             <div className="est-vacio">
               <span className="est-vacio-icono" aria-hidden="true"><IconoClase /></span>
               <strong>Aún no hay clases</strong>
-              <p>Cuando tu profesor publique una clase de este curso, aparecerá aquí. Si esperabas ver una, avísale.</p>
+              <p>Cuando tu profesor publique una clase de esta unidad curricular, aparecerá aquí. Si esperabas ver una, avísale.</p>
             </div>
           ) : (
             <ul className="clase-lista">

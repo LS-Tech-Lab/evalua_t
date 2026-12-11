@@ -41,7 +41,7 @@ export default function PracticaSesion() {
     return (
       <main className="tarjeta-centrada">
         <p className="error" role="alert">{error}</p>
-        <Link className="boton" to="/mis-evaluaciones">Volver a mis cursos</Link>
+        <Link className="boton" to="/mis-evaluaciones">Volver a mis unidades curriculares</Link>
       </main>
     );
   }
@@ -138,7 +138,7 @@ function Final({ ses, r }: { ses: Sesion; r: PracticaResumen }) {
       <div className="practica-acciones">
         {r.fallos > 0 && <Link className="boton primario" to={`/curso/${ses.curso_id}/practica?repasar=${ses.sesion_id}`}>Repasar lo que fallé ({r.fallos})</Link>}
         <Link className="boton" to={`/curso/${ses.curso_id}/practica`}>Otra práctica</Link>
-        <Link className="boton" to={`/curso/${ses.curso_id}`}>Volver al curso</Link>
+        <Link className="boton" to={`/curso/${ses.curso_id}`}>Volver a la unidad curricular</Link>
       </div>
     </main>
   );

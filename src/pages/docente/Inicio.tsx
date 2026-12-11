@@ -18,7 +18,7 @@ export default function Inicio() {
 
   useEffect(() => {
     supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('codigo')
-      .then(({ data, error: e }) => { if (e) setError('No se pudieron cargar los cursos.'); else setCursos((data ?? []) as Curso[]); });
+      .then(({ data, error: e }) => { if (e) setError('No se pudieron cargar las unidades curriculares.'); else setCursos((data ?? []) as Curso[]); });
     supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).is('borrada_en', null).order('abre_en', { ascending: true })
       .then(({ data, error: e }) => { if (e) setError('No se pudieron cargar las evaluaciones.'); else setEvals((data ?? []) as Evaluacion[]); });
     supabase.from('membresia').select('id', { count: 'exact', head: true }).eq('universidad_id', uni.id).eq('estado', 'activa')
@@ -54,7 +54,7 @@ export default function Inicio() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <nav className="doc-tiles" aria-label="Accesos">
-        <Link to={`${base}/cursos`}><IconoCursos /><strong>{cursos.length}</strong><span>{cursos.length === 1 ? 'curso' : 'cursos'}</span></Link>
+        <Link to={`${base}/cursos`}><IconoCursos /><strong>{cursos.length}</strong><span>{cursos.length === 1 ? 'unidad curricular' : 'unidades curriculares'}</span></Link>
         <Link to={`${base}/estudiantes`}><IconoEstudiantes /><strong>{nEst ?? '–'}</strong><span>{nEst === 1 ? 'estudiante activo' : 'estudiantes activos'}</span></Link>
         <Link to={`${base}/evaluaciones`}><IconoEvaluaciones /><strong>{publicadas}</strong><span>{publicadas === 1 ? 'evaluación publicada' : 'evaluaciones publicadas'}</span></Link>
         <Link to={`${base}/evaluaciones`} className={por.cierre.length === 0 ? 'est-cero' : undefined}><IconoMarca /><strong>{por.cierre.length}</strong><span>por cerrar y publicar</span></Link>
@@ -63,9 +63,9 @@ export default function Inicio() {
       {cursos.length === 0 && (
         <div className="est-vacio">
           <span className="est-vacio-icono" aria-hidden="true"><IconoCursos /></span>
-          <strong>Empieza creando un curso</strong>
-          <p>Con un curso puedes inscribir estudiantes y programar tus evaluaciones.</p>
-          <Link className="boton primario" to={`${base}/cursos`}>Ir a cursos</Link>
+          <strong>Empieza creando una unidad curricular</strong>
+          <p>Con una unidad curricular puedes inscribir estudiantes y programar tus evaluaciones.</p>
+          <Link className="boton primario" to={`${base}/cursos`}>Ir a unidades curriculares</Link>
         </div>
       )}
 

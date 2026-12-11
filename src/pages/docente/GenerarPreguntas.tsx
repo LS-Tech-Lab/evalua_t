@@ -51,7 +51,7 @@ export default function GenerarPreguntas() {
     e.preventDefault();
     setError(''); setAviso('');
     const n = Number(cantidad);
-    if (!curso) return setError('Elige un curso.');
+    if (!curso) return setError('Elige una unidad curricular.');
     if (!archivo) return setError('Elige un PDF.');
     if (!/\.pdf$/i.test(archivo.name) || (archivo.type && archivo.type !== 'application/pdf')) return setError('El archivo debe ser un PDF.');
     if (archivo.size > MAX_MB * 1024 * 1024) return setError(`El PDF pesa más de ${MAX_MB} MB.`);
@@ -119,7 +119,7 @@ export default function GenerarPreguntas() {
           La IA puede equivocarse: revisa cada pregunta y su respuesta antes de aceptarla.
         </p>
         <form onSubmit={(e) => void generar(e)} className="formulario fila">
-          <div><label htmlFor="ia-curso">Curso</label>
+          <div><label htmlFor="ia-curso">Unidad curricular</label>
             <select id="ia-curso" value={curso} onChange={(e) => setCurso(e.target.value)} disabled={trabajando}>
               {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
             </select></div>

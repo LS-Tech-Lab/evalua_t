@@ -7,7 +7,6 @@ import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
-import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
 
@@ -110,9 +109,8 @@ export default function Evaluaciones() {
   const codigo = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
 
   const todas = lista ?? [];
-  const ahora = Date.now();
-  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => estadoEfectivo(e, ahora) === f).length);
-  const visibles = filtro === 'todas' ? todas : todas.filter((e) => estadoEfectivo(e, ahora) === filtro);
+  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => e.estado === f).length);
+  const visibles = filtro === 'todas' ? todas : todas.filter((e) => e.estado === filtro);
   const FILTROS: { id: typeof filtro; texto: string }[] = [
     { id: 'todas', texto: 'Todas' }, { id: 'borrador', texto: 'Borradores' }, { id: 'publicada', texto: 'Publicadas' }, { id: 'cerrada', texto: 'Cerradas' },
   ];
@@ -127,10 +125,10 @@ export default function Evaluaciones() {
       {nuevo && (
         <section className="panel" aria-labelledby="ne">
           <h2 id="ne">Nueva evaluación</h2>
-          {cursos.length === 0 ? <p className="vacio">Crea un curso primero.</p> : (
+          {cursos.length === 0 ? <p className="vacio">Crea una unidad curricular primero.</p> : (
             <>
               <form onSubmit={crear} className="formulario fila">
-                <div><label htmlFor="ex-curso">Curso</label>
+                <div><label htmlFor="ex-curso">Unidad curricular</label>
                   <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
                     {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
                   </select></div>
@@ -144,7 +142,7 @@ export default function Evaluaciones() {
               </form>
               <details>
                 <summary>O importar una plantilla (.json)</summary>
-                <p className="suave">Carga un archivo con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en el curso elegido arriba, con números propios para cada estudiante.</p>
+                <p className="suave">Carga un archivo con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en la unidad curricular elegida arriba, con números propios para cada estudiante.</p>
                 <input ref={archivo} type="file" accept="application/json,.json" onChange={(ch) => void importar(ch)} hidden />
                 <p><button onClick={() => archivo.current?.click()} disabled={importando}>{importando ? 'Importando…' : 'Elegir archivo .json'}</button></p>
               </details>
@@ -165,13 +163,13 @@ export default function Evaluaciones() {
           {visibles.length === 0 ? <p className="vacio">No hay evaluaciones en este estado.</p> : (
             <div className="tabla-envoltura" style={{ marginTop: '1rem' }}>
               <table>
-                <thead><tr><th>Evaluación</th><th>Curso</th><th>Estado</th><th>Abre</th><th>Cierra</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
+                <thead><tr><th>Evaluación</th><th>Unidad curricular</th><th>Estado</th><th>Abre</th><th>Cierra</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
                 <tbody>
                   {visibles.map((e) => (
                     <tr key={e.id}>
                       <td><Link className="enlace-fila" to={e.id}>{e.titulo}</Link><div className="suave">{e.tipo === 'taller' ? 'Taller' : 'Examen'}</div></td>
                       <td>{codigo(e.curso_id)}</td>
-                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[estadoEfectivo(e, ahora)]}</span></td>
+                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[e.estado]}</span></td>
                       <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
                       <td>
                         <div className="acciones">

@@ -52,7 +52,7 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
       {aviso && <p className="ok" role="status">{aviso}</p>}
       {clases === null ? <Cargando /> : clases.length === 0 ? (
         <div className="panel">
-          <p className="suave">Este curso todavía no tiene clases. Las clases se agregan desde el repositorio (ver <code>docs/CLASES.md</code>) y aquí las publicas.</p>
+          <p className="suave">Esta unidad curricular todavía no tiene clases. Las clases se agregan desde el repositorio (ver <code>docs/CLASES.md</code>) y aquí las publicas.</p>
         </div>
       ) : (
         <ul className="doc-filas">

@@ -126,7 +126,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   } catch {
     pase = null;
   }
-  if (!pase) return responder(res, 403, TEXTO, 'Este enlace ya no sirve. Vuelve a abrir la clase desde tu curso.', {}, sinCuerpo);
+  if (!pase) return responder(res, 403, TEXTO, 'Este enlace ya no sirve. Vuelve a abrir la clase desde tu unidad curricular.', {}, sinCuerpo);
 
   let html: string;
   try {

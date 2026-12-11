@@ -58,7 +58,7 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
       const r = await adminEvalApi.fijarHabilitados(uni.id, ev.id, solo, solo ? [...marcados] : []);
       setAviso(
         !r.solo_elegidos
-          ? `Listo: ahora lo presenta todo el curso (${plural(lista.length, 'estudiante', 'estudiantes')}).`
+          ? `Listo: ahora lo presenta toda la unidad curricular (${plural(lista.length, 'estudiante', 'estudiantes')}).`
           : `Listo: ${plural(r.habilitados, 'estudiante puede', 'estudiantes pueden')} presentarlo.${r.avisados > 0 ? ` ${plural(r.avisados, 'recibió', 'recibieron')} un aviso en la plataforma.` : ''}`,
       );
       await cargar();
@@ -88,7 +88,7 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
               <span className="suave">
                 {solo
                   ? `Marca a quienes sí presentan este ${que}. Los demás ni lo ven.`
-                  : `Apagado: lo presentan todos los matriculados del curso (${plural(lista.length, 'estudiante', 'estudiantes')}).`}
+                  : `Apagado: lo presentan todos los matriculados de la unidad curricular (${plural(lista.length, 'estudiante', 'estudiantes')}).`}
               </span>
             </span>
           </label>
@@ -113,7 +113,7 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
                   </li>
                 ))}
               </ul>
-              {visibles.length === 0 && <p className="vacio">{lista.length === 0 ? 'Este curso no tiene estudiantes matriculados.' : 'Ningún estudiante coincide con la búsqueda.'}</p>}
+              {visibles.length === 0 && <p className="vacio">{lista.length === 0 ? 'Esta unidad curricular no tiene estudiantes matriculados.' : 'Ningún estudiante coincide con la búsqueda.'}</p>}
               {ev.estado === 'borrador' && <p className="suave">Al publicar, solo se avisa a los estudiantes marcados.</p>}
             </fieldset>
           )}

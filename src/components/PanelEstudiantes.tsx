@@ -102,7 +102,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
       ) : (
         <div className="tabla-envoltura">
           <table>
-            <thead><tr><th>Nombre</th><th>Cédula</th>{!cursoId && <th>Cursos</th>}<th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Cédula</th>{!cursoId && <th>Unidades curriculares</th>}<th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead>
             <tbody>
               {visibles.map((f) => {
                 const bloqueado = f.bloqueado_hasta && new Date(f.bloqueado_hasta) > new Date();
@@ -150,7 +150,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
           <CargaCsv uni={uni} cursoId={cursoId} claveCedula={claveCedula} onCreados={(r) => { setRecien((p) => [...p, ...r]); void cargar(); }} />
         </>
       ) : (
-        <p className="suave">Para agregar estudiantes, abre un curso desde la sección Cursos.</p>
+        <p className="suave">Para agregar estudiantes, abre una unidad curricular desde la sección Unidades curriculares.</p>
       )}
     </>
   );

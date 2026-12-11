@@ -29,11 +29,13 @@ export default function BancoPreguntas() {
 
   useEffect(() => {
     supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('codigo')
-      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoNueva((x) => x || c[0]?.id || ''); });
+      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoNueva((x) => x || c.find((k) => k.estado !== 'archivado')?.id || ''); });
   }, [uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
   const codigoCurso = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
+  // Para crear preguntas solo se ofrecen las activas; el filtro de la lista sigue viendo todas.
+  const activas = cursos.filter((c) => c.estado !== 'archivado');
 
   async function guardar(d: DatosPregunta): Promise<string | null> {
     if (editando === 'nueva') {
@@ -68,9 +70,9 @@ export default function BancoPreguntas() {
   return (
     <>
       <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
-        acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button></>} />
+        acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={activas.length === 0}>+ Nueva pregunta</button></>} />
       {error && <p className="error" role="alert">{error}</p>}
-      {cursos.length === 0 && <p className="vacio">Crea una unidad curricular primero.</p>}
+      {activas.length === 0 && <p className="vacio">Crea una unidad curricular primero.</p>}
 
       <div className="formulario fila filtros panel">
         <div><label htmlFor="f-curso">Unidad curricular</label>
@@ -96,7 +98,7 @@ export default function BancoPreguntas() {
             <>
               <label htmlFor="n-curso">Unidad curricular</label>
               <select id="n-curso" value={cursoNueva} onChange={(e) => setCursoNueva(e.target.value)}>
-                {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
+                {activas.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
               </select>
             </>
           )}

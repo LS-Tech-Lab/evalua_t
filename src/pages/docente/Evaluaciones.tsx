@@ -34,7 +34,7 @@ export default function Evaluaciones() {
 
   useEffect(() => {
     supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('codigo')
-      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoId((x) => x || c[0]?.id || ''); });
+      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoId((x) => x || c.find((k) => k.estado !== 'archivado')?.id || ''); });
     void cargar();
   }, [uni.id, cargar]);
 
@@ -108,6 +108,8 @@ export default function Evaluaciones() {
   }
 
   const codigo = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
+  // Para crear solo se ofrecen las activas; las archivadas siguen apareciendo en la lista de evaluaciones.
+  const activas = cursos.filter((c) => c.estado !== 'archivado');
 
   const todas = lista ?? [];
   const ahora = Date.now();
@@ -127,12 +129,12 @@ export default function Evaluaciones() {
       {nuevo && (
         <section className="panel" aria-labelledby="ne">
           <h2 id="ne">Nueva evaluación</h2>
-          {cursos.length === 0 ? <p className="vacio">Crea una unidad curricular primero.</p> : (
+          {activas.length === 0 ? <p className="vacio">Crea una unidad curricular primero.</p> : (
             <>
               <form onSubmit={crear} className="formulario fila">
                 <div><label htmlFor="ex-curso">Unidad curricular</label>
                   <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
-                    {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
+                    {activas.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
                   </select></div>
                 <div><label htmlFor="ex-tipo">Tipo</label>
                   <select id="ex-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'examen' | 'taller')}>

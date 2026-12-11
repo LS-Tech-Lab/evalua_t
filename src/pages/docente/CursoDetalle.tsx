@@ -7,7 +7,10 @@ import PanelClasesVivo from './PanelClasesVivo';
 import { supabase } from '../../lib/supabase';
 import { codigoSugerido } from '../../lib/codigoCurso';
 import type { Curso, Universidad } from '../../lib/tipos';
+import { plural } from '../../lib/util';
+import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 import Cargando from '../../components/Cargando';
+import { useConfirmar } from '../../components/Confirmar';
 
 export default function CursoDetalle() {
   const uni = useOutletContext<Universidad>();
@@ -19,6 +22,8 @@ export default function CursoDetalle() {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [cambiando, setCambiando] = useState(false);
+  const { confirmar, dialogo } = useConfirmar();
 
   useEffect(() => {
     // Se busca por id Y por universidad: un curso de la otra universidad nunca aparece.
@@ -37,6 +42,36 @@ export default function CursoDetalle() {
     // Los códigos de los demás cursos de esta universidad, para no sugerir uno repetido.
     const { data } = await supabase.from('curso').select('codigo, periodo').eq('universidad_id', uni.id).neq('id', curso.id);
     setOtros((data ?? []) as Pick<Curso, 'codigo' | 'periodo'>[]);
+  }
+
+  // Archivar no borra nada: oculta la unidad curricular de las listas y de lo que se ofrece al crear. Se puede reactivar.
+  async function archivar() {
+    if (!curso) return;
+    setError(''); setAviso('');
+    const { data: evs, error: ee } = await supabase.from('evaluacion').select('estado, cierra_en')
+      .eq('curso_id', curso.id).eq('universidad_id', uni.id).is('borrada_en', null);
+    if (ee) { setError('No se pudieron revisar las evaluaciones de la unidad curricular.'); return; }
+    const abiertas = (evs ?? []).filter((e) => estadoEfectivo(e as { estado: 'borrador' | 'publicada' | 'cerrada'; cierra_en: string | null }) === 'publicada').length;
+    if (abiertas > 0) {
+      setError(`No se puede archivar: tiene ${plural(abiertas, 'evaluación abierta o por abrir', 'evaluaciones abiertas o por abrir')}. ${abiertas === 1 ? 'Ciérrala' : 'Ciérralas'} primero.`);
+      return;
+    }
+    const ok = await confirmar({
+      titulo: 'Archivar unidad curricular',
+      texto: `¿Archivar «${curso.nombre}»? Se oculta de las listas y deja de ofrecerse al crear evaluaciones y preguntas. No se borra nada y puedes reactivarla cuando quieras.`,
+      boton: 'Archivar', peligro: true,
+    });
+    if (ok) await cambiarEstado('archivado', 'Unidad curricular archivada.');
+  }
+
+  async function cambiarEstado(estado: 'activo' | 'archivado', mensaje: string) {
+    if (!curso) return;
+    setError(''); setAviso(''); setCambiando(true);
+    const { data, error: e } = await supabase.from('curso').update({ estado })
+      .eq('id', curso.id).eq('universidad_id', uni.id).select('*').maybeSingle();
+    if (e || !data) setError('No se pudo cambiar el estado de la unidad curricular.');
+    else { setCurso(data as Curso); setAviso(mensaje); }
+    setCambiando(false);
   }
 
   const sugerir = () => setF((x) => ({ ...x, codigo: codigoSugerido(x.nombre, x.periodo, otros.filter((o) => o.periodo.trim() === x.periodo.trim()).map((o) => o.codigo)) }));
@@ -58,10 +93,20 @@ export default function CursoDetalle() {
     <>
       <Encabezado
         migas={[{ texto: 'Unidades curriculares', a: '../cursos' }, { texto: curso.nombre }]} titulo={curso.nombre} sub={`${curso.codigo} · ${curso.periodo}`}
-        acciones={!editando ? <><Link className="boton" to="analitica">Analítica</Link> <button onClick={() => void abrirEdicion()}>Editar unidad curricular</button></> : undefined}
+        acciones={!editando ? (
+          <>
+            <Link className="boton" to="analitica">Analítica</Link> <button onClick={() => void abrirEdicion()}>Editar unidad curricular</button>{' '}
+            {curso.estado === 'archivado'
+              ? <button className="primario" disabled={cambiando} onClick={() => void cambiarEstado('activo', 'Unidad curricular reactivada.')}>Reactivar</button>
+              : <button className="peligro" disabled={cambiando} onClick={() => void archivar()}>Archivar</button>}
+          </>
+        ) : undefined}
       />
       {error && <p className="error" role="alert">{error}</p>}
       {aviso && <p className="ok" role="status">{aviso}</p>}
+      {curso.estado === 'archivado' && (
+        <p className="suave"><span className="etiqueta alerta">Archivada</span> Está oculta de las listas y no se ofrece al crear evaluaciones ni preguntas. Puedes reactivarla cuando quieras.</p>
+      )}
 
       {editando && (
         <section className="panel" aria-labelledby="ec">
@@ -91,6 +136,7 @@ export default function CursoDetalle() {
 
       <h2>Estudiantes</h2>
       <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />
+      {dialogo}
     </>
   );
 }

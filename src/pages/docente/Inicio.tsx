@@ -29,6 +29,7 @@ export default function Inicio() {
 
   const ahora = Date.now();
   const nombreCurso = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '';
+  const activos = cursos.filter((c) => c.estado !== 'archivado');
   const por: Record<Grupo, Evaluacion[]> = { ahora: [], proximas: [], cierre: [], borradores: [] };
   for (const e of evals) { const g = grupoDe(e, ahora); if (g) por[g].push(e); }
   const publicadas = evals.filter((e) => e.estado !== 'borrador').length;
@@ -54,13 +55,13 @@ export default function Inicio() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <nav className="doc-tiles" aria-label="Accesos">
-        <Link to={`${base}/cursos`}><IconoCursos /><strong>{cursos.length}</strong><span>{cursos.length === 1 ? 'unidad curricular' : 'unidades curriculares'}</span></Link>
+        <Link to={`${base}/cursos`}><IconoCursos /><strong>{activos.length}</strong><span>{activos.length === 1 ? 'unidad curricular' : 'unidades curriculares'}</span></Link>
         <Link to={`${base}/estudiantes`}><IconoEstudiantes /><strong>{nEst ?? '–'}</strong><span>{nEst === 1 ? 'estudiante activo' : 'estudiantes activos'}</span></Link>
         <Link to={`${base}/evaluaciones`}><IconoEvaluaciones /><strong>{publicadas}</strong><span>{publicadas === 1 ? 'evaluación publicada' : 'evaluaciones publicadas'}</span></Link>
         <Link to={`${base}/evaluaciones`} className={por.cierre.length === 0 ? 'est-cero' : undefined}><IconoMarca /><strong>{por.cierre.length}</strong><span>por cerrar y publicar</span></Link>
       </nav>
 
-      {cursos.length === 0 && (
+      {activos.length === 0 && (
         <div className="est-vacio">
           <span className="est-vacio-icono" aria-hidden="true"><IconoCursos /></span>
           <strong>Empieza creando una unidad curricular</strong>

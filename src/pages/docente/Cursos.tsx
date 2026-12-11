@@ -16,6 +16,8 @@ export default function Cursos() {
   const [codigoManual, setCodigoManual] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [nuevo, setNuevo] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState('');
 
   async function cargar() {
     // Siempre filtrado por universidad (la RLS lo exige además).
@@ -24,6 +26,10 @@ export default function Cursos() {
     else setCursos(data as Curso[]);
   }
   useEffect(() => { void cargar(); }, [uni.id]);
+
+  // Las archivadas no se mezclan con las activas (nada se borra: se pueden reactivar).
+  const activos = (cursos ?? []).filter((c) => c.estado !== 'archivado');
+  const archivados = (cursos ?? []).filter((c) => c.estado === 'archivado');
 
   // Códigos ya usados en el período escrito: la sugerencia no los repite.
   const usados = useMemo(() => (cursos ?? []).filter((c) => c.periodo.trim() === f.periodo.trim()).map((c) => c.codigo), [cursos, f.periodo]);
@@ -34,10 +40,18 @@ export default function Cursos() {
   function abrirNuevo() {
     if (!nuevo) {
       // El período del curso más reciente suele ser el mismo del nuevo.
-      setF({ nombre: '', codigo: '', periodo: cursos?.[0]?.periodo ?? '' });
+      setF({ nombre: '', codigo: '', periodo: (activos[0] ?? cursos?.[0])?.periodo ?? '' });
       setCodigoManual(false);
     }
     setNuevo((v) => !v);
+  }
+
+  async function reactivar(c: Curso) {
+    setError(''); setAviso(''); setOcupado(c.id);
+    const { error: e } = await supabase.from('curso').update({ estado: 'activo' }).eq('id', c.id).eq('universidad_id', uni.id);
+    if (e) setError('No se pudo reactivar la unidad curricular.');
+    else { setAviso(`«${c.nombre}» vuelve a estar activa.`); await cargar(); }
+    setOcupado('');
   }
 
   async function crear(ev: FormEvent) {
@@ -56,6 +70,7 @@ export default function Cursos() {
     <>
       <Encabezado titulo="Unidades curriculares" sub={uni.nombre} acciones={<button className="primario" onClick={abrirNuevo} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nueva unidad curricular'}</button>} />
       {error && <p className="error" role="alert">{error}</p>}
+      {aviso && <p className="ok" role="status">{aviso}</p>}
 
       {nuevo && (
         <section className="panel" aria-labelledby="nc">
@@ -84,16 +99,39 @@ export default function Cursos() {
           <p>Crea la primera con «+ Nueva unidad curricular». Después podrás inscribir estudiantes y programar evaluaciones.</p>
         </div>
       ) : (
-        <ul className="doc-cursos">
-          {cursos.map((c) => (
-            <li key={c.id}>
-              <span className="est-curso-codigo">{c.codigo}</span>
-              <Link className="doc-curso-nombre" to={c.id}>{c.nombre}</Link>
-              <span className="suave">Período {c.periodo}</span>
-              <Link className="boton chico" to={c.id}>Abrir unidad curricular</Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          {activos.length === 0 ? (
+            <p className="vacio">No hay unidades curriculares activas. Reactiva una de las archivadas o crea una nueva.</p>
+          ) : (
+            <ul className="doc-cursos">
+              {activos.map((c) => (
+                <li key={c.id}>
+                  <span className="est-curso-codigo">{c.codigo}</span>
+                  <Link className="doc-curso-nombre" to={c.id}>{c.nombre}</Link>
+                  <span className="suave">Período {c.periodo}</span>
+                  <Link className="boton chico" to={c.id}>Abrir unidad curricular</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {archivados.length > 0 && (
+            <details style={{ marginTop: '1.5rem' }}>
+              <summary>Archivadas ({archivados.length})</summary>
+              <p className="suave">No se ofrecen al crear evaluaciones ni preguntas. No se borra nada: puedes reactivarlas cuando quieras.</p>
+              <ul className="doc-cursos">
+                {archivados.map((c) => (
+                  <li key={c.id}>
+                    <span className="est-curso-codigo">{c.codigo}</span>
+                    <Link className="doc-curso-nombre" to={c.id}>{c.nombre}</Link>
+                    <span className="suave">Período {c.periodo}</span>
+                    <button className="chico" disabled={ocupado === c.id} onClick={() => void reactivar(c)}>Reactivar</button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
 
     </>

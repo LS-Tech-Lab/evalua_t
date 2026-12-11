@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
       ]);
       const cursoIds = (mats ?? []).map((m) => m.curso_id);
       const { data: cursos } = cursoIds.length
-        ? await admin.from('curso').select('id, nombre, codigo, periodo').in('id', cursoIds).eq('universidad_id', s.universidad_id).order('nombre')
+        ? await admin.from('curso').select('id, nombre, codigo, periodo').in('id', cursoIds).eq('universidad_id', s.universidad_id).eq('estado', 'activo').order('nombre')
         : { data: [] };
       return json(req, { nombre: mem?.nombre, universidad: uni?.nombre, cursos: cursos ?? [] });
     }

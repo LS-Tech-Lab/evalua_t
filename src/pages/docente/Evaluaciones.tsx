@@ -7,6 +7,7 @@ import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
+import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
 
@@ -33,7 +34,7 @@ export default function Evaluaciones() {
 
   useEffect(() => {
     supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('codigo')
-      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoId((x) => x || c[0]?.id || ''); });
+      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoId((x) => x || c.find((k) => k.estado !== 'archivado')?.id || ''); });
     void cargar();
   }, [uni.id, cargar]);
 
@@ -107,10 +108,13 @@ export default function Evaluaciones() {
   }
 
   const codigo = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
+  // Para crear solo se ofrecen las activas; las archivadas siguen apareciendo en la lista de evaluaciones.
+  const activas = cursos.filter((c) => c.estado !== 'archivado');
 
   const todas = lista ?? [];
-  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => e.estado === f).length);
-  const visibles = filtro === 'todas' ? todas : todas.filter((e) => e.estado === filtro);
+  const ahora = Date.now();
+  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => estadoEfectivo(e, ahora) === f).length);
+  const visibles = filtro === 'todas' ? todas : todas.filter((e) => estadoEfectivo(e, ahora) === filtro);
   const FILTROS: { id: typeof filtro; texto: string }[] = [
     { id: 'todas', texto: 'Todas' }, { id: 'borrador', texto: 'Borradores' }, { id: 'publicada', texto: 'Publicadas' }, { id: 'cerrada', texto: 'Cerradas' },
   ];
@@ -125,12 +129,12 @@ export default function Evaluaciones() {
       {nuevo && (
         <section className="panel" aria-labelledby="ne">
           <h2 id="ne">Nueva evaluación</h2>
-          {cursos.length === 0 ? <p className="vacio">Crea una unidad curricular primero.</p> : (
+          {activas.length === 0 ? <p className="vacio">Crea una unidad curricular primero.</p> : (
             <>
               <form onSubmit={crear} className="formulario fila">
                 <div><label htmlFor="ex-curso">Unidad curricular</label>
                   <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
-                    {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
+                    {activas.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
                   </select></div>
                 <div><label htmlFor="ex-tipo">Tipo</label>
                   <select id="ex-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'examen' | 'taller')}>
@@ -169,7 +173,7 @@ export default function Evaluaciones() {
                     <tr key={e.id}>
                       <td><Link className="enlace-fila" to={e.id}>{e.titulo}</Link><div className="suave">{e.tipo === 'taller' ? 'Taller' : 'Examen'}</div></td>
                       <td>{codigo(e.curso_id)}</td>
-                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[e.estado]}</span></td>
+                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[estadoEfectivo(e, ahora)]}</span></td>
                       <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
                       <td>
                         <div className="acciones">

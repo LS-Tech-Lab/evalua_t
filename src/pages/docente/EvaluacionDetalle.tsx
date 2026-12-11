@@ -6,6 +6,7 @@ import type { Curso, Evaluacion, EvaluacionPregunta, Pregunta, Universidad } fro
 import { TIPOS, aLocal, deLocal, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import ElegirEstudiantes from '../../components/ElegirEstudiantes';
+import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 
 type Pestana = 'resumen' | 'preguntas' | 'config';
 
@@ -149,7 +150,8 @@ export default function EvaluacionDetalle() {
 
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setCfg({ ...cfg, [k]: v });
 
-  const paso = ev.notas_publicadas ? 3 : ev.estado === 'publicada' ? 1 : borrador ? 0 : 2;
+  // Una evaluación publicada cuya hora de cierre ya pasó cuenta como cerrada (el campo `estado` no cambia solo).
+  const paso = ev.notas_publicadas ? 3 : estadoEfectivo(ev) === 'publicada' ? 1 : borrador ? 0 : 2;
   const estadoTxt = ['Borrador', 'Publicada', 'Cerrada', 'Notas publicadas'][paso];
   const PASOS = ['Borrador', 'Publicada', 'Cerrada', 'Notas publicadas'];
   const fecha = (v: string | null) => (v ? new Date(v).toLocaleString('es-VE', { dateStyle: 'medium', timeStyle: 'short' }) : 'Sin definir');

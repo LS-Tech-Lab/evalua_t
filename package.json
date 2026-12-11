@@ -13,6 +13,7 @@
     "test:codigo": "node --experimental-strip-types tests/codigoCurso.test.ts",
     "test:tiempo": "node --experimental-strip-types tests/tiempo.test.ts",
     "test:inicio": "node --experimental-strip-types tests/inicioDocente.test.ts",
+    "test:estado": "node --experimental-strip-types tests/estadoEvaluacion.test.ts",
     "test:calc": "node --experimental-strip-types tests/calc.test.ts",
     "test:pase": "node --experimental-strip-types tests/pase.test.ts",
     "test:ia": "node --experimental-strip-types tests/ia.test.ts",

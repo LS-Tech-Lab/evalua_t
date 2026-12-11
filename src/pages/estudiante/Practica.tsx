@@ -48,14 +48,14 @@ export default function Practica() {
       <main className="tarjeta-centrada">
         <h1>Práctica no disponible</h1>
         <p className="error" role="alert">{error}</p>
-        <Link className="boton" to={`/curso/${cursoId}`}>Volver al curso</Link>
+        <Link className="boton" to={`/curso/${cursoId}`}>Volver a la unidad curricular</Link>
       </main>
     );
   }
 
   return (
     <main className="practica">
-      <Link className="est-volver est-volver-claro" to={`/curso/${cursoId}`}>← Volver al curso</Link>
+      <Link className="est-volver est-volver-claro" to={`/curso/${cursoId}`}>← Volver a la unidad curricular</Link>
       <h1>Practicar</h1>
       <p className="practica-nota">
         Aquí no hay nota ni tiempo. Respondes y ves enseguida si acertaste y por qué.
@@ -63,7 +63,7 @@ export default function Practica() {
       </p>
 
       {op.total === 0 ? (
-        <div className="est-vacio"><strong>Aún no hay preguntas para practicar</strong><p>Tu profesor todavía no ha habilitado preguntas en este curso.</p></div>
+        <div className="est-vacio"><strong>Aún no hay preguntas para practicar</strong><p>Tu profesor todavía no ha habilitado preguntas en esta unidad curricular.</p></div>
       ) : (
         <form onSubmit={empezar} className="practica-form">
           {repasarDe && <p className="practica-aviso" role="status">Vas a repasar las preguntas que fallaste.</p>}

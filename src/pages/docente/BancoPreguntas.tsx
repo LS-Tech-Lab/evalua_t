@@ -37,7 +37,7 @@ export default function BancoPreguntas() {
 
   async function guardar(d: DatosPregunta): Promise<string | null> {
     if (editando === 'nueva') {
-      if (!cursoNueva) return 'Primero crea un curso.';
+      if (!cursoNueva) return 'Primero crea una unidad curricular.';
       const { error: e } = await supabase.from('pregunta').insert({ ...d, universidad_id: uni.id, curso_id: cursoNueva });
       if (e) return mensajeError(e);
     } else if (editando) {
@@ -70,10 +70,10 @@ export default function BancoPreguntas() {
       <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
         acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={cursos.length === 0}>+ Nueva pregunta</button></>} />
       {error && <p className="error" role="alert">{error}</p>}
-      {cursos.length === 0 && <p className="vacio">Crea un curso primero.</p>}
+      {cursos.length === 0 && <p className="vacio">Crea una unidad curricular primero.</p>}
 
       <div className="formulario fila filtros panel">
-        <div><label htmlFor="f-curso">Curso</label>
+        <div><label htmlFor="f-curso">Unidad curricular</label>
           <select id="f-curso" value={filtro.curso} onChange={(e) => setFiltro({ ...filtro, curso: e.target.value })}>
             <option value="">Todos</option>{cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.periodo}</option>)}
           </select></div>
@@ -94,7 +94,7 @@ export default function BancoPreguntas() {
           <h2>{editando === 'nueva' ? 'Nueva pregunta' : 'Editar pregunta'}</h2>
           {editando === 'nueva' && (
             <>
-              <label htmlFor="n-curso">Curso</label>
+              <label htmlFor="n-curso">Unidad curricular</label>
               <select id="n-curso" value={cursoNueva} onChange={(e) => setCursoNueva(e.target.value)}>
                 {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
               </select>

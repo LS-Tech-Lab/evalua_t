@@ -52,7 +52,7 @@ export default function PanelClasesVivo({ universidadId, cursoId }: { universida
     });
     setGuardando(false);
     if (er) return setError(mensajeError(er));
-    setAviso(editandoId ? 'Clase actualizada.' : 'Clase programada. Los estudiantes la ven en su curso.');
+    setAviso(editandoId ? 'Clase actualizada.' : 'Clase programada. Los estudiantes la ven en su unidad curricular.');
     setAbierto(false); setEditandoId(null); setF(VACIO);
     await cargar();
   }
@@ -70,7 +70,7 @@ export default function PanelClasesVivo({ universidadId, cursoId }: { universida
     <section className="panel" aria-labelledby="cv-t">
       <h2 id="cv-t">Clases en vivo</h2>
       <p className="suave">
-        Programa la clase y pega el enlace de Google Meet (también sirven Zoom, Jitsi y Teams). Los estudiantes ven el enlace en su curso desde 15 minutos antes de la hora de inicio.
+        Programa la clase y pega el enlace de Google Meet (también sirven Zoom, Jitsi y Teams). Los estudiantes ven el enlace en su unidad curricular desde 15 minutos antes de la hora de inicio.
         La plataforma no transmite el video.
       </p>
       {error && <p className="error" role="alert">{error}</p>}

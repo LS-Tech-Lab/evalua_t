@@ -157,7 +157,7 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
         </button>
       ) : (
       <header className="marco-barra">
-        <Link className="marco-volver" to={volverA(datos?.clase.curso_id)}><IconoVolver /><span>Curso</span></Link>
+        <Link className="marco-volver" to={volverA(datos?.clase.curso_id)}><IconoVolver /><span>Unidad curricular</span></Link>
         <div className="marco-titulo">
           <strong>{titulo}</strong>
           {vistaDocente && <span className="marco-vista">Vista del docente</span>}
@@ -183,7 +183,7 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
             <p>{error}</p>
             <div className="acciones">
               <button type="button" className="primario" onClick={() => setIntento((n) => n + 1)}>Intentar de nuevo</button>
-              <Link className="boton" to={volverA()}>Volver al curso</Link>
+              <Link className="boton" to={volverA()}>Volver a la unidad curricular</Link>
             </div>
           </div>
         ) : !datos ? (

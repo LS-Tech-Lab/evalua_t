@@ -125,10 +125,10 @@ export default function Evaluaciones() {
       {nuevo && (
         <section className="panel" aria-labelledby="ne">
           <h2 id="ne">Nueva evaluación</h2>
-          {cursos.length === 0 ? <p className="vacio">Crea un curso primero.</p> : (
+          {cursos.length === 0 ? <p className="vacio">Crea una unidad curricular primero.</p> : (
             <>
               <form onSubmit={crear} className="formulario fila">
-                <div><label htmlFor="ex-curso">Curso</label>
+                <div><label htmlFor="ex-curso">Unidad curricular</label>
                   <select id="ex-curso" value={cursoId} onChange={(e) => setCursoId(e.target.value)}>
                     {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
                   </select></div>
@@ -142,7 +142,7 @@ export default function Evaluaciones() {
               </form>
               <details>
                 <summary>O importar una plantilla (.json)</summary>
-                <p className="suave">Carga un archivo con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en el curso elegido arriba, con números propios para cada estudiante.</p>
+                <p className="suave">Carga un archivo con el examen (por ejemplo, <code>plantillas/eval3.json</code>). Se crea como borrador en la unidad curricular elegida arriba, con números propios para cada estudiante.</p>
                 <input ref={archivo} type="file" accept="application/json,.json" onChange={(ch) => void importar(ch)} hidden />
                 <p><button onClick={() => archivo.current?.click()} disabled={importando}>{importando ? 'Importando…' : 'Elegir archivo .json'}</button></p>
               </details>
@@ -163,7 +163,7 @@ export default function Evaluaciones() {
           {visibles.length === 0 ? <p className="vacio">No hay evaluaciones en este estado.</p> : (
             <div className="tabla-envoltura" style={{ marginTop: '1rem' }}>
               <table>
-                <thead><tr><th>Evaluación</th><th>Curso</th><th>Estado</th><th>Abre</th><th>Cierra</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
+                <thead><tr><th>Evaluación</th><th>Unidad curricular</th><th>Estado</th><th>Abre</th><th>Cierra</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
                 <tbody>
                   {visibles.map((e) => (
                     <tr key={e.id}>

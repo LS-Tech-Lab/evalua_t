@@ -168,12 +168,12 @@ export default function MisEvaluaciones() {
           )}
 
           <section aria-labelledby="cur">
-            <h2 id="cur" className="est-h2">Mis cursos</h2>
+            <h2 id="cur" className="est-h2">Mis unidades curriculares</h2>
             {perfil.cursos.length === 0 ? (
               <div className="est-vacio">
                 <span className="est-vacio-icono" aria-hidden="true"><IconoCursos /></span>
-                <strong>Aún no tienes cursos</strong>
-                <p>Cuando tu profesor te inscriba en un curso, lo verás aquí.</p>
+                <strong>Aún no tienes unidades curriculares</strong>
+                <p>Cuando tu profesor te inscriba en una unidad curricular, lo verás aquí.</p>
               </div>
             ) : (
               <ul className="est-cursos">

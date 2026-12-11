@@ -82,12 +82,12 @@ export default function AnaliticaCurso() {
   }
 
   if (curso === undefined) return <Cargando />;
-  if (curso === null) return <><h1>Curso no encontrado</h1></>;
+  if (curso === null) return <><h1>Unidad curricular no encontrada</h1></>;
 
   return (
     <>
-      <Encabezado migas={[{ texto: 'Cursos', a: '../cursos' }, { texto: curso.nombre, a: `../cursos/${curso.id}` }, { texto: 'Analítica' }]}
-        titulo="Analítica del curso" sub={`${curso.codigo} · ${curso.periodo}`} />
+      <Encabezado migas={[{ texto: 'Unidades curriculares', a: '../cursos' }, { texto: curso.nombre, a: `../cursos/${curso.id}` }, { texto: 'Analítica' }]}
+        titulo="Analítica de la unidad curricular" sub={`${curso.codigo} · ${curso.periodo}`} />
       {error && <p className="error" role="alert">{error}</p>}
       {!temas || !riesgo ? (error ? null : <Cargando />) : (
         <>

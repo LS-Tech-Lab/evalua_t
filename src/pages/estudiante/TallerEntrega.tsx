@@ -42,7 +42,7 @@ export default function TallerEntrega() {
   if (t === null) return (
     <main className="est est-pagina">
       <CabeceraEst titulo="Taller no disponible" />
-      <div className="est-cuerpo-uno"><div className="est-vacio"><strong>No existe o no es de tus cursos</strong><p>Vuelve a tu lista para ver los talleres que tienes.</p><Link className="boton primario" to="/mis-evaluaciones">Ir a mis evaluaciones</Link></div></div>
+      <div className="est-cuerpo-uno"><div className="est-vacio"><strong>No existe o no es de tus unidades curriculares</strong><p>Vuelve a tu lista para ver los talleres que tienes.</p><Link className="boton primario" to="/mis-evaluaciones">Ir a mis evaluaciones</Link></div></div>
     </main>
   );
 

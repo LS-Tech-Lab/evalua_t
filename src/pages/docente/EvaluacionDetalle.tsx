@@ -96,7 +96,7 @@ export default function EvaluacionDetalle() {
   async function cambiarEstado(estado: 'publicada' | 'borrador') {
     if (!ev) return;
     setError(''); setAviso('');
-    if (estado === 'publicada' && !confirm('¿Publicar el examen? Los estudiantes del curso podrán verlo desde la fecha de apertura.')) return;
+    if (estado === 'publicada' && !confirm('¿Publicar el examen? Los estudiantes de la unidad curricular podrán verlo desde la fecha de apertura.')) return;
     const { error: er } = await supabase.from('evaluacion').update({ estado }).eq('id', ev.id).eq('universidad_id', uni.id);
     if (er) setError(mensajeError(er, 'No se pudo cambiar el estado.'));
     else { setAviso(estado === 'publicada' ? 'Examen publicado.' : 'El examen volvió a borrador.'); await cargar(); }
@@ -168,7 +168,7 @@ export default function EvaluacionDetalle() {
     siguiente = {
       titulo: `Prepara y publica el ${nombre}`,
       texto: falta ? 'Aún no tiene preguntas. Agrégalas y luego publica.'
-        : `Revisa la configuración. Al publicar, los estudiantes del curso lo verán desde la fecha de apertura y recibirán un aviso. ${taller ? 'Necesita fechas de apertura y cierre.' : 'Necesita fechas de apertura y cierre.'}`,
+        : `Revisa la configuración. Al publicar, los estudiantes de la unidad curricular lo verán desde la fecha de apertura y recibirán un aviso. ${taller ? 'Necesita fechas de apertura y cierre.' : 'Necesita fechas de apertura y cierre.'}`,
       boton: falta
         ? <button className="primario" onClick={() => irA('preguntas')}>Agregar preguntas</button>
         : <button className="primario" onClick={() => void cambiarEstado('publicada')}>Publicar {nombre}</button>,
@@ -431,7 +431,7 @@ function SelectorBanco({ uni, cursoId, yaUsadas, siguienteOrden, evaluacionId, o
   return (
     <div className="panel interno">
       <h3>Agregar del banco</h3>
-      {!lista ? <Cargando /> : lista.length === 0 ? <p className="vacio">El banco de este curso está vacío.</p> : (
+      {!lista ? <Cargando /> : lista.length === 0 ? <p className="vacio">El banco de esta unidad curricular está vacío.</p> : (
         <ul className="lista-seleccion">
           {lista.map((p) => {
             const usada = yaUsadas.includes(p.id);

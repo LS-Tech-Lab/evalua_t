@@ -20,7 +20,7 @@ export default function Cursos() {
   async function cargar() {
     // Siempre filtrado por universidad (la RLS lo exige además).
     const { data, error: e } = await supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('nombre');
-    if (e) setError('No se pudieron cargar los cursos.');
+    if (e) setError('No se pudieron cargar las unidades curriculares.');
     else setCursos(data as Curso[]);
   }
   useEffect(() => { void cargar(); }, [uni.id]);
@@ -47,19 +47,19 @@ export default function Cursos() {
     const { error: e } = await supabase.from('curso').insert({
       universidad_id: uni.id, nombre: f.nombre.trim(), codigo: f.codigo.trim(), periodo: f.periodo.trim(),
     });
-    if (e) setError(e.code === '23505' ? 'Ya existe un curso con ese código en ese período.' : 'No se pudo crear el curso.');
+    if (e) setError(e.code === '23505' ? 'Ya existe una unidad curricular con ese código en ese período.' : 'No se pudo crear la unidad curricular.');
     else { setF({ nombre: '', codigo: '', periodo: '' }); setCodigoManual(false); setNuevo(false); await cargar(); }
     setGuardando(false);
   }
 
   return (
     <>
-      <Encabezado titulo="Cursos" sub={uni.nombre} acciones={<button className="primario" onClick={abrirNuevo} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nuevo curso'}</button>} />
+      <Encabezado titulo="Unidades curriculares" sub={uni.nombre} acciones={<button className="primario" onClick={abrirNuevo} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nueva unidad curricular'}</button>} />
       {error && <p className="error" role="alert">{error}</p>}
 
       {nuevo && (
         <section className="panel" aria-labelledby="nc">
-          <h2 id="nc">Nuevo curso</h2>
+          <h2 id="nc">Nueva unidad curricular</h2>
           <form onSubmit={crear} className="formulario fila">
             <div><label htmlFor="cn">Nombre</label><input id="cn" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required minLength={2} maxLength={160} /></div>
             <div><label htmlFor="cp">Período</label><input id="cp" value={f.periodo} onChange={(e) => setF({ ...f, periodo: e.target.value })} required maxLength={40} placeholder="2026-2" /></div>
@@ -72,7 +72,7 @@ export default function Cursos() {
                   : 'Se arma solo con el nombre y el período. Puedes cambiarlo.'}
               </p>
             </div>
-            <button className="primario" disabled={guardando}>Crear curso</button>
+            <button className="primario" disabled={guardando}>Crear unidad curricular</button>
           </form>
         </section>
       )}
@@ -80,8 +80,8 @@ export default function Cursos() {
       {!cursos ? <Cargando /> : cursos.length === 0 ? (
         <div className="est-vacio">
           <span className="est-vacio-icono" aria-hidden="true"><IconoCursos /></span>
-          <strong>Todavía no hay cursos en {uni.nombre}</strong>
-          <p>Crea el primero con «+ Nuevo curso». Después podrás inscribir estudiantes y programar evaluaciones.</p>
+          <strong>Todavía no hay unidades curriculares en {uni.nombre}</strong>
+          <p>Crea la primera con «+ Nueva unidad curricular». Después podrás inscribir estudiantes y programar evaluaciones.</p>
         </div>
       ) : (
         <ul className="doc-cursos">
@@ -90,7 +90,7 @@ export default function Cursos() {
               <span className="est-curso-codigo">{c.codigo}</span>
               <Link className="doc-curso-nombre" to={c.id}>{c.nombre}</Link>
               <span className="suave">Período {c.periodo}</span>
-              <Link className="boton chico" to={c.id}>Abrir curso</Link>
+              <Link className="boton chico" to={c.id}>Abrir unidad curricular</Link>
             </li>
           ))}
         </ul>

@@ -7,6 +7,7 @@ import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
+import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
 
@@ -109,8 +110,9 @@ export default function Evaluaciones() {
   const codigo = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
 
   const todas = lista ?? [];
-  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => e.estado === f).length);
-  const visibles = filtro === 'todas' ? todas : todas.filter((e) => e.estado === filtro);
+  const ahora = Date.now();
+  const cuenta = (f: typeof filtro) => (f === 'todas' ? todas.length : todas.filter((e) => estadoEfectivo(e, ahora) === f).length);
+  const visibles = filtro === 'todas' ? todas : todas.filter((e) => estadoEfectivo(e, ahora) === filtro);
   const FILTROS: { id: typeof filtro; texto: string }[] = [
     { id: 'todas', texto: 'Todas' }, { id: 'borrador', texto: 'Borradores' }, { id: 'publicada', texto: 'Publicadas' }, { id: 'cerrada', texto: 'Cerradas' },
   ];
@@ -169,7 +171,7 @@ export default function Evaluaciones() {
                     <tr key={e.id}>
                       <td><Link className="enlace-fila" to={e.id}>{e.titulo}</Link><div className="suave">{e.tipo === 'taller' ? 'Taller' : 'Examen'}</div></td>
                       <td>{codigo(e.curso_id)}</td>
-                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[e.estado]}</span></td>
+                      <td><span className={`etiqueta ${e.estado === 'publicada' || e.notas_publicadas ? 'ok' : ''}`}>{e.notas_publicadas ? 'Notas publicadas' : ESTADOS[estadoEfectivo(e, ahora)]}</span></td>
                       <td>{fecha(e.abre_en)}</td><td>{fecha(e.cierra_en)}</td>
                       <td>
                         <div className="acciones">

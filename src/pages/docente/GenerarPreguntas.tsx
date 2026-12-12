@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
@@ -10,6 +10,13 @@ import { DIFICULTADES, TIPOS, mensajeError, numero } from '../../lib/util';
 import { Mensaje } from '../../components/Avisos';
 
 const MAX_MB = 10;
+const MAX_MIN_EN_CURSO = 10;   // igual que la base: un trabajo «procesando» de más de 10 min se da por cortado
+type TrabajoIA = { id: string; estado: 'procesando' | 'listo' | 'error'; error: string | null; generadas: number; rechazadas: number; archivo_nombre: string | null; creado_en: string };
+
+function tiempo(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 const TIPOS_GEN: Record<TipoGeneracionIA, string> = {
   mixto: 'Mezcla de tipos', opcion_multiple: 'Opción múltiple', verdadero_falso: 'Verdadero / falso', respuesta_corta: 'Respuesta corta',
 };
@@ -29,15 +36,36 @@ export default function GenerarPreguntas() {
   const [uso, setUso] = useState<UsoIA | null>(null);
   const [editando, setEditando] = useState<PreguntaIA | null>(null);
   const [ocupada, setOcupada] = useState(false);
+  const [enCurso, setEnCurso] = useState<TrabajoIA | null>(null);   // trabajo «procesando» que ya está en el servidor
+  const [ahora, setAhora] = useState(() => Date.now());
+  const ultimoVisto = useRef<string | null>(null);                    // id del trabajo que vimos corriendo, para avisar cuando termine
 
   const cargar = useCallback(async () => {
-    const [p, u] = await Promise.all([
+    const [p, u, t] = await Promise.all([
       supabase.from('pregunta_ia').select('*').eq('universidad_id', uni.id).eq('estado', 'pendiente').order('creada_en', { ascending: true }),
       supabase.rpc('ia_uso_mes'),
+      supabase.from('ia_trabajo').select('id, estado, error, generadas, rechazadas, archivo_nombre, creado_en')
+        .eq('universidad_id', uni.id).order('creado_en', { ascending: false }).limit(1),
     ]);
     if (p.error) setError('No se pudieron cargar los borradores.');
     else setPendientes(p.data as PreguntaIA[]);
     if (!u.error && u.data) setUso(u.data as UsoIA);
+    if (!t.error) {
+      const ult = ((t.data ?? []) as TrabajoIA[])[0] ?? null;
+      const reciente = !!ult && Date.now() - new Date(ult.creado_en).getTime() < MAX_MIN_EN_CURSO * 60_000;
+      if (ult && ult.estado === 'procesando' && reciente) {
+        ultimoVisto.current = ult.id;
+        setEnCurso(ult);
+      } else {
+        setEnCurso(null);
+        // Si veíamos un trabajo corriendo (por ejemplo, lanzado antes de recargar la página) y ya terminó, se avisa cómo salió.
+        if (ult && ultimoVisto.current === ult.id) {
+          ultimoVisto.current = null;
+          if (ult.estado === 'listo') setAviso(`Terminó la generación: ${ult.generadas} borrador${ult.generadas === 1 ? '' : 'es'} para revisar${ult.rechazadas ? ` (${ult.rechazadas} descartad${ult.rechazadas === 1 ? 'o' : 'os'} por no cumplir las reglas)` : ''}.`);
+          else if (ult.estado === 'error') setError(ult.error || 'La generación terminó con un error.');
+        }
+      }
+    }
   }, [uni.id]);
 
   useEffect(() => {
@@ -46,10 +74,30 @@ export default function GenerarPreguntas() {
     void cargar();
   }, [uni.id, cargar]);
 
+  // Mientras hay un trabajo corriendo en el servidor (y esta pantalla no lo está esperando directamente), se revisa cada 4 s si ya terminó.
+  useEffect(() => {
+    if (!enCurso || trabajando) return;
+    const t = setInterval(() => void cargar(), 4000);
+    return () => clearInterval(t);
+  }, [enCurso, trabajando, cargar]);
+
+  // Reloj para mostrar cuánto lleva la generación.
+  const hayTrabajo = trabajando || !!enCurso;
+  useEffect(() => {
+    if (!hayTrabajo) return;
+    setAhora(Date.now());
+    const t = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [hayTrabajo]);
+  const [inicioLocal, setInicioLocal] = useState<number | null>(null);
+  const inicioMs = enCurso ? new Date(enCurso.creado_en).getTime() : inicioLocal;
+  const nombreTrabajo = enCurso?.archivo_nombre ?? archivo?.name ?? null;
+
   const nombreCurso = (id: string) => cursos.find((c) => c.id === id)?.codigo ?? '—';
 
   async function generar(e: FormEvent) {
     e.preventDefault();
+    if (hayTrabajo) return;
     setError(''); setAviso('');
     const n = Number(cantidad);
     if (!curso) return setError('Elige una unidad curricular.');
@@ -58,7 +106,7 @@ export default function GenerarPreguntas() {
     if (archivo.size > MAX_MB * 1024 * 1024) return setError(`El PDF pesa más de ${MAX_MB} MB.`);
     if (archivo.size === 0) return setError('El PDF está vacío.');
     if (!Number.isInteger(n) || n < 1 || n > 20) return setError('La cantidad debe ser un número de 1 a 20.');
-    setTrabajando(true);
+    setTrabajando(true); setInicioLocal(Date.now());
     try {
       const r = await iaApi.generar({ universidad_id: uni.id, curso_id: curso, archivo, tipo, cantidad: n, tema });
       setAviso(`Listo: ${r.generadas} borrador${r.generadas === 1 ? '' : 'es'} para revisar${r.rechazadas ? ` (${r.rechazadas} descartad${r.rechazadas === 1 ? 'o' : 'os'} por no cumplir las reglas)` : ''}.`);
@@ -68,7 +116,7 @@ export default function GenerarPreguntas() {
     } catch (x) {
       setError((x as Error).message);
     } finally {
-      setTrabajando(false);
+      setTrabajando(false); setInicioLocal(null);
       await cargar();
     }
   }
@@ -121,24 +169,36 @@ export default function GenerarPreguntas() {
         </p>
         <form onSubmit={(e) => void generar(e)} className="formulario fila">
           <div><label htmlFor="ia-curso">Unidad curricular</label>
-            <select id="ia-curso" value={curso} onChange={(e) => setCurso(e.target.value)} disabled={trabajando}>
+            <select id="ia-curso" value={curso} onChange={(e) => setCurso(e.target.value)} disabled={hayTrabajo}>
               {cursos.map((c) => <option key={c.id} value={c.id}>{c.codigo} · {c.nombre} · {c.periodo}</option>)}
             </select></div>
           <div><label htmlFor="ia-pdf">PDF (máx. {MAX_MB} MB)</label>
-            <input id="ia-pdf" type="file" accept="application/pdf,.pdf" disabled={trabajando} onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} /></div>
+            <input id="ia-pdf" type="file" accept="application/pdf,.pdf" disabled={hayTrabajo} onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} /></div>
           <div><label htmlFor="ia-tipo">Tipo</label>
-            <select id="ia-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoGeneracionIA)} disabled={trabajando}>
+            <select id="ia-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoGeneracionIA)} disabled={hayTrabajo}>
               {Object.entries(TIPOS_GEN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></div>
           <div><label htmlFor="ia-cant">Cantidad (1 a 20)</label>
-            <input id="ia-cant" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} disabled={trabajando} /></div>
+            <input id="ia-cant" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} disabled={hayTrabajo} /></div>
           <div><label htmlFor="ia-tema">Tema (opcional)</label>
-            <input id="ia-tema" value={tema} maxLength={80} onChange={(e) => setTema(e.target.value)} disabled={trabajando} placeholder="Ej.: Claves foráneas" /></div>
+            <input id="ia-tema" value={tema} maxLength={80} onChange={(e) => setTema(e.target.value)} disabled={hayTrabajo} placeholder="Ej.: Claves foráneas" /></div>
           <div className="acciones">
-            <button className="primario" disabled={trabajando || cursos.length === 0}>{trabajando ? 'Generando…' : 'Generar borradores'}</button>
+            <button className="primario" disabled={hayTrabajo || cursos.length === 0}>{hayTrabajo ? 'Generando…' : 'Generar borradores'}</button>
           </div>
         </form>
-        {trabajando && <p className="suave" role="status">Subiendo el PDF y pidiendo las preguntas a la IA. Puede tardar hasta un par de minutos; no cierres esta página.</p>}
+        {hayTrabajo && (
+          <div className="generando" role="status" aria-live="polite">
+            <span className="generando-rueda" aria-hidden="true" />
+            <div>
+              <strong>Generando preguntas…</strong>
+              <span className="suave">
+                {nombreTrabajo ? `${nombreTrabajo} · ` : ''}lleva {inicioMs ? tiempo(ahora - inicioMs) : '0:00'}.
+                Puede tardar un par de minutos. No hace falta que te quedes: si sales o recargas, el trabajo sigue en el servidor y aquí verás que continúa.
+                Los borradores aparecerán abajo cuando termine.
+              </span>
+            </div>
+          </div>
+        )}
         {uso && <p className="suave">Este mes llevas US$ {numero(uso.gasto_usd)} de gasto en IA · {uso.trabajos_24h} generaci{uso.trabajos_24h === 1 ? 'ón' : 'ones'} en las últimas 24 horas.</p>}
       </section>
 

@@ -9,7 +9,7 @@ type Props = {
   /** Lo que hay que escribir para confirmar (código de la unidad o nombre del estudiante). */
   palabra: string;
   /** Sin argumento cuenta lo que se borraría; con la palabra escrita borra de verdad. */
-  llamar: (confirmar?: string) => Promise<ResumenBorrado>;
+  llamar: (confirmar?: string, forzar?: boolean) => Promise<ResumenBorrado>;
   alTerminar: () => void;
 };
 
@@ -26,9 +26,10 @@ export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }
   const [escrito, setEscrito] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [acepto, setAcepto] = useState(false);
 
   async function abrir() {
-    setResumen(null); setEscrito(''); setError('');
+    setResumen(null); setEscrito(''); setError(''); setAcepto(false);
     ref.current?.showModal();
     try { setResumen(await llamar()); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo revisar.'); }
   }
@@ -36,14 +37,17 @@ export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }
   async function borrar() {
     setOcupado(true); setError('');
     try {
-      await llamar(escrito);
+      await llamar(escrito, acepto);
       ref.current?.close();
       alTerminar();
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo borrar.'); }
     finally { setOcupado(false); }
   }
 
-  const bloqueado = (resumen?.bloqueos.length ?? 0) > 0;
+  const hayNotas = resumen?.bloqueos.includes('notas_publicadas') ?? false;
+  const sellado = resumen?.bloqueos.includes('con_sello') ?? false;
+  const bloqueado = sellado;
+  const falta = hayNotas && !acepto;
   const filas = resumen ? ETIQUETAS.filter(([k]) => typeof resumen[k] === 'number' && (resumen[k] as number) > 0) : [];
 
   return (
@@ -57,12 +61,17 @@ export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }
             {filas.length > 0
               ? <p>Se borrará para siempre, sin poder recuperarlo: {filas.map(([k, s, p]) => `${resumen[k]} ${resumen[k] === 1 ? s : p}`).join(', ')}.</p>
               : <p>No tiene datos asociados. Se borrará solo {que}.</p>}
-            {bloqueado && (
+            {sellado && (
               <p role="alert" className="error">
-                No se puede borrar: {resumen.bloqueos.includes('con_sello') && `tiene ${resumen.reportes_sellados} reporte(s) sellado(s). `}
-                {resumen.bloqueos.includes('notas_publicadas') && 'tiene notas publicadas. '}
-                Usa «Archivar» en su lugar.
+                No se puede borrar: tiene {resumen.reportes_sellados} reporte(s) sellado(s), que son prueba oficial y no se tocan.
+                {palabra.length > 0 && que.startsWith('la unidad') ? ' Usa «Archivar» en su lugar.' : ''}
               </p>
+            )}
+            {hayNotas && !sellado && (
+              <label className="casilla">
+                <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
+                Tiene notas publicadas. Entiendo que se perderán y quiero borrarlo igualmente.
+              </label>
             )}
             {!bloqueado && (
               <label>Para confirmar, escribe exactamente <strong>{palabra}</strong>
@@ -75,7 +84,7 @@ export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }
         <div className="acciones">
           <button type="button" autoFocus onClick={cerrar} disabled={ocupado}>Cancelar</button>
           {resumen && !bloqueado && (
-            <button type="button" className="peligro" disabled={ocupado || escrito !== palabra} onClick={() => void borrar()}>
+            <button type="button" className="peligro" disabled={ocupado || escrito !== palabra || falta} onClick={() => void borrar()}>
               {ocupado ? 'Borrando…' : 'Borrar definitivamente'}
             </button>
           )}

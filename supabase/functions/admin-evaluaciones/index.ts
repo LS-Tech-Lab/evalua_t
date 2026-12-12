@@ -28,7 +28,7 @@ const ERRORES: Record<string, [number, string]> = {
 const ERRORES_BORRADO: Record<string, [number, string]> = {
   no_disponible: [404, 'No se encontró en esta universidad.'],
   con_sello: [409, 'No se puede borrar: tiene reportes sellados. Archívala en su lugar.'],
-  notas_publicadas: [409, 'No se puede borrar: tiene notas publicadas. Oculta las notas o archívala en su lugar.'],
+  notas_publicadas: [409, 'Tiene notas publicadas: marca la casilla para borrarla igualmente.'],
   confirmacion: [400, 'El texto de confirmación no coincide.'],
 };
 function traducirBorrado(e: { message?: string } | null): never {
@@ -130,13 +130,15 @@ Deno.serve(async (req) => {
       }
 
       // Borrado total de una unidad curricular (solo docente). Sin `ejecutar` solo cuenta lo que se borraría.
-      // Con `ejecutar` exige escribir el código de la unidad. Lo que tiene reportes sellados o notas publicadas no se borra.
+      // Con `ejecutar` exige escribir el código de la unidad. Con notas publicadas pide además `forzar`;
+      // con reportes sellados nunca se borra.
       case 'borrar_curso_total': {
         if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
         const ejecutar = cuerpo.ejecutar === true;
         const { data, error } = await admin.rpc('borrar_curso_total', {
           p_universidad: universidadId, p_curso: cuerpo.curso_id, p_actor: docenteId,
           p_confirmar: typeof cuerpo.confirmar === 'string' ? cuerpo.confirmar : '', p_ejecutar: ejecutar,
+          p_forzar: cuerpo.forzar === true,
         });
         if (error) traducirBorrado(error);
         const { rutas, ...resumen } = (data ?? {}) as Record<string, unknown> & { rutas?: string[] };

@@ -1,6 +1,6 @@
 // Acciones del docente sobre talleres y reportes (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
-//   sellar_reporte, borrar_evaluacion, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
+//   sellar_reporte, borrar_evaluacion, borrar_curso_total, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
 //   clase_pase (pase firmado para ver una clase, aunque no esté publicada),
 //   habilitados (interruptor «solo estudiantes elegidos» y lista de matriculados con su casilla),
 //   fijar_habilitados (guarda el interruptor y los estudiantes activados; avisa a los nuevos si ya está publicada)
@@ -24,6 +24,19 @@ const ERRORES: Record<string, [number, string]> = {
   estudiante_invalido: [400, 'Alguno de los estudiantes elegidos ya no está matriculado en este curso. Recarga la lista.'],
   datos_invalidos: [400, 'Datos inválidos.'],
 };
+/** Errores del borrado total (unidad curricular o estudiante). */
+const ERRORES_BORRADO: Record<string, [number, string]> = {
+  no_disponible: [404, 'No se encontró en esta universidad.'],
+  con_sello: [409, 'No se puede borrar: tiene reportes sellados. Archívala en su lugar.'],
+  notas_publicadas: [409, 'No se puede borrar: tiene notas publicadas. Oculta las notas o archívala en su lugar.'],
+  confirmacion: [400, 'El texto de confirmación no coincide.'],
+};
+function traducirBorrado(e: { message?: string } | null): never {
+  const k = Object.keys(ERRORES_BORRADO).find((x) => e?.message?.includes(x));
+  if (k) throw new ErrorHttp(ERRORES_BORRADO[k][0], ERRORES_BORRADO[k][1]);
+  throw new Error(e?.message ?? 'Error desconocido');
+}
+
 function traducir(e: { message?: string } | null): never {
   const k = Object.keys(ERRORES).find((x) => e?.message?.includes(x));
   if (k) throw new ErrorHttp(ERRORES[k][0], ERRORES[k][1]);
@@ -114,6 +127,25 @@ Deno.serve(async (req) => {
         const { data, error } = await admin.rpc('borrar_evaluacion', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_actor: docenteId });
         if (error) traducir(error);
         return json(req, { resultado: data });
+      }
+
+      // Borrado total de una unidad curricular (solo docente). Sin `ejecutar` solo cuenta lo que se borraría.
+      // Con `ejecutar` exige escribir el código de la unidad. Lo que tiene reportes sellados o notas publicadas no se borra.
+      case 'borrar_curso_total': {
+        if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
+        const ejecutar = cuerpo.ejecutar === true;
+        const { data, error } = await admin.rpc('borrar_curso_total', {
+          p_universidad: universidadId, p_curso: cuerpo.curso_id, p_actor: docenteId,
+          p_confirmar: typeof cuerpo.confirmar === 'string' ? cuerpo.confirmar : '', p_ejecutar: ejecutar,
+        });
+        if (error) traducirBorrado(error);
+        const { rutas, ...resumen } = (data ?? {}) as Record<string, unknown> & { rutas?: string[] };
+        if (ejecutar && Array.isArray(rutas) && rutas.length) {
+          // Los archivos se quitan después de la base; si falla alguno, la base ya quedó limpia.
+          const { error: e2 } = await admin.storage.from('entregas').remove(rutas);
+          if (e2) console.error('borrar_curso_total: no se pudieron quitar archivos', e2.message);
+        }
+        return json(req, resumen);
       }
 
       // ---------------------------------------------------------- panel en vivo (Hito 6)

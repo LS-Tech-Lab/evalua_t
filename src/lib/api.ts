@@ -46,6 +46,17 @@ export const adminApi = {
 
   desbloquear: (universidad_id: string, membresia_id: string) =>
     admin<{ ok: true }>({ accion: 'desbloquear', universidad_id, membresia_id }),
+
+  /** Sin `confirmar` solo cuenta lo que se borraría; con `confirmar` (el nombre) borra de verdad. */
+  borrarTotal: (universidad_id: string, membresia_id: string, confirmar?: string) =>
+    admin<ResumenBorrado>({ accion: 'borrar_total', universidad_id, membresia_id, ejecutar: confirmar !== undefined, confirmar }),
+};
+
+export type ResumenBorrado = {
+  nombre?: string; codigo?: string;
+  evaluaciones?: number; preguntas_banco?: number; matriculas?: number; intentos?: number; entregas?: number;
+  clases?: number; practicas?: number; reportes_sellados: number; notas_publicadas: number;
+  bloqueos: ('con_sello' | 'notas_publicadas')[]; borrado?: boolean;
 };
 
 // --------------------------------------------------------------- estudiante
@@ -201,6 +212,9 @@ export const adminEvalApi = {
     adminEval<SelloReporte>({ accion: 'sellar_reporte', universidad_id, evaluacion_id }),
   borrarEvaluacion: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ resultado: 'borrada' | 'archivada' }>({ accion: 'borrar_evaluacion', universidad_id, evaluacion_id }).then((r) => r.resultado),
+  /** Sin `confirmar` solo cuenta lo que se borraría; con `confirmar` (el código de la unidad) borra de verdad. */
+  borrarCursoTotal: (universidad_id: string, curso_id: string, confirmar?: string) =>
+    adminEval<ResumenBorrado>({ accion: 'borrar_curso_total', universidad_id, curso_id, ejecutar: confirmar !== undefined, confirmar }),
   panel: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ filas: FilaPanel[]; ahora: string }>({ accion: 'panel', universidad_id, evaluacion_id }),
   eventos: (universidad_id: string, intento_id: string) =>

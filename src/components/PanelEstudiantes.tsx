@@ -3,6 +3,7 @@ import { adminApi, TANDA } from '../lib/api';
 import { decodificarCsv, descargar, generarCsv, parsearCsv, type FilaCsv } from '../lib/csv';
 import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
 import Cargando from './Cargando';
+import BorradoTotal from './BorradoTotal';
 
 type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
 
@@ -134,6 +135,9 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                         <button onClick={() => { if (confirm(`¿Revocar el código de ${f.nombre}?`)) void accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); }}>Revocar</button>
                       )}
                       {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
+                      <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre}`} palabra={f.nombre}
+                        llamar={(c) => adminApi.borrarTotal(uni.id, f.membresia_id, c)}
+                        alTerminar={() => { setAviso('Estudiante borrado definitivamente.'); void cargar(); }} />
                      </div>
                     </td>
                   </tr>

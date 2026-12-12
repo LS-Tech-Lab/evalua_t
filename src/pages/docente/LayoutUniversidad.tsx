@@ -47,7 +47,7 @@ export default function LayoutUniversidad() {
         </div>
         <nav aria-label="Principal" className="nav-pildora">
           <NavLink to="inicio"><IconoInicio /><span>Inicio</span></NavLink>
-          <NavLink to="cursos"><IconoCursos /><span>Unidades curriculares</span></NavLink>
+          <NavLink to="cursos"><IconoCursos /><span>Unidades<span className="nav-resto"> curriculares</span></span></NavLink>
           <NavLink to="estudiantes"><IconoEstudiantes /><span>Estudiantes</span></NavLink>
           <NavLink to="banco"><IconoBanco /><span>Banco</span></NavLink>
           <NavLink to="evaluaciones"><IconoEvaluaciones /><span>Evaluaciones</span></NavLink>

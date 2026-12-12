@@ -1026,3 +1026,88 @@ html[data-texto="enorme"] { font-size: 125%; }
 /* Clases en vivo (estudiante): aire entre una clase y la siguiente */
 .practica-oferta .lista-simple { gap: 1.1rem; }
 .practica-oferta .lista-simple p { margin: .25rem 0 0; }
+
+/* Zona de peligro (borrado total) */
+.zona-peligro { margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid var(--error); border-radius: 16px; }
+.zona-peligro h2 { margin-top: 0; color: var(--error); font-size: 1.05rem; }
+.dialogo label { display: block; margin-top: 1rem; }
+.dialogo label input { display: block; width: 100%; margin-top: .4rem; }
+
+/* Tamaños: listas desplegables de filtros más compactas y sin estirarse a todo el ancho */
+button, .boton { max-width: 100%; }
+
+/* ===== Móvil, estilo minimalista (docente) =====
+   Cabecera en una sola fila, controles más bajos y tarjetas con menos relleno. */
+@media (max-width: 560px) {
+  .cabecera { grid-template-columns: minmax(0, 1fr) auto auto auto; padding: .4rem .5rem; gap: .4rem; border-radius: 18px; box-shadow: none; }
+  .cabecera-izq { gap: .5rem; }
+  .cabecera-izq .logo-icono img { height: 34px; margin: 0; }
+  .cabecera-uni .suave { display: none; }
+  .uni-nombre { font-size: .85rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cabecera-der > .selector-uni { grid-column: 2; grid-row: 1; width: auto; min-height: 38px; font-size: .85rem; padding: .2rem 1.9rem .2rem .7rem; border-radius: 12px; background-position: right .6rem center; background-size: 12px; box-shadow: none; }
+  .cabecera-der > :not(.selector-uni) { grid-row: 1; }
+  .cabecera-der .icono-btn, .cabecera-der button { min-height: 38px; min-width: 38px; width: 38px; height: 38px; padding: 0; border-radius: 12px; box-shadow: none; font-size: .85rem; }
+  .cabecera-der svg { width: 18px; height: 18px; }
+
+  .nav-resto { display: none; }
+  .nav-pildora a, .nav-pildora a.active { min-height: 48px; font-size: .7rem; }
+  .nav-pildora a svg { width: 20px; height: 20px; }
+
+  h1 { font-size: 1.4rem; margin: 1.1rem 0 .8rem; }
+  h2 { font-size: 1.05rem; margin: 1.4rem 0 .6rem; }
+  .contenido { padding: .5rem .25rem 2rem; }
+
+  button, .boton { min-height: 42px; padding: .35rem 1rem; font-size: .92rem; border-radius: 12px; box-shadow: none; }
+  .acciones button, .acciones .boton, td button { min-height: 42px; padding: .25rem .8rem; font-size: .85rem; }
+  .boton.chico, button.chico { min-height: 38px; font-size: .85rem; }
+  input, select { min-height: 44px; padding: .4rem .8rem; font-size: .95rem; border-radius: 12px; box-shadow: none; }
+  select { padding-right: 2.2rem; background-position: right .75rem center; background-size: 14px; }
+  .filtros select, .formulario select { width: 100%; }
+
+  .doc-saludo { padding: .9rem 1rem 1rem; border-radius: 18px; }
+  .doc-saludo h1 { font-size: 1.2rem; }
+  .doc-saludo-frase { font-size: .9rem; }
+  .doc-saludo::after { display: none; }
+  .panel, .tarjeta { padding: .85rem 1rem 1rem; margin: 1rem 0; border-radius: 16px; box-shadow: none; }
+  .tile { padding: .7rem .85rem; border-radius: 14px; }
+  .tile strong { font-size: 1.5rem; }
+  .doc-tiles > * { padding: .7rem .85rem; }
+
+  /* Calificar: tarjetas por pregunta más ligeras y controles apilados */
+  .lista-preguntas { gap: .5rem; }
+  .lista-preguntas > li { padding: .75rem .85rem; border-radius: 14px; }
+  .respuesta-estudiante { padding: .55rem .7rem; font-size: .95rem; }
+  .lista-preguntas .formulario.fila { grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
+  .lista-preguntas .formulario.fila > button { grid-column: 1 / -1; }
+}
+
+/* ===== Estilo minimalista (todos los tamaños) =====
+   Controles planos: sin degradados ni sombras, bordes finos, alturas parejas. Va al final para ganar a lo anterior. */
+:root, :root[data-tema="oscuro"] {
+  --btn-fondo: var(--superficie); --btn-sombra: none; --btn-sombra-hover: none;
+  --pri-fondo: var(--acento); --pri-sombra: none; --pri-sombra-hover: none;
+  --campo-sombra: none; --r-campo: 10px; --r-tarjeta: 16px; --r-tile: 12px;
+}
+button, .boton { min-height: 40px; padding: .35rem 1rem; font-size: .92rem; font-weight: 600; border-radius: 10px; border-color: var(--borde-fuerte); }
+button:hover:not(:disabled), .boton:hover { transform: none; background: var(--superficie-2); border-color: var(--suave); }
+button.primario, a.primario { border-color: transparent; }
+button.primario:hover:not(:disabled), a.primario:hover { background: var(--acento); filter: brightness(1.08); border-color: transparent; }
+input, select, textarea { min-height: 40px; padding: .4rem .8rem; border-width: 1px; border-color: var(--borde-fuerte); border-radius: 10px; font-size: .95rem; }
+select { padding-right: 2.2rem; background-position: right .75rem center; background-size: 14px; background-color: var(--superficie); background-image: var(--chevron); }
+select:hover { border-color: var(--suave); }
+.acciones button, .acciones .boton { min-height: 36px; padding: .2rem .8rem; font-size: .85rem; }
+.boton.chico, button.chico { min-height: 34px; font-size: .85rem; border-radius: 10px; }
+.filtros.panel { align-items: end; }
+.formulario.fila > div { min-width: 0; }
+.panel, .tarjeta { box-shadow: none; padding: 1rem 1.25rem 1.25rem; }
+.selector-uni { min-height: 38px; border-radius: 10px; }
+.cabecera { box-shadow: none; }
+.nav-pildora { box-shadow: none; }
+.nav-pildora a { min-height: 36px; }
+.nav-pildora a.active { box-shadow: none; }
+.icono-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+@media (pointer: coarse) {
+  button, .boton, input, select { min-height: 44px; }
+  .acciones button, .acciones .boton, td button { min-height: 44px; }
+}
+@media (pointer: coarse) { .icono-btn { width: 44px; height: 44px; min-width: 44px; } }

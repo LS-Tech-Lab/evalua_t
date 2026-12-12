@@ -218,6 +218,31 @@ Deno.serve(async (req) => {
         return json(req, { ok: true, nombre });
       }
 
+      // ---------------------------------------------------------- borrado total
+      // Sin `ejecutar` solo cuenta lo que se borraría. Con `ejecutar` exige escribir el nombre del estudiante.
+      case 'borrar_total': {
+        const membresiaId = await exigirMembresia(admin, universidadId, cuerpo.membresia_id);
+        const ejecutar = cuerpo.ejecutar === true;
+        const { data, error } = await admin.rpc('borrar_estudiante_total', {
+          p_universidad: universidadId, p_membresia: membresiaId, p_actor: docenteId,
+          p_confirmar: typeof cuerpo.confirmar === 'string' ? cuerpo.confirmar : '', p_ejecutar: ejecutar,
+        });
+        if (error) {
+          const m = error.message ?? '';
+          if (m.includes('con_sello')) throw new ErrorHttp(409, 'No se puede borrar: sus notas están en un reporte sellado.');
+          if (m.includes('notas_publicadas')) throw new ErrorHttp(409, 'No se puede borrar: tiene notas publicadas. Oculta las notas primero.');
+          if (m.includes('confirmacion')) throw new ErrorHttp(400, 'El nombre escrito no coincide.');
+          if (m.includes('no_disponible')) throw new ErrorHttp(404, 'Estudiante no encontrado');
+          throw error;
+        }
+        const { rutas, ...resumen } = (data ?? {}) as Record<string, unknown> & { rutas?: string[] };
+        if (ejecutar && Array.isArray(rutas) && rutas.length) {
+          const { error: e2 } = await admin.storage.from('entregas').remove(rutas);
+          if (e2) console.error('borrar_total: no se pudieron quitar archivos', e2.message);
+        }
+        return json(req, resumen);
+      }
+
       default:
         throw new ErrorHttp(400, 'Acción desconocida');
     }

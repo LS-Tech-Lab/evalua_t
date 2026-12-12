@@ -4,6 +4,7 @@ import { decodificarCsv, descargar, generarCsv, parsearCsv, type FilaCsv } from 
 import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
 import Cargando from './Cargando';
 import BorradoTotal from './BorradoTotal';
+import { Mensaje } from './Avisos';
 
 type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
 
@@ -68,8 +69,8 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
 
   return (
     <>
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
 
       {recien.length > 0 && (
         <section className="aviso-codigos" aria-labelledby="rc">
@@ -192,8 +193,8 @@ function AltaManual({ uni, cursoId, claveCedula, onCreado }: { uni: Universidad;
         {!claveCedula && <div><label htmlFor="ak">Código (opcional)</label><input id="ak" value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="Se genera solo" autoComplete="off" /></div>}
         <button className="primario" disabled={enviando}>Agregar</button>
       </form>
-      <p className="error" role="alert">{error}</p>
-      <p className="ok" role="status">{nota}</p>
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={nota} />
     </details>
   );
 }
@@ -255,7 +256,7 @@ function CargaCsv({ uni, cursoId, claveCedula, onCreados }: { uni: Universidad; 
       <summary>Cargar estudiantes desde CSV</summary>
       <p className="suave">Columnas: <code>nombre</code>, <code>cedula</code> y, si quieres, <code>codigo</code>. Si no pones código, se genera uno.</p>
       <input ref={entrada} type="file" accept=".csv,text/csv" onChange={(e) => void elegir(e)} aria-label="Archivo CSV" disabled={ocupado} />
-      <p className="error" role="alert">{error}</p>
+      <Mensaje tipo="error" texto={error} />
       <p role="status">{progreso}</p>
 
       {previa && (

@@ -6,6 +6,7 @@ import { codigoSugerido } from '../../lib/codigoCurso';
 import type { Curso, Universidad } from '../../lib/tipos';
 import Cargando from '../../components/Cargando';
 import { IconoCursos } from '../../components/Iconos';
+import { Mensaje } from '../../components/Avisos';
 
 export default function Cursos() {
   const uni = useOutletContext<Universidad>();
@@ -69,8 +70,8 @@ export default function Cursos() {
   return (
     <>
       <Encabezado titulo="Unidades curriculares" sub={uni.nombre} acciones={<button className="primario" onClick={abrirNuevo} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nueva unidad curricular'}</button>} />
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
 
       {nuevo && (
         <section className="panel" aria-labelledby="nc">

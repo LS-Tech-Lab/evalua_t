@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { RubricaCriterio, RubricaPuntaje } from '../lib/tipos';
 import { mensajeError, numero } from '../lib/util';
+import { Mensaje } from './Avisos';
 
 type Fila = { puntos: string; nivel_id: string | null; comentario: string };
 
@@ -89,7 +90,7 @@ export default function CalificarRubrica({ entregaId, nombre, criterios, previos
         <button className="primario" disabled={guardando || nota == null} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Guardar calificación'}</button>
         <button onClick={onCancelar} disabled={guardando}>Cancelar</button>
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="error" texto={error} />
     </div>
   );
 }

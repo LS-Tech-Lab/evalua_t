@@ -8,6 +8,7 @@ import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
 import { duracion, saludo } from '../../lib/tiempo';
 import { grupoDe, type Grupo } from '../../lib/inicioDocente';
 import { fecha, plural } from '../../lib/util';
+import { Mensaje } from '../../components/Avisos';
 
 export default function Inicio() {
   const uni = useOutletContext<Universidad>();
@@ -52,7 +53,7 @@ export default function Inicio() {
         {por.ahora.length > 0 && <span className="doc-vivo"><i aria-hidden="true" />En curso</span>}
       </section>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="error" texto={error} />
 
       <nav className="doc-tiles" aria-label="Accesos">
         <Link to={`${base}/cursos`}><IconoCursos /><strong>{activos.length}</strong><span>{activos.length === 1 ? 'unidad curricular' : 'unidades curriculares'}</span></Link>

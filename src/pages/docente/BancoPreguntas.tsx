@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import type { Curso, Dificultad, Pregunta, TipoPregunta, Universidad } from '../../lib/tipos';
 import { DIFICULTADES, TIPOS, mensajeError, numero, respuestaEsperada } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { Mensaje } from '../../components/Avisos';
 
 export default function BancoPreguntas() {
   const uni = useOutletContext<Universidad>();
@@ -71,7 +72,7 @@ export default function BancoPreguntas() {
     <>
       <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
         acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={activas.length === 0}>+ Nueva pregunta</button></>} />
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="error" texto={error} />
       {activas.length === 0 && <p className="vacio">Crea una unidad curricular primero.</p>}
 
       <div className="formulario fila filtros panel">

@@ -7,6 +7,7 @@ import { iaApi } from '../../lib/api';
 import { supabase } from '../../lib/supabase';
 import type { Curso, PreguntaIA, TipoGeneracionIA, UsoIA, Universidad } from '../../lib/tipos';
 import { DIFICULTADES, TIPOS, mensajeError, numero } from '../../lib/util';
+import { Mensaje } from '../../components/Avisos';
 
 const MAX_MB = 10;
 const TIPOS_GEN: Record<TipoGeneracionIA, string> = {
@@ -110,8 +111,8 @@ export default function GenerarPreguntas() {
     <>
       <Encabezado titulo="Generar preguntas desde un PDF" sub={`${uni.nombre} · La IA propone borradores; nada entra al banco hasta que tú lo aceptes.`}
         acciones={<Link className="boton" to="../banco">Volver al banco</Link>} />
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
 
       <section className="panel" aria-label="Nueva generación">
         <p className="suave">

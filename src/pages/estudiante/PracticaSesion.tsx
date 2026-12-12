@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorApi, practicaApi } from '../../lib/api';
 import type { PracticaCorreccion, PracticaResumen, PracticaSesion as Sesion } from '../../lib/tipos';
 import Cargando from '../../components/Cargando';
+import { Mensaje } from '../../components/Avisos';
 
 /** Una pregunta por pantalla, con corrección inmediata. Al terminar, resumen y repaso de fallos. */
 export default function PracticaSesion() {
@@ -40,7 +41,7 @@ export default function PracticaSesion() {
     if (!fatal) return <Cargando pantalla />;
     return (
       <main className="tarjeta-centrada">
-        <p className="error" role="alert">{error}</p>
+        <Mensaje tipo="error" texto={error} />
         <Link className="boton" to="/mis-evaluaciones">Volver a mis unidades curriculares</Link>
       </main>
     );
@@ -102,7 +103,7 @@ export default function PracticaSesion() {
             ))}
           </fieldset>
         )}
-        {error && <p className="error" role="alert">{error}</p>}
+        <Mensaje tipo="error" texto={error} />
         {!bloqueado && <button className="boton primario" type="submit" disabled={!lista || enviando}>{enviando ? 'Comprobando…' : 'Comprobar'}</button>}
       </form>
 

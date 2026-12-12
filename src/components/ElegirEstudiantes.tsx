@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminEvalApi } from '../lib/api';
 import type { Evaluacion, Habilitados, Universidad } from '../lib/tipos';
 import { plural } from '../lib/util';
+import { Mensaje } from './Avisos';
 
 /**
  * «¿Quiénes lo presentan?»: por defecto lo presenta todo el curso. Con el interruptor encendido, solo los
@@ -76,7 +77,7 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
       {datos === null && <p className="suave" role="status">Cargando estudiantes…</p>}
       {datos === 'error' && (
         <div>
-          <p className="error" role="alert">{error}</p>
+          <Mensaje tipo="error" texto={error} />
           <button className="chico" onClick={() => { setError(''); setDatos(null); void cargar(); }}>Reintentar</button>
         </div>
       )}
@@ -124,8 +125,8 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
         </>
       )}
       <div aria-live="polite">
-        {datos !== 'error' && error && <p className="error" role="alert">{error}</p>}
-        {aviso && <p className="ok" role="status">{aviso}</p>}
+        {datos !== 'error' && <Mensaje tipo="error" texto={error} />}
+        <Mensaje tipo="ok" texto={aviso} />
       </div>
     </section>
   );

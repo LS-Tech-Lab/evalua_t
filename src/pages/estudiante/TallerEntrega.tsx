@@ -8,6 +8,7 @@ import { duracion, faltan } from '../../lib/tiempo';
 import Cargando from '../../components/Cargando';
 import CabeceraEst from '../../components/CabeceraEst';
 import { IconoArchivo, IconoCalendario, IconoReloj, IconoSubir } from '../../components/Iconos';
+import { Mensaje } from '../../components/Avisos';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
@@ -102,9 +103,8 @@ export default function TallerEntrega() {
           </details>
         </section>
 
-        <p className="error" role="alert">{error}</p>
-        <p className="ok" role="status">{aviso}</p>
-
+        <Mensaje tipo="error" texto={error} />
+        <Mensaje tipo="ok" texto={aviso} />
         <section aria-labelledby="mis-arch">
           <h2 id="mis-arch" className="est-h2">Tu entrega <span className="etiqueta">{t.archivos.length} de {t.max_archivos}</span></h2>
           {t.archivos.length === 0 ? (

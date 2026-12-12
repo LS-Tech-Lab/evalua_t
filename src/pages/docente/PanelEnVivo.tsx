@@ -9,6 +9,7 @@ import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
 import { useConfirmar } from '../../components/Confirmar';
+import { Mensaje } from '../../components/Avisos';
 
 const ESTADO: Record<FilaPanel['estado'], string> = {
   bloqueado: 'Bloqueado', justificando: 'Justificando salida', en_curso: 'En curso', sin_iniciar: 'Sin iniciar', enviado: 'Envió',
@@ -107,9 +108,8 @@ export default function PanelEnVivo() {
           <button className="chico" onClick={() => void cargar()}>Actualizar ahora</button>
         </div>
       </div>
-      <p className="error" role="alert">{error}</p>
-      <p className="ok" role="status">{aviso}</p>
-
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
       <ul className="contadores" aria-label="Resumen del examen">
         <li className={cuenta('bloqueado') > 0 ? 'alerta' : ''}><strong>{cuenta('bloqueado')}</strong> {cuenta('bloqueado') === 1 ? 'bloqueado' : 'bloqueados'}</li>
         <li><strong>{cuenta('justificando')}</strong> justificando</li>

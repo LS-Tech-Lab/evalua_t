@@ -7,6 +7,7 @@ import { TIPOS, fecha, mensajeError, numero, plural, respuestaEsperada } from '.
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
+import { Mensaje } from '../../components/Avisos';
 
 export default function CalificarEvaluacion() {
   const uni = useOutletContext<Universidad>();
@@ -61,8 +62,7 @@ export default function CalificarEvaluacion() {
         {plural(intentos.length, 'intento', 'intentos')} · {plural(enviados.length, 'enviado', 'enviados')} · {enviados.filter((i) => i.pendientes > 0).length} por calificar
         {promedio != null && <> · promedio {numero(promedio)} / {numero(ev.nota_maxima)}</>}
       </p>
-      <p className="error" role="alert">{error}</p>
-
+      <Mensaje tipo="error" texto={error} />
       <label className="radio-linea">
         <input type="checkbox" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} /> Solo los que tienen respuestas por calificar
       </label>
@@ -201,7 +201,7 @@ function TarjetaRespuesta({ pregunta: p, respuesta: r, vars, onGuardado, onError
         </div>
         <button className="primario" onClick={() => void guardar()} disabled={guardando}>{pendiente ? 'Calificar' : 'Cambiar'}</button>
       </div>
-      <p className="ok" role="status">{ok}</p>
+      <Mensaje tipo="ok" texto={ok} />
     </li>
   );
 }

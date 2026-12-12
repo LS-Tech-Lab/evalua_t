@@ -1152,3 +1152,13 @@ select:hover { border-color: var(--suave); }
 .est-hero-marcas { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .est-hero-marcas .logo-uni { height: 38px; border-color: transparent; box-shadow: none; }
 @media (max-width: 560px) { .cabecera-izq .logo-uni { height: 34px; padding: 3px 6px; } .est-hero-marcas .logo-uni { height: 34px; } }
+
+/* Selector de universidad: la tarjeta entera es clicable con una capa (::after) del enlace «Entrar».
+   `transform` y `filter` hacen que el enlace pase a ser el bloque contenedor de esa capa: al pasar el cursor, la capa se
+   encogía al tamaño del botón, se perdía el hover, volvía a crecer… y la tarjeta parpadeaba. Por eso aquí el botón no usa
+   ninguno de los dos; el efecto de hover se aplica a la tarjeta. */
+.doc-uni a.boton, .doc-uni a.boton:hover, .doc-uni a.boton:active, .doc-uni a.boton:focus-visible { transform: none; filter: none; }
+.doc-uni { transition: box-shadow .18s, border-color .18s; }
+.doc-uni:hover { border-color: var(--borde-fuerte); box-shadow: var(--btn-sombra-hover); }
+.doc-uni:hover a.boton { box-shadow: var(--pri-sombra-hover); }
+.doc-uni:has(a.boton:focus-visible) { outline: 2px solid var(--foco); outline-offset: 3px; }

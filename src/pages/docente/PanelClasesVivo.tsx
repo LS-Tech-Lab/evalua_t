@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { ClaseVivo } from '../../lib/tipos';
 import { aLocal, deLocal, mensajeError } from '../../lib/util';
+import { Mensaje } from '../../components/Avisos';
 
 type Formulario = { titulo: string; descripcion: string; inicia: string; duracion: string; enlace: string; grabacion: string };
 const VACIO: Formulario = { titulo: '', descripcion: '', inicia: '', duracion: '60', enlace: '', grabacion: '' };
@@ -73,8 +74,8 @@ export default function PanelClasesVivo({ universidadId, cursoId }: { universida
         Programa la clase y pega el enlace de Google Meet (también sirven Zoom, Jitsi y Teams). Los estudiantes ven el enlace en su unidad curricular desde 15 minutos antes de la hora de inicio.
         La plataforma no transmite el video.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
 
       {!abierto && <div className="acciones"><button className="primario" onClick={nueva}>+ Programar clase</button></div>}
 

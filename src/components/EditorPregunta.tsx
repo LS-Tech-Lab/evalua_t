@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { ContenidoPregunta, Dificultad, Opcion, TipoPregunta } from '../lib/tipos';
 import { DIFICULTADES, TIPOS, nuevoId, opcionesIniciales } from '../lib/util';
+import { Mensaje } from './Avisos';
 
 export type DatosPregunta = ContenidoPregunta & { tema: string | null; dificultad: Dificultad | null; para_practica?: boolean };
 
@@ -162,7 +163,7 @@ export default function EditorPregunta({ inicial, conEtiquetas, etiquetaBoton, b
 
       {tipo === 'ensayo' && <p className="suave">Los ensayos con texto los calificas tú; los que se dejan en blanco valen cero automáticamente.</p>}
 
-      <p className="error" role="alert">{error}</p>
+      <Mensaje tipo="error" texto={error} />
       <button className="primario" disabled={guardando}>{guardando ? 'Guardando…' : etiquetaBoton}</button>{' '}
       <button type="button" onClick={onCancelar} disabled={guardando}>Cancelar</button>
     </form>

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { plural } from '../lib/util';
 import type { ClaseDocente, Universidad } from '../lib/tipos';
 import Cargando from './Cargando';
+import { Mensaje } from './Avisos';
 
 type Avance = { clase_id: string; completada: boolean };
 
@@ -48,8 +49,8 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
   return (
     <section aria-labelledby="clases-curso">
       <h2 id="clases-curso">Clases</h2>
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
       {clases === null ? <Cargando /> : clases.length === 0 ? (
         <div className="panel">
           <p className="suave">Esta unidad curricular todavía no tiene clases. Las clases se agregan desde el repositorio (ver <code>docs/CLASES.md</code>) y aquí las publicas.</p>

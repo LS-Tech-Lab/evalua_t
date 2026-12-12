@@ -10,6 +10,7 @@ import { aLocal, deLocal, fecha, mensajeError, numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
+import { Mensaje } from '../../components/Avisos';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
@@ -69,8 +70,8 @@ export default function EntregasTaller() {
         <div className="tile"><strong>{numero(ev.nota_maxima)}</strong><span>Nota máxima</span></div>
         <div className="tile"><strong className="fecha">{fecha(ev.cierra_en)}</strong><span>Cierre</span></div>
       </div>
-      <p className="error" role="alert">{error}</p>
-      <p className="ok" role="status">{aviso}</p>
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
       <details className="panel rubrica-panel" open={rubrica.criterios.length > 0 || undefined}>
         <summary><strong>Rúbrica</strong> <span className="suave">{rubrica.criterios.length === 0 ? 'Sin rúbrica' : `${rubrica.criterios.length} criterios`}</span></summary>
         <EditorRubrica key={JSON.stringify(rubrica.criterios) + String(rubrica.usada)} evaluacionId={ev.id}
@@ -170,7 +171,7 @@ function Calificar({ f, max, cierre, rubrica, onListo, onAnulada }: { f: Entrega
       <input aria-label={`Comentario para ${f.nombre}`} value={coment} onChange={(e) => setComent(e.target.value)} maxLength={1000} placeholder="Comentario (opcional)" />
       <button className="primario" onClick={() => void guardar()} disabled={guardando}>{f.nota == null ? 'Calificar' : 'Actualizar'}</button>
       {f.nota != null && <button onClick={() => setAnulando((v) => !v)} aria-expanded={anulando}>Anular calificación</button>}
-      {error && <span className="error" role="alert">{error}</span>}
+      <Mensaje tipo="error" texto={error} />
       {anulando && f.entrega_id && (
         <AnularCalificacion f={f} cierre={cierre} onCancelar={() => setAnulando(false)}
           onListo={async (m) => { onAnulada(m); await onListo(); }} />
@@ -223,7 +224,7 @@ function AnularCalificacion({ f, cierre, onCancelar, onListo }: {
         <button className="peligro" onClick={() => void anular()} disabled={enviando}>Anular calificación</button>
         <button onClick={onCancelar} disabled={enviando}>Cancelar</button>
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="error" texto={error} />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
 import BorradoTotal from '../../components/BorradoTotal';
 import { adminEvalApi } from '../../lib/api';
+import { Mensaje } from '../../components/Avisos';
 
 export default function CursoDetalle() {
   const uni = useOutletContext<Universidad>();
@@ -105,8 +106,8 @@ export default function CursoDetalle() {
           </>
         ) : undefined}
       />
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
       {curso.estado === 'archivado' && (
         <p className="suave"><span className="etiqueta alerta">Archivada</span> Está oculta de las listas y no se ofrece al crear evaluaciones ni preguntas. Puedes reactivarla cuando quieras.</p>
       )}
@@ -182,7 +183,7 @@ function PanelPractica({ uni, curso, onCambio }: { uni: { id: string }; curso: C
         {habilitadas === null ? 'Contando preguntas…' : `${habilitadas} preguntas del banco están habilitadas para practicar.`}{' '}
         Se habilitan desde el banco de preguntas. La práctica no tiene nota ni tiempo, y el estudiante ve la respuesta correcta al responder.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="error" texto={error} />
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { RubricaCriterio } from '../lib/tipos';
 import { mensajeError, numero } from '../lib/util';
+import { Mensaje } from './Avisos';
 
 type NivelEd = { nombre: string; descripcion: string; puntos: string };
 type CriterioEd = { nombre: string; descripcion: string; puntos_max: string; niveles: NivelEd[] };
@@ -102,8 +103,8 @@ export default function EditorRubrica({ evaluacionId, inicial, bloqueada, onGuar
         <button type="button" className="primario" disabled={guardando} onClick={() => void guardar()}>{guardando ? 'Guardando…' : 'Guardar rúbrica'}</button>
       </div>
       {cs.length > 0 && <p className="suave">Suma de la rúbrica: {numero(total)} puntos. La nota del taller se calcula en proporción a su nota máxima.</p>}
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
     </div>
   );
 }

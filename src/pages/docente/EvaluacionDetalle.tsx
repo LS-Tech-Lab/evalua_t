@@ -7,6 +7,7 @@ import { TIPOS, aLocal, deLocal, mensajeError, numero, plural, respuestaEsperada
 import Cargando from '../../components/Cargando';
 import ElegirEstudiantes from '../../components/ElegirEstudiantes';
 import { estadoEfectivo } from '../../lib/estadoEvaluacion';
+import { Mensaje } from '../../components/Avisos';
 
 type Pestana = 'resumen' | 'preguntas' | 'config';
 
@@ -221,8 +222,8 @@ export default function EvaluacionDetalle() {
       </ol>
 
       <div className="avisos" aria-live="polite">
-        {error && <p className="error" role="alert">{error}</p>}
-        {aviso && <p className="ok" role="status">{aviso}</p>}
+        <Mensaje tipo="error" texto={error} />
+        <Mensaje tipo="ok" texto={aviso} />
       </div>
 
       <div className="pestanas" role="tablist" aria-label="Secciones">
@@ -449,7 +450,7 @@ function SelectorBanco({ uni, cursoId, yaUsadas, siguienteOrden, evaluacionId, o
           })}
         </ul>
       )}
-      <p className="error" role="alert">{error}</p>
+      <Mensaje tipo="error" texto={error} />
       <button className="primario" onClick={() => void agregar()} disabled={enviando || marcadas.size === 0}>Agregar {marcadas.size || ''}</button>{' '}
       <button onClick={onCancelar} disabled={enviando}>Cancelar</button>
     </div>

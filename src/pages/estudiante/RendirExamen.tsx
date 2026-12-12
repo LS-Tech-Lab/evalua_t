@@ -7,6 +7,7 @@ import { barajar, semillaDe } from '../../lib/barajar';
 import type { Bloqueo, DatosIntento, PreguntaEstudiante, ResultadoIntento as Resultado, ValorRespuesta } from '../../lib/tipos';
 import { DIFICULTADES } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { Mensaje } from '../../components/Avisos';
 
 type Valor = ValorRespuesta;
 type Cierre = null | 'enviado' | 'tiempo';
@@ -514,8 +515,7 @@ export default function RendirExamen() {
         )}
       </section>
 
-      <p className="error" role="alert">{error}</p>
-
+      <Mensaje tipo="error" texto={error} />
       <div className="navegacion-examen">
         <button onClick={() => setIdx((i) => i - 1)} disabled={idx === 0}><span aria-hidden="true">← </span>Anterior</button>
         {idx < preguntas.length - 1
@@ -533,7 +533,7 @@ export default function RendirExamen() {
         <p>Cuéntale a tu profesor por qué saliste. Si vuelves a salir, tu examen se bloqueará.</p>
         <label htmlFor="just-salida">Motivo</label>
         <textarea id="just-salida" rows={3} maxLength={500} value={textoJust} onChange={(ev) => setTextoJust(ev.target.value)} />
-        {errorJust && <p className="error" role="alert">{errorJust}</p>}
+        <Mensaje tipo="error" texto={errorJust} />
         <div className="acciones">
           <button className="primario" disabled={enviandoJust} onClick={() => void enviarJustificacion()}>Continuar con el examen</button>
         </div>

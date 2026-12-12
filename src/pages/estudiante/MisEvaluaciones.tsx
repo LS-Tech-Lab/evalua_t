@@ -9,6 +9,7 @@ import { duracion, faltan, iniciales, nombrePropio, saludo } from '../../lib/tie
 import Cargando from '../../components/Cargando';
 import Logo from '../../components/Logo';
 import { IconoCalendario, IconoCampana, IconoCursos, IconoEvaluaciones, IconoMarca, IconoReintento, IconoReloj, IconoSalir, IconoSiguiente, IconoSubir } from '../../components/Iconos';
+import { Mensaje } from '../../components/Avisos';
 
 export default function MisEvaluaciones() {
   const navegar = useNavigate();
@@ -59,7 +60,7 @@ export default function MisEvaluaciones() {
     setIniciando(null);
   }
 
-  if (!perfil && error) return <main className="tarjeta-centrada">{error && <p className="error" role="alert">{error}</p>}</main>;
+  if (!perfil && error) return <main className="tarjeta-centrada"><Mensaje tipo="error" texto={error} /></main>;
   if (!perfil || !evals) return <Cargando pantalla />;
 
   const vigentes = evals.filter((e) => e.ventana !== 'cerrada' || e.intento_en_curso);
@@ -106,8 +107,8 @@ export default function MisEvaluaciones() {
         </a>
       </nav>
 
-      {state?.aviso && <p className="ok" role="status">{state.aviso}</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="ok" texto={state?.aviso} />
+      <Mensaje tipo="error" texto={error} />
 
       <div className="est-cuerpo">
         <div className="est-columna">
@@ -310,7 +311,7 @@ function TarjetaNota({ n }: { n: ResultadoEstudiante }) {
       {n.tipo === 'taller' && hay && (
         <>
           <button className="boton chico" onClick={() => void alternarRubrica()} aria-expanded={verRub}>{verRub ? 'Ocultar detalle' : 'Ver detalle de la nota'}</button>
-          {errRub && <p className="error" role="alert">{errRub}</p>}
+          <Mensaje tipo="error" texto={errRub} />
           {verRub && (rub ? <RubricaVista criterios={rub.criterios} puntajes={rub.puntajes} /> : <p className="suave">Este taller se calificó con una sola nota.</p>)}
         </>
       )}

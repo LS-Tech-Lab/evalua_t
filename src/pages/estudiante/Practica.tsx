@@ -4,6 +4,7 @@ import { ErrorApi, practicaApi } from '../../lib/api';
 import type { Dificultad, PracticaOpciones } from '../../lib/tipos';
 import { plural } from '../../lib/util';
 import Cargando from '../../components/Cargando';
+import { Mensaje } from '../../components/Avisos';
 
 const ETIQUETA_DIFICULTAD: Record<Dificultad, string> = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 const CANTIDADES = [5, 10, 15, 20];
@@ -47,7 +48,7 @@ export default function Practica() {
     return (
       <main className="tarjeta-centrada">
         <h1>Práctica no disponible</h1>
-        <p className="error" role="alert">{error}</p>
+        <Mensaje tipo="error" texto={error} />
         <Link className="boton" to={`/curso/${cursoId}`}>Volver a la unidad curricular</Link>
       </main>
     );
@@ -90,7 +91,7 @@ export default function Practica() {
               ))}
             </div>
           </fieldset>
-          {error && <p className="error" role="alert">{error}</p>}
+          <Mensaje tipo="error" texto={error} />
           <button className="boton primario" type="submit" disabled={enviando}>
             {enviando ? 'Preparando…' : `Empezar (${plural(cantidad, 'pregunta', 'preguntas')})`}
           </button>

@@ -8,6 +8,7 @@ import { fecha, mensajeError } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
 import { estadoEfectivo } from '../../lib/estadoEvaluacion';
+import { Mensaje } from '../../components/Avisos';
 
 const ESTADOS = { borrador: 'Borrador', publicada: 'Publicada', cerrada: 'Cerrada' } as const;
 
@@ -123,8 +124,8 @@ export default function Evaluaciones() {
     <>
       <Encabezado titulo="Evaluaciones" sub={uni.nombre}
         acciones={<button className="primario" onClick={() => setNuevo((v) => !v)} aria-expanded={nuevo}>{nuevo ? 'Cancelar' : '+ Nueva evaluación'}</button>} />
-      {error && <p className="error" role="alert">{error}</p>}
-      {aviso && <p className="ok" role="status">{aviso}</p>}
+      <Mensaje tipo="error" texto={error} />
+      <Mensaje tipo="ok" texto={aviso} />
 
       {nuevo && (
         <section className="panel" aria-labelledby="ne">

@@ -1114,3 +1114,25 @@ select:hover { border-color: var(--suave); }
 
 .dialogo label.casilla { display: flex; gap: .6rem; align-items: flex-start; margin-top: .9rem; }
 .dialogo label.casilla input { width: auto; min-height: 0; margin-top: .2rem; }
+
+/* Avisos flotantes: siempre visibles, arriba a la derecha (en el teléfono, arriba y a todo el ancho). */
+.avisos-flotantes { position: fixed; z-index: 1000; top: calc(.75rem + env(safe-area-inset-top)); right: .75rem; width: min(26rem, calc(100vw - 1.5rem)); display: flex; flex-direction: column; gap: .6rem; pointer-events: none; }
+.aviso-flotante { --c: var(--acento); position: relative; overflow: hidden; pointer-events: auto; display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; align-items: start; padding: .85rem .6rem .95rem .9rem; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-fuerte); border-left: 5px solid var(--c); border-radius: 14px; box-shadow: 0 8px 28px rgba(16, 32, 64, .22); animation: aviso-entra .22s ease-out; }
+.aviso-ok { --c: var(--ok); }
+.aviso-error { --c: var(--error); }
+.aviso-alerta { --c: var(--alerta); }
+.aviso-info { --c: var(--enlace); }
+.aviso-icono { color: var(--c); display: flex; padding-top: .1rem; }
+.aviso-cuerpo { display: flex; flex-direction: column; gap: .15rem; min-width: 0; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.aviso-cuerpo strong { font-size: .95rem; color: var(--c); }
+.aviso-flotante button.aviso-cerrar { min-height: 44px; min-width: 44px; padding: 0; border-radius: 12px; border-color: transparent; background: transparent; box-shadow: none; color: var(--suave); display: inline-flex; align-items: center; justify-content: center; }
+.aviso-flotante button.aviso-cerrar:hover { background: var(--superficie-2); color: var(--texto); }
+.aviso-flotante button.aviso-accion { align-self: flex-start; min-height: 40px; margin-top: .35rem; padding: .3rem .9rem; font-size: .95rem; }
+.aviso-barra { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--c); opacity: .55; transform-origin: left; animation: aviso-barra linear forwards; }
+.aviso-flotante.pausado .aviso-barra { animation-play-state: paused; }
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes aviso-barra { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 560px) { .avisos-flotantes { left: .75rem; right: .75rem; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .aviso-flotante { animation: none; } .aviso-barra { animation: none; display: none; } }
+:root[data-tema="oscuro"] .aviso-flotante { box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
+@media print { .avisos-flotantes { display: none; } }

@@ -6,6 +6,7 @@ import { descargar, generarCsv } from '../../lib/csv';
 import { supabase } from '../../lib/supabase';
 import type { AnaliticaRiesgo, Curso, EstudianteRiesgo, FilaTema, RazonRiesgo, Universidad } from '../../lib/tipos';
 import { mensajeError, numero } from '../../lib/util';
+import { Mensaje } from '../../components/Avisos';
 
 type Fuente = 'todas' | 'examen' | 'practica';
 const MIN_MUESTRA = 5; // con menos respuestas el porcentaje no es confiable
@@ -88,7 +89,7 @@ export default function AnaliticaCurso() {
     <>
       <Encabezado migas={[{ texto: 'Unidades curriculares', a: '../cursos' }, { texto: curso.nombre, a: `../cursos/${curso.id}` }, { texto: 'Analítica' }]}
         titulo="Analítica de la unidad curricular" sub={`${curso.codigo} · ${curso.periodo}`} />
-      {error && <p className="error" role="alert">{error}</p>}
+      <Mensaje tipo="error" texto={error} />
       {!temas || !riesgo ? (error ? null : <Cargando />) : (
         <>
           <section className="resumen-tarjetas" aria-label="Resumen">

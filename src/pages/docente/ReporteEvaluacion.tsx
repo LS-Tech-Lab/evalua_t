@@ -10,6 +10,7 @@ import { TIPOS, fecha, mensajeError, numero } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
+import { Mensaje } from '../../components/Avisos';
 
 const ESTADOS: Record<string, string> = {
   no_presento: 'No presentó', en_curso: 'En curso', por_calificar: 'Por calificar', calificado: 'Calificado', no_entrego: 'No entregó',
@@ -94,7 +95,7 @@ export default function ReporteEvaluacion() {
       <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'Reporte' }]}
         titulo={ev.titulo} sub="Reporte y notas" />
       <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo={ev.tipo === 'taller' ? 'taller' : 'examen'} />
-      <p className="error" role="alert">{error}</p>
+      <Mensaje tipo="error" texto={error} />
       {!filas ? <Cargando /> : (
         <>
           <div className="tiles">

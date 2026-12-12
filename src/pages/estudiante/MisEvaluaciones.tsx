@@ -8,6 +8,7 @@ import { fecha, numero, plural } from '../../lib/util';
 import { duracion, faltan, iniciales, nombrePropio, saludo } from '../../lib/tiempo';
 import Cargando from '../../components/Cargando';
 import Logo from '../../components/Logo';
+import LogoUniversidad from '../../components/LogoUniversidad';
 import { IconoCalendario, IconoCampana, IconoCursos, IconoEvaluaciones, IconoMarca, IconoReintento, IconoReloj, IconoSalir, IconoSiguiente, IconoSubir } from '../../components/Iconos';
 import { Mensaje } from '../../components/Avisos';
 
@@ -74,7 +75,7 @@ export default function MisEvaluaciones() {
     <main className="est">
       <header className="est-hero">
         <div className="est-hero-fila">
-          <Logo solo sobreOscuro />
+          <div className="est-hero-marcas"><Logo solo sobreOscuro /><LogoUniversidad nombre={perfil.universidad} /></div>
           <div className="est-hero-acciones">
             {nAvisos > 0 && (
               <a className="boton chico est-campana" href="#avi" aria-label={`${plural(nAvisos, 'aviso nuevo', 'avisos nuevos')}`}>

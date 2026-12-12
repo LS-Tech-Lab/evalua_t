@@ -1,4 +1,5 @@
 import Logo from '../../components/Logo';
+import LogoUniversidad, { logoDeUniversidad } from '../../components/LogoUniversidad';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
@@ -51,7 +52,9 @@ export default function Universidades() {
         <ul className="lista-tarjetas grande">
           {lista.map((u) => (
             <li key={u.id} className="doc-uni">
-              <span className="doc-uni-sigla" aria-hidden="true">{(u.sigla || u.nombre).slice(0, 4)}</span>
+              {logoDeUniversidad(u.sigla, u.nombre)
+                ? <LogoUniversidad sigla={u.sigla} nombre={u.nombre} grande className="doc-uni-logo" />
+                : <span className="doc-uni-sigla" aria-hidden="true">{(u.sigla || u.nombre).slice(0, 4)}</span>}
               <strong>{u.nombre}</strong>
               <span className="suave">{u.sigla}</span>
               <Link className="boton primario" to={`/u/${u.id}/inicio`}>Entrar</Link>

@@ -126,7 +126,7 @@ input[type=file] { padding: .55rem; }
 .contenido { padding: .75rem .5rem 4rem; max-width: 1240px; width: 100%; margin: 0 auto; }
 .contenido > h1:first-child { margin-top: 2rem; }
 
-@media (max-width: 960px) {
+@media (max-width: 1270px) {
   .cabecera { grid-template-columns: 1fr auto; }
   .nav-pildora { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; }
   .nav-pildora a { flex: 1; justify-content: center; }
@@ -1162,3 +1162,11 @@ select:hover { border-color: var(--suave); }
 .doc-uni:hover { border-color: var(--borde-fuerte); box-shadow: var(--btn-sombra-hover); }
 .doc-uni:hover a.boton { box-shadow: var(--pri-sombra-hover); }
 .doc-uni:has(a.boton:focus-visible) { outline: 2px solid var(--foco); outline-offset: 3px; }
+
+/* Cabecera del docente: la sigla de la universidad nunca se parte, y el menú ocupa menos para dejarle sitio al logo */
+.cabecera-izq { flex-wrap: nowrap; }
+.cabecera-uni { flex: 0 1 auto; }
+.uni-nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-pildora a { padding: 0 .8rem; }
+@media (max-width: 1270px) { .nav-pildora a { padding: 0 1rem; } }
+@media (max-width: 560px) { .cabecera-uni.con-logo { display: none; } }

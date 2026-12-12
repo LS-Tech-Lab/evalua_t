@@ -1,5 +1,5 @@
 import Logo from '../../components/Logo';
-import LogoUniversidad from '../../components/LogoUniversidad';
+import LogoUniversidad, { logoDeUniversidad } from '../../components/LogoUniversidad';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
@@ -42,9 +42,10 @@ export default function LayoutUniversidad() {
         <div className="cabecera-izq" aria-live="polite">
           <Logo solo />
           <LogoUniversidad sigla={activa.sigla} nombre={activa.nombre} />
-          <div className="cabecera-uni">
-            <strong className="uni-nombre" title={activa.nombre}>{activa.nombre}</strong>
-            <span className="suave">Universidad activa</span>
+          {/* Con logo, en el celular el texto sobra (el selector de al lado ya dice la sigla): se oculta. Sin logo se mantiene. */}
+          <div className={`cabecera-uni${logoDeUniversidad(activa.sigla, activa.nombre) ? ' con-logo' : ''}`}>
+            {/* En la cabecera solo la sigla: el nombre completo no cabe junto al menú y se partía en muchas líneas. Sale en el título de la pantalla y al pasar el cursor. */}
+            <strong className="uni-nombre" title={activa.nombre}>{activa.sigla || activa.nombre}</strong>
           </div>
         </div>
         <nav aria-label="Principal" className="nav-pildora">

@@ -14,7 +14,7 @@ export function grupoDe(e: Pick<Evaluacion, 'estado' | 'abre_en' | 'cierra_en' |
   const cierra = e.cierra_en ? Date.parse(e.cierra_en) : null;
   if (e.estado === 'publicada') {
     if (abre != null && abre > ahora) return 'proximas';
-    if (cierra != null && cierra <= ahora) return 'cierre';
+    if (cierra != null && cierra <= ahora) return e.notas_publicadas ? null : 'cierre';
     return 'ahora';
   }
   return e.notas_publicadas ? null : 'cierre';

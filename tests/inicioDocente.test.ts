@@ -14,6 +14,7 @@ assert.equal(grupoDe(ev('publicada', null, null), ahora), 'ahora');
 assert.equal(grupoDe(ev('publicada', 3, 6), ahora), 'proximas');
 assert.equal(grupoDe(ev('publicada', -6, -1), ahora), 'cierre');   // se pasó la hora y sigue publicada
 assert.equal(grupoDe(ev('publicada', -6, 0), ahora), 'cierre');    // justo en la hora de cierre
+assert.equal(grupoDe(ev('publicada', -6, -1, true), ahora), null); // cerró por hora y ya publicó las notas: no está pendiente
 assert.equal(grupoDe(ev('cerrada', -6, -1, false), ahora), 'cierre');
 assert.equal(grupoDe(ev('cerrada', -6, -1, true), ahora), null);
 console.log('inicioDocente: ok');

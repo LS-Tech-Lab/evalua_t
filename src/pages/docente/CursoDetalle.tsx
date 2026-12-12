@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import PanelClases from '../../components/PanelClases';
 import PanelEstudiantes from '../../components/PanelEstudiantes';
@@ -11,6 +11,8 @@ import { plural } from '../../lib/util';
 import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
+import BorradoTotal from '../../components/BorradoTotal';
+import { adminEvalApi } from '../../lib/api';
 
 export default function CursoDetalle() {
   const uni = useOutletContext<Universidad>();
@@ -24,6 +26,7 @@ export default function CursoDetalle() {
   const [aviso, setAviso] = useState('');
   const [cambiando, setCambiando] = useState(false);
   const { confirmar, dialogo } = useConfirmar();
+  const navegar = useNavigate();
 
   useEffect(() => {
     // Se busca por id Y por universidad: un curso de la otra universidad nunca aparece.
@@ -136,6 +139,12 @@ export default function CursoDetalle() {
 
       <h2>Estudiantes</h2>
       <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />
+      <section className="zona-peligro" aria-labelledby="zp-titulo">
+        <h2 id="zp-titulo">Zona de peligro</h2>
+        <p className="suave">Borrar definitivamente elimina la unidad con sus evaluaciones, intentos, entregas y matrículas. No se puede deshacer. Si tiene reportes sellados o notas publicadas, no se deja borrar: usa «Archivar».</p>
+        <BorradoTotal boton="Borrar definitivamente" que={`la unidad curricular ${curso.codigo}`} palabra={curso.codigo}
+          llamar={(c) => adminEvalApi.borrarCursoTotal(uni.id, curso.id, c)} alTerminar={() => navegar('../cursos')} />
+      </section>
       {dialogo}
     </>
   );

@@ -1026,3 +1026,9 @@ html[data-texto="enorme"] { font-size: 125%; }
 /* Clases en vivo (estudiante): aire entre una clase y la siguiente */
 .practica-oferta .lista-simple { gap: 1.1rem; }
 .practica-oferta .lista-simple p { margin: .25rem 0 0; }
+
+/* Zona de peligro (borrado total) */
+.zona-peligro { margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid var(--error); border-radius: 16px; }
+.zona-peligro h2 { margin-top: 0; color: var(--error); font-size: 1.05rem; }
+.dialogo label { display: block; margin-top: 1rem; }
+.dialogo label input { display: block; width: 100%; margin-top: .4rem; }

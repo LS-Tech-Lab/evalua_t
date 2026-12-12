@@ -100,6 +100,9 @@ Despliegue: ejecuta `0007_experiencia_estudiante.sql`, `0008_justificacion_en_vi
 ### Borrar evaluaciones (migración 0014)
 Botón «Borrar» en la lista de evaluaciones. Si nadie la ha usado (sin intentos ni entregas), se elimina con sus preguntas. Si ya tiene intentos o entregas, **se archiva**: queda cerrada y oculta (esos registros no se destruyen). Si tiene reporte sellado o notas publicadas, no se toca. Todo queda en la auditoría. Despliegue: migración 0014 y volver a desplegar `admin-evaluaciones`. Prueba: `supabase/tests/hito9_borrar.sql`.
 
+### Borrado total (migración 0028)
+Solo el docente. «Borrar definitivamente» en la unidad curricular (zona de peligro) y «Borrar» en cada estudiante. Primero cuenta lo que se perdería, luego pide escribir el código de la unidad o el nombre del estudiante. Borra de verdad evaluaciones, intentos, eventos, entregas (y sus archivos de Storage), matrículas, clases y banco de preguntas. **No se deja** si hay reportes sellados o notas publicadas (se archiva). La auditoría guarda solo conteos, sin nombres. Despliegue: migración 0028 y volver a desplegar `admin-evaluaciones` y `admin-estudiantes`. Prueba: `supabase/tests/borrado_total.sql`.
+
 ### Hito 8 · Resultados reales de eval3 dentro de la plataforma
 - Migración 0013: eventos `inicio`, `entrega` y `reanudar`; `registrar_sello_historico` (sello de eval3, origen `eval3`); `/verificar` entiende el sello de 64 caracteres y los códigos de entrega de 8 caracteres de eval3; `nombre_abreviado` ignora marcas como «(GOB)».
 - Los 10 intentos reales (con sus respuestas, variantes, horas, códigos originales y 25 eventos) se importaron a una evaluación **nueva y cerrada** hecha con `plantillas/eval3.json` (reglas reales del examen). La plataforma recalculó cada nota y las 10 salieron iguales a las de eval3. Los datos con cédulas y el respaldo **no** están en el repositorio.

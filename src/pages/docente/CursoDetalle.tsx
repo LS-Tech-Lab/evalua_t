@@ -141,9 +141,9 @@ export default function CursoDetalle() {
       <PanelEstudiantes uni={uni} cursoId={curso.id} cursoCodigo={curso.codigo} />
       <section className="zona-peligro" aria-labelledby="zp-titulo">
         <h2 id="zp-titulo">Zona de peligro</h2>
-        <p className="suave">Borrar definitivamente elimina la unidad con sus evaluaciones, intentos, entregas y matrículas. No se puede deshacer. Si tiene reportes sellados o notas publicadas, no se deja borrar: usa «Archivar».</p>
+        <p className="suave">Borrar definitivamente elimina la unidad con sus evaluaciones, intentos, entregas y matrículas. No se puede deshacer. Si tiene notas publicadas, te pide confirmarlo; si tiene reportes sellados, no se deja borrar: usa «Archivar».</p>
         <BorradoTotal boton="Borrar definitivamente" que={`la unidad curricular ${curso.codigo}`} palabra={curso.codigo}
-          llamar={(c) => adminEvalApi.borrarCursoTotal(uni.id, curso.id, c)} alTerminar={() => navegar('../cursos')} />
+          llamar={(c, f) => adminEvalApi.borrarCursoTotal(uni.id, curso.id, c, f)} alTerminar={() => navegar('../cursos')} />
       </section>
       {dialogo}
     </>

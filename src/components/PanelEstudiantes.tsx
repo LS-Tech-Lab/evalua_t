@@ -136,7 +136,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                       )}
                       {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
                       <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre}`} palabra={f.nombre}
-                        llamar={(c) => adminApi.borrarTotal(uni.id, f.membresia_id, c)}
+                        llamar={(c, forz) => adminApi.borrarTotal(uni.id, f.membresia_id, c, forz)}
                         alTerminar={() => { setAviso('Estudiante borrado definitivamente.'); void cargar(); }} />
                      </div>
                     </td>

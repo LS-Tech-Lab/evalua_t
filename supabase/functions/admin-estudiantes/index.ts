@@ -220,17 +220,19 @@ Deno.serve(async (req) => {
 
       // ---------------------------------------------------------- borrado total
       // Sin `ejecutar` solo cuenta lo que se borraría. Con `ejecutar` exige escribir el nombre del estudiante.
+      // Con notas publicadas pide ademas `forzar`; con reportes sellados nunca se borra.
       case 'borrar_total': {
         const membresiaId = await exigirMembresia(admin, universidadId, cuerpo.membresia_id);
         const ejecutar = cuerpo.ejecutar === true;
         const { data, error } = await admin.rpc('borrar_estudiante_total', {
           p_universidad: universidadId, p_membresia: membresiaId, p_actor: docenteId,
           p_confirmar: typeof cuerpo.confirmar === 'string' ? cuerpo.confirmar : '', p_ejecutar: ejecutar,
+          p_forzar: cuerpo.forzar === true,
         });
         if (error) {
           const m = error.message ?? '';
           if (m.includes('con_sello')) throw new ErrorHttp(409, 'No se puede borrar: sus notas están en un reporte sellado.');
-          if (m.includes('notas_publicadas')) throw new ErrorHttp(409, 'No se puede borrar: tiene notas publicadas. Oculta las notas primero.');
+          if (m.includes('notas_publicadas')) throw new ErrorHttp(409, 'Tiene notas publicadas: marca la casilla para borrarlo igualmente.');
           if (m.includes('confirmacion')) throw new ErrorHttp(400, 'El nombre escrito no coincide.');
           if (m.includes('no_disponible')) throw new ErrorHttp(404, 'Estudiante no encontrado');
           throw error;

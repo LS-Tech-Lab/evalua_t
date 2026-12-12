@@ -1111,3 +1111,6 @@ select:hover { border-color: var(--suave); }
   .acciones button, .acciones .boton, td button { min-height: 44px; }
 }
 @media (pointer: coarse) { .icono-btn { width: 44px; height: 44px; min-width: 44px; } }
+
+.dialogo label.casilla { display: flex; gap: .6rem; align-items: flex-start; margin-top: .9rem; }
+.dialogo label.casilla input { width: auto; min-height: 0; margin-top: .2rem; }

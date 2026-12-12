@@ -79,8 +79,8 @@ select pg_temp.eq('el curso de otra universidad intacto', $q$select count(*)::te
 select pg_temp.eq('auditoría sin datos personales', $q$select count(*)::text from public.registro_auditoria where accion in ('borrar_curso_total','borrar_estudiante_total') and detalle::text not ilike '%ALUMNO%'$q$, '2');
 
 do $$ begin
-  if has_function_privilege('anon', 'public.borrar_curso_total(uuid,uuid,uuid,text,boolean)', 'execute')
-     or has_function_privilege('authenticated', 'public.borrar_estudiante_total(uuid,uuid,uuid,text,boolean)', 'execute') then
+  if has_function_privilege('anon', 'public.borrar_curso_total(uuid,uuid,uuid,text,boolean,boolean)', 'execute')
+     or has_function_privilege('authenticated', 'public.borrar_estudiante_total(uuid,uuid,uuid,text,boolean,boolean)', 'execute') then
     raise exception 'FALLO: funciones de borrado total ejecutables por anon o authenticated'; end if;
   raise notice 'OK  permisos';
 end $$;

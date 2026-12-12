@@ -9,6 +9,7 @@ import { duracion, saludo } from '../../lib/tiempo';
 import { grupoDe, type Grupo } from '../../lib/inicioDocente';
 import { fecha, plural } from '../../lib/util';
 import { Mensaje } from '../../components/Avisos';
+import { marcaDeAgua } from '../../components/LogoUniversidad';
 
 export default function Inicio() {
   const uni = useOutletContext<Universidad>();
@@ -44,7 +45,7 @@ export default function Inicio() {
 
   return (
     <>
-      <section className="doc-saludo" aria-label="Resumen del día">
+      <section className="doc-saludo" aria-label="Resumen del día" style={marcaDeAgua(uni.sigla, uni.nombre)}>
         <div>
           <p className="doc-saludo-hora">{saludo(new Date().getHours())}</p>
           <h1>{uni.nombre}</h1>

@@ -511,7 +511,7 @@ button.peligro:not(.enlace) { border-color: var(--error); }
 /* Ingreso: panel de marca + formulario */
 .ingreso { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .ingreso-marca { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding: 3rem clamp(2rem, 6vw, 5rem); color: #f2f2f2; background: linear-gradient(155deg, #1f3b73 0%, #102040 62%); }
-.ingreso-marca::after { content: ""; position: absolute; right: -80px; bottom: -90px; width: 360px; height: 360px; background: url(/marca/icono-oscuro.svg) no-repeat center / contain; opacity: .07; pointer-events: none; }
+.ingreso-marca::after { content: ""; position: absolute; right: -80px; bottom: -90px; width: 360px; height: 360px; background: var(--marca, url(/marca/icono-oscuro.svg)) no-repeat center / contain; opacity: var(--marca-op, .07); pointer-events: none; }
 .ingreso-marca .logo-completo img { height: 84px; margin-left: -14px; }
 .ingreso-lema { color: #fff; font-size: clamp(1.7rem, 3.2vw, 2.4rem); max-width: 16ch; line-height: 1.12; }
 .ingreso-puntos { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; max-width: 34ch; }
@@ -537,7 +537,7 @@ button.peligro:not(.enlace) { border-color: var(--error); }
 /* Mis evaluaciones */
 .est { max-width: 1120px; margin: 0 auto; padding: 0 0 4rem; }
 .est-hero { position: relative; overflow: hidden; color: #f2f2f2; padding: 1rem 1.25rem 4.1rem; background: linear-gradient(155deg, #1f3b73 0%, #102040 65%); border-radius: 0 0 var(--r-tarjeta) var(--r-tarjeta); }
-.est-hero::after { content: ""; position: absolute; right: -40px; top: -30px; width: 300px; height: 300px; background: url(/marca/icono-oscuro.svg) no-repeat center / contain; opacity: .07; pointer-events: none; }
+.est-hero::after { content: ""; position: absolute; right: -40px; top: -30px; width: 300px; height: 300px; background: var(--marca, url(/marca/icono-oscuro.svg)) no-repeat center / contain; opacity: var(--marca-op, .07); pointer-events: none; }
 .est-hero > * { position: relative; z-index: 1; }
 .est-hero-fila { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .est-hero-fila .logo-icono img { height: 44px; margin: 0; }
@@ -707,7 +707,7 @@ button.peligro:not(.enlace) { border-color: var(--error); }
 
 /* ===== Pantallas del docente ===== */
 .doc-saludo { position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.4rem 1.6rem 1.5rem; margin-bottom: 1rem; color: #f2f2f2; background: linear-gradient(155deg, #1f3b73 0%, #102040 70%); border-radius: var(--r-tarjeta); box-shadow: var(--sombra); }
-.doc-saludo::after { content: ""; position: absolute; right: -30px; top: -40px; width: 260px; height: 260px; background: url(/marca/icono-oscuro.svg) no-repeat center / contain; opacity: .07; pointer-events: none; }
+.doc-saludo::after { content: ""; position: absolute; right: -30px; top: -40px; width: 260px; height: 260px; background: var(--marca, url(/marca/icono-oscuro.svg)) no-repeat center / contain; opacity: var(--marca-op, .07); pointer-events: none; }
 .doc-saludo > * { position: relative; z-index: 1; }
 .doc-saludo-hora { margin: 0; font-size: .95rem; color: #b9c6e2; }
 .doc-saludo h1 { color: #fff; font-size: clamp(1.4rem, 3.4vw, 2rem); margin: .1rem 0 .35rem; line-height: 1.15; }
@@ -1144,14 +1144,23 @@ select:hover { border-color: var(--suave); }
 @keyframes generando-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .generando-rueda { animation: none; border-top-color: var(--enlace); border-right-color: var(--enlace); } }
 
-/* Logos de las universidades (UNERMB, Santiago Mariño): recuadro blanco, igual en tema claro y oscuro */
-.logo-uni { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 42px; padding: 4px 8px; background: #fff; border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra); }
-.logo-uni img { display: block; height: 100%; width: auto; max-width: 76px; object-fit: contain; }
-.logo-uni-grande { height: 64px; padding: 6px 10px; margin-bottom: .4rem; border-radius: 16px; }
-.logo-uni-grande img { max-width: 110px; }
+/* Logos de las universidades (UNERMB, Santiago Mariño): fondo transparente, sin recuadro. Dos versiones por logo:
+   la de colores (fondo claro) y la de un solo color claro (fondo oscuro), igual que el logo de Evalúa-T. */
+.logo-uni { display: inline-flex; align-items: center; flex: none; line-height: 0; }
+.logo-uni img { display: block; height: 36px; width: auto; }
+.logo-uni .oscuro { display: none; }
+:root[data-tema="oscuro"] .logo-uni .claro { display: none; }
+:root[data-tema="oscuro"] .logo-uni .oscuro { display: block; }
+.logo-uni.sobre-oscuro .claro { display: none; }
+.logo-uni.sobre-oscuro .oscuro { display: block; }
+.logo-uni-grande { margin-bottom: .4rem; }
+.logo-uni-grande img { height: 64px; }
+/* En la cabecera del docente, una línea fina separa la marca de la plataforma de la de la universidad */
+.cabecera-izq .logo-uni { padding-left: .75rem; border-left: 1px solid var(--borde-fuerte); }
 .est-hero-marcas { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.est-hero-marcas .logo-uni { height: 38px; border-color: transparent; box-shadow: none; }
-@media (max-width: 560px) { .cabecera-izq .logo-uni { height: 34px; padding: 3px 6px; } .est-hero-marcas .logo-uni { height: 34px; } }
+.est-hero-marcas .logo-uni { padding-left: .75rem; border-left: 1px solid rgba(255, 255, 255, .28); }
+.est-hero-marcas .logo-uni img { height: 34px; }
+@media (max-width: 560px) { .cabecera-izq .logo-uni { padding-left: .5rem; } .cabecera-izq .logo-uni img { height: 30px; } .est-hero-marcas .logo-uni img { height: 30px; } }
 
 /* Selector de universidad: la tarjeta entera es clicable con una capa (::after) del enlace «Entrar».
    `transform` y `filter` hacen que el enlace pase a ser el bloque contenedor de esa capa: al pasar el cursor, la capa se

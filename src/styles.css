@@ -1143,3 +1143,12 @@ select:hover { border-color: var(--suave); }
 .generando-rueda { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .1rem; border: 3px solid var(--borde-fuerte); border-top-color: var(--enlace); border-radius: 50%; animation: generando-gira .9s linear infinite; }
 @keyframes generando-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .generando-rueda { animation: none; border-top-color: var(--enlace); border-right-color: var(--enlace); } }
+
+/* Logos de las universidades (UNERMB, Santiago Mariño): recuadro blanco, igual en tema claro y oscuro */
+.logo-uni { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 42px; padding: 4px 8px; background: #fff; border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra); }
+.logo-uni img { display: block; height: 100%; width: auto; max-width: 76px; object-fit: contain; }
+.logo-uni-grande { height: 64px; padding: 6px 10px; margin-bottom: .4rem; border-radius: 16px; }
+.logo-uni-grande img { max-width: 110px; }
+.est-hero-marcas { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.est-hero-marcas .logo-uni { height: 38px; border-color: transparent; box-shadow: none; }
+@media (max-width: 560px) { .cabecera-izq .logo-uni { height: 34px; padding: 3px 6px; } .est-hero-marcas .logo-uni { height: 34px; } }

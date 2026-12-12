@@ -1,4 +1,5 @@
 import Logo from '../../components/Logo';
+import LogoUniversidad from '../../components/LogoUniversidad';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
@@ -40,6 +41,7 @@ export default function LayoutUniversidad() {
       <header className="cabecera">
         <div className="cabecera-izq" aria-live="polite">
           <Logo solo />
+          <LogoUniversidad sigla={activa.sigla} nombre={activa.nombre} />
           <div className="cabecera-uni">
             <strong className="uni-nombre" title={activa.nombre}>{activa.nombre}</strong>
             <span className="suave">Universidad activa</span>

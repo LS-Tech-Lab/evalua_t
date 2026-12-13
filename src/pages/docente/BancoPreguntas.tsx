@@ -7,8 +7,10 @@ import type { Curso, Dificultad, Pregunta, TipoPregunta, Universidad } from '../
 import { DIFICULTADES, TIPOS, mensajeError, numero, respuestaEsperada } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 export default function BancoPreguntas() {
+  const { confirmar, dialogo } = useConfirmar();
   const uni = useOutletContext<Universidad>();
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [preguntas, setPreguntas] = useState<Pregunta[] | null>(null);
@@ -62,7 +64,7 @@ export default function BancoPreguntas() {
   }
 
   async function borrar(p: Pregunta) {
-    if (!confirm('¿Eliminar esta pregunta del banco? Los exámenes que ya la usan conservan su copia.')) return;
+    if (!(await confirmar({ titulo: 'Eliminar pregunta', texto: 'Se eliminará esta pregunta del banco. Los exámenes que ya la usan conservan su copia.', boton: 'Eliminar', peligro: true }))) return;
     const { error: e } = await supabase.from('pregunta').delete().eq('id', p.id).eq('universidad_id', uni.id);
     if (e) setError(mensajeError(e, 'No se pudo eliminar.'));
     else await cargar();
@@ -70,6 +72,7 @@ export default function BancoPreguntas() {
 
   return (
     <>
+      {dialogo}
       <Encabezado titulo="Banco de preguntas" sub={`${uni.nombre} · Al agregar una pregunta a un examen se copia, así que editarla aquí no cambia exámenes ya armados.`}
         acciones={!editando && <><Link className="boton" to="generar">Generar desde PDF</Link> <button className="primario" onClick={() => setEditando('nueva')} disabled={activas.length === 0}>+ Nueva pregunta</button></>} />
       <Mensaje tipo="error" texto={error} />
@@ -121,9 +124,9 @@ export default function BancoPreguntas() {
         return (
           <div className="panel acciones" role="group" aria-label="Práctica de estudiantes">
             <span className="suave">Práctica: {marcadas.length} de {elegibles.length} preguntas mostradas habilitadas.</span>
-            <button disabled={sinMarcar.length === 0} onClick={() => {
-              if (confirm(`¿Habilitar ${sinMarcar.length} preguntas para práctica? Los estudiantes verán la respuesta correcta al responderlas.`)) void marcarPractica(sinMarcar, true);
-            }}>Habilitar las mostradas</button>
+            <button disabled={sinMarcar.length === 0} onClick={() => void (async () => {
+              if (await confirmar({ titulo: 'Habilitar para práctica', texto: `¿Habilitar ${sinMarcar.length} preguntas para práctica? Los estudiantes verán la respuesta correcta al responderlas.`, boton: 'Habilitar' })) await marcarPractica(sinMarcar, true);
+            })()}>Habilitar las mostradas</button>
             <button disabled={marcadas.length === 0} onClick={() => void marcarPractica(marcadas, false)}>Quitar las mostradas</button>
           </div>
         );

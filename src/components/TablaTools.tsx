@@ -5,7 +5,7 @@ import type { Orden } from '../lib/useTabla';
 export function ThOrden({ clave, orden, onOrden, children }: { clave: string; orden: Orden; onOrden: (c: string) => void; children: ReactNode }) {
   const activo = orden?.clave === clave;
   return (
-    <th aria-sort={activo ? (orden!.asc ? 'ascending' : 'descending') : 'none'}>
+    <th scope="col" aria-sort={activo ? (orden!.asc ? 'ascending' : 'descending') : 'none'}>
       <button type="button" className="th-orden" onClick={() => onOrden(clave)}>
         {children}<span aria-hidden="true" className="th-flecha">{activo ? (orden!.asc ? '▲' : '▼') : '↕'}</span>
       </button>

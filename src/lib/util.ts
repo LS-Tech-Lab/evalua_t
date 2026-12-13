@@ -12,7 +12,8 @@ export const TIPOS: Record<TipoPregunta, string> = {
 export const DIFICULTADES: Record<Dificultad, string> = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 
 export const fecha = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  // «10:27 p. m.» nunca se parte; si no cabe, el salto de línea cae después de la fecha.
+  s ? new Date(s).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' }).replace(/,\s+/, ',\u0020').replace(/[\u202f\u00a0]+/g, '\u00a0').replace(/(\d)\s+([ap])\.\s*m\./i, '$1\u00a0$2.\u00a0m.') : '—';
 
 /** ISO -> valor de <input type="datetime-local"> en la hora local del navegador. */
 export function aLocal(iso: string | null): string {

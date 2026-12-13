@@ -3,12 +3,14 @@ import { adminEvalApi } from '../lib/api';
 import type { Evaluacion, Habilitados, Universidad } from '../lib/tipos';
 import { plural } from '../lib/util';
 import { Mensaje } from './Avisos';
+import { useConfirmar } from './Confirmar';
 
 /**
  * «¿Quiénes lo presentan?»: por defecto lo presenta todo el curso. Con el interruptor encendido, solo los
  * estudiantes marcados (útil para una recuperativa). El servidor decide: aquí solo se edita la lista.
  */
 export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Universidad; ev: Evaluacion; onGuardado: () => void }) {
+  const { confirmar, dialogo } = useConfirmar();
   const [datos, setDatos] = useState<Habilitados | null | 'error'>(null);
   const [solo, setSolo] = useState(false);
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
@@ -50,10 +52,10 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
   async function guardar() {
     if (!datos || datos === 'error') return;
     const sinMarcar = lista.filter((e) => solo && e.con_actividad && !marcados.has(e.membresia_id));
-    if (sinMarcar.length > 0 && !confirm(
-      `${plural(sinMarcar.length, 'estudiante ya empezó o entregó', 'estudiantes ya empezaron o entregaron')} y ${sinMarcar.length === 1 ? 'quedó' : 'quedaron'} sin marcar. `
-      + 'Conservarán su intento y su nota, pero no podrán empezar otro intento. ¿Guardar así?')) return;
-    if (solo && marcados.size === 0 && !confirm(`No marcaste a nadie: por ahora ningún estudiante podrá presentar este ${que}. ¿Guardar así?`)) return;
+    if (sinMarcar.length > 0 && !(await confirmar({ titulo: 'Hay estudiantes sin marcar',
+      texto: `${plural(sinMarcar.length, 'estudiante ya empezó o entregó', 'estudiantes ya empezaron o entregaron')} y ${sinMarcar.length === 1 ? 'quedó' : 'quedaron'} sin marcar. `
+        + 'Conservarán su intento y su nota, pero no podrán empezar otro intento. ¿Guardar así?', boton: 'Guardar así' }))) return;
+    if (solo && marcados.size === 0 && !(await confirmar({ titulo: 'No marcaste a nadie', texto: `Por ahora ningún estudiante podrá presentar este ${que}. ¿Guardar así?`, boton: 'Guardar así' }))) return;
     setGuardando(true); setError(''); setAviso('');
     try {
       const r = await adminEvalApi.fijarHabilitados(uni.id, ev.id, solo, solo ? [...marcados] : []);
@@ -73,6 +75,7 @@ export default function ElegirEstudiantes({ uni, ev, onGuardado }: { uni: Univer
 
   return (
     <section className="panel" aria-labelledby="quienes">
+      {dialogo}
       <h2 id="quienes">¿Quiénes lo presentan?</h2>
       {datos === null && <p className="suave" role="status">Cargando estudiantes…</p>}
       {datos === 'error' && (

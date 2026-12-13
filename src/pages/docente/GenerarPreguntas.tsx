@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import type { Curso, PreguntaIA, TipoGeneracionIA, UsoIA, Universidad } from '../../lib/tipos';
 import { DIFICULTADES, TIPOS, mensajeError, numero } from '../../lib/util';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 const MAX_MB = 10;
 const MAX_MIN_EN_CURSO = 10;   // igual que la base: un trabajo «procesando» de más de 10 min se da por cortado
@@ -22,6 +23,7 @@ const TIPOS_GEN: Record<TipoGeneracionIA, string> = {
 };
 
 export default function GenerarPreguntas() {
+  const { confirmar, dialogo } = useConfirmar();
   const uni = useOutletContext<Universidad>();
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [curso, setCurso] = useState('');
@@ -130,7 +132,7 @@ export default function GenerarPreguntas() {
   }
 
   async function aceptarTodas() {
-    if (!pendientes?.length || !confirm(`¿Pasar las ${pendientes.length} preguntas al banco? Revisaste que las respuestas sean correctas.`)) return;
+    if (!pendientes?.length || !(await confirmar({ titulo: 'Pasar al banco', texto: `¿Pasar las ${pendientes.length} preguntas al banco? Revisaste que las respuestas sean correctas.`, boton: 'Pasar al banco' }))) return;
     setError(''); setAviso(''); setOcupada(true);
     let ok = 0;
     for (const p of pendientes) {
@@ -157,6 +159,7 @@ export default function GenerarPreguntas() {
 
   return (
     <>
+      {dialogo}
       <Encabezado titulo="Generar preguntas desde un PDF" sub={`${uni.nombre} · La IA propone borradores; nada entra al banco hasta que tú lo aceptes.`}
         acciones={<Link className="boton" to="../banco">Volver al banco</Link>} />
       <Mensaje tipo="error" texto={error} />

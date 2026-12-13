@@ -9,10 +9,12 @@ import Cargando from '../../components/Cargando';
 import CabeceraEst from '../../components/CabeceraEst';
 import { IconoArchivo, IconoCalendario, IconoReloj, IconoSubir } from '../../components/Iconos';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
 export default function TallerEntrega() {
+  const { confirmar, dialogo } = useConfirmar();
   const { evaluacionId } = useParams<{ evaluacionId: string }>();
   const navegar = useNavigate();
   const [t, setT] = useState<TallerEstudiante | null | undefined>(undefined);
@@ -64,7 +66,7 @@ export default function TallerEntrega() {
   }
 
   async function quitar(id: string, nombre: string) {
-    if (!confirm(`¿Quitar "${nombre}" de tu entrega?`)) return;
+    if (!(await confirmar({ titulo: 'Quitar archivo', texto: `¿Quitar "${nombre}" de tu entrega?`, boton: 'Quitar', peligro: true }))) return;
     setError(''); setAviso('');
     try { await talleresApi.quitarArchivo(id); setAviso('Archivo quitado.'); } catch (e) { alFallar(e); }
     await cargar();
@@ -76,6 +78,7 @@ export default function TallerEntrega() {
 
   return (
     <main className="est est-pagina">
+      {dialogo}
       <CabeceraEst titulo={t.titulo}>
         <p>{t.curso_codigo} · {t.curso_nombre}</p>
       </CabeceraEst>

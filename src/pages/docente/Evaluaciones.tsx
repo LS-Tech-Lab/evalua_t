@@ -167,8 +167,8 @@ export default function Evaluaciones() {
           </div>
           {visibles.length === 0 ? <p className="vacio">No hay evaluaciones en este estado.</p> : (
             <div className="tabla-envoltura" style={{ marginTop: '1rem' }}>
-              <table>
-                <thead><tr><th>Evaluación</th><th>Unidad curricular</th><th>Estado</th><th>Abre</th><th>Cierra</th><th><span className="solo-lectores">Acciones</span></th></tr></thead>
+              <table><caption className="solo-lectores">Evaluaciones</caption>
+                <thead><tr><th scope="col">Evaluación</th><th scope="col">Unidad curricular</th><th scope="col">Estado</th><th scope="col">Abre</th><th scope="col">Cierra</th><th scope="col"><span className="solo-lectores">Acciones</span></th></tr></thead>
                 <tbody>
                   {visibles.map((e) => (
                     <tr key={e.id}>

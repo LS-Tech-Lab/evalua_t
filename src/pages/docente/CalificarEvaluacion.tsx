@@ -71,7 +71,7 @@ export default function CalificarEvaluacion() {
         <>
         <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={visibles.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante" />
         <div className="tabla-envoltura tabla-fija">
-          <table>
+          <table><caption className="solo-lectores">Intentos por calificar</caption>
             <thead><tr>
               <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
               <ThOrden clave="numero" orden={t.orden} onOrden={t.alternar}>N°</ThOrden>
@@ -80,7 +80,7 @@ export default function CalificarEvaluacion() {
               <ThOrden clave="puntos" orden={t.orden} onOrden={t.alternar}>Puntos</ThOrden>
               <ThOrden clave="pendientes" orden={t.orden} onOrden={t.alternar}>Por calificar</ThOrden>
               <ThOrden clave="nota" orden={t.orden} onOrden={t.alternar}>Nota</ThOrden>
-              <th><span className="solo-lectores">Acciones</span></th>
+              <th scope="col"><span className="solo-lectores">Acciones</span></th>
             </tr></thead>
             <tbody>
               {t.visibles.map((i) => (

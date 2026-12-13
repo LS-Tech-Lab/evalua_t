@@ -134,14 +134,14 @@ export default function PanelEnVivo() {
         <>
         <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={lista.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante o estado" />
         <div className="tabla-envoltura tabla-fija">
-          <table className="tabla">
+          <table className="tabla"><caption className="solo-lectores">Estudiantes presentando en este momento</caption>
             <thead><tr>
               <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
               <ThOrden clave="estado" orden={t.orden} onOrden={t.alternar}>Estado</ThOrden>
               <ThOrden clave="avance" orden={t.orden} onOrden={t.alternar}>Avance</ThOrden>
               <ThOrden clave="salidas" orden={t.orden} onOrden={t.alternar}>Salidas</ThOrden>
               <ThOrden clave="ultima" orden={t.orden} onOrden={t.alternar}>Última actividad</ThOrden>
-              <th><span className="solo-lectores">Acciones</span></th></tr></thead>
+              <th scope="col"><span className="solo-lectores">Acciones</span></th></tr></thead>
             <tbody>
               {t.visibles.map((f) => (
                 <tr key={f.membresia_id} className={f.estado === 'bloqueado' ? 'fila-alerta' : ''}>

@@ -11,8 +11,10 @@ import Logo from '../../components/Logo';
 import LogoUniversidad, { marcaDeAgua } from '../../components/LogoUniversidad';
 import { IconoCalendario, IconoCampana, IconoCursos, IconoEvaluaciones, IconoMarca, IconoReintento, IconoReloj, IconoSalir, IconoSiguiente, IconoSubir } from '../../components/Iconos';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 export default function MisEvaluaciones() {
+  const { confirmar, dialogo } = useConfirmar();
   const navegar = useNavigate();
   const { state } = useLocation() as { state: { aviso?: string } | null };
   const [perfil, setPerfil] = useState<PerfilEstudiante | null>(null);
@@ -52,7 +54,7 @@ export default function MisEvaluaciones() {
   async function comenzar(e: EvaluacionEstudiante) {
     setError('');
     if (!e.intento_en_curso && e.tiempo_limite_min &&
-        !confirm(`Tendrás ${e.tiempo_limite_min} minutos desde que empieces y el tiempo no se detiene si sales. ¿Comenzar ahora?`)) return;
+        !(await confirmar({ titulo: 'Antes de comenzar', texto: `Tendrás ${e.tiempo_limite_min} minutos desde que empieces y el tiempo no se detiene si sales. ¿Comenzar ahora?`, boton: 'Comenzar ahora' }))) return;
     setIniciando(e.evaluacion_id);
     try {
       const id = await examenApi.iniciar(e.evaluacion_id);
@@ -73,6 +75,7 @@ export default function MisEvaluaciones() {
 
   return (
     <main className="est">
+      {dialogo}
       <header className="est-hero" style={marcaDeAgua(null, perfil.universidad)}>
         <div className="est-hero-fila">
           <div className="est-hero-marcas"><Logo solo sobreOscuro /><LogoUniversidad nombre={perfil.universidad} sobreOscuro /></div>

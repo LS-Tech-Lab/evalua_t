@@ -2,16 +2,19 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { adminApi, TANDA } from '../lib/api';
 import { decodificarCsv, descargar, generarCsv, parsearCsv, type FilaCsv } from '../lib/csv';
 import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
+import { fecha } from '../lib/util';
 import Cargando from './Cargando';
 import BorradoTotal from './BorradoTotal';
 import { Mensaje } from './Avisos';
+import { useConfirmar } from './Confirmar';
 
 type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
 
-const formatoFecha = (s: string | null) => (s ? new Date(s).toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const formatoFecha = fecha;
 
 /** Lista y gestión de estudiantes de la universidad activa (opcionalmente de un curso). */
 export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
+  const { confirmar, dialogo } = useConfirmar();
   const [filas, setFilas] = useState<EstudianteFila[] | null>(null);
   const [busca, setBusca] = useState('');
   const [error, setError] = useState('');
@@ -37,7 +40,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
   }
 
   async function regenerar(f: EstudianteFila) {
-    if (!confirm(`¿Generar un código nuevo para ${f.nombre}? El anterior dejará de funcionar y se cerrará su sesión.`)) return;
+    if (!(await confirmar({ titulo: 'Generar código nuevo', texto: `¿Generar un código nuevo para ${f.nombre}? El anterior dejará de funcionar y se cerrará su sesión.`, boton: 'Generar código' }))) return;
     setError(''); setAviso('');
     try {
       const codigo = await adminApi.regenerar(uni.id, f.membresia_id, undefined, claveCedula);
@@ -69,6 +72,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
 
   return (
     <>
+      {dialogo}
       <Mensaje tipo="error" texto={error} />
       <Mensaje tipo="ok" texto={aviso} />
 
@@ -103,8 +107,8 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
         <p className="vacio">{filas.length === 0 ? 'Aún no hay estudiantes.' : 'Nada coincide con la búsqueda.'}</p>
       ) : (
         <div className="tabla-envoltura">
-          <table>
-            <thead><tr><th>Nombre</th><th>Cédula</th>{!cursoId && <th>Unidades curriculares</th>}<th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead>
+          <table className="tabla-estu"><caption className="solo-lectores">Estudiantes y estado de su código</caption>
+            <thead><tr><th scope="col">Nombre</th><th scope="col">Cédula</th>{!cursoId && <th scope="col">Unidades curriculares</th>}<th scope="col">Estado</th><th scope="col">Último ingreso</th><th scope="col">Acciones</th></tr></thead>
             <tbody>
               {visibles.map((f) => {
                 const bloqueado = f.bloqueado_hasta && new Date(f.bloqueado_hasta) > new Date();
@@ -120,7 +124,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                         </form>
                       ) : f.nombre}
                     </td>
-                    <td>{f.cedula}</td>
+                    <td data-label="Cédula">{f.cedula}</td>
                     {!cursoId && <td>{f.cursos.map((c) => c.codigo).join(', ') || '—'}</td>}
                     <td>
                       {bloqueado ? <span className="etiqueta alerta">Bloqueado hasta {formatoFecha(f.bloqueado_hasta)}</span>
@@ -133,7 +137,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                       <button onClick={() => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); }} aria-label={`Editar nombre de ${f.nombre}`}>Editar nombre</button>
                       <button onClick={() => void regenerar(f)}>{f.codigo_estado === 'activo' ? 'Regenerar' : 'Generar'}</button>
                       {f.codigo_estado === 'activo' && (
-                        <button onClick={() => { if (confirm(`¿Revocar el código de ${f.nombre}?`)) void accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); }}>Revocar</button>
+                        <button onClick={() => void (async () => { if (await confirmar({ titulo: 'Revocar código', texto: `¿Revocar el código de ${f.nombre}? No podrá entrar hasta que le generes uno nuevo.`, boton: 'Revocar', peligro: true })) await accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); })()}>Revocar</button>
                       )}
                       {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
                       <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre}`} palabra={f.nombre}
@@ -264,7 +268,7 @@ function CargaCsv({ uni, cursoId, claveCedula, onCreados }: { uni: Universidad; 
           <p><strong>{validas}</strong> filas válidas, <strong>{errores.length}</strong> con error. Nada se crea hasta que confirmes.</p>
           <div className="tabla-envoltura">
             <table>
-              <thead><tr><th>#</th><th>Nombre</th><th>Cédula</th><th>Resultado</th></tr></thead>
+              <thead><tr><th scope="col">#</th><th scope="col">Nombre</th><th scope="col">Cédula</th><th scope="col">Resultado</th></tr></thead>
               <tbody>
                 {previa.map((r) => (
                   <tr key={r.fila} className={r.estado === 'error' ? 'fila-error' : undefined}>

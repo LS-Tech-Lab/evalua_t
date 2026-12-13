@@ -5,7 +5,7 @@
   --fondo: #f2f2f2; --superficie: #fff; --superficie-2: #f6f7fa; --texto: #102040; --suave: #4f5d7a;
   --borde: #e0e4ed; --borde-fuerte: #c5cde0;
   --acento: #1f3b73; --acento-texto: #fff; --acento-suave: #e6f3fa; --enlace: #1b6fa0;
-  --error: #c62828; --ok: #0b7a70; --alerta: #b45309; --ok-fuerte: #075e56; --alerta-fuerte: #8a3f06;
+  --error: #c62828; --ok: #0b7a70; --alerta: #a34a07; --ok-fuerte: #075e56; --alerta-fuerte: #8a3f06;
   --foco: #1b6fa0; --borde-campo: #7f8eb0;
   --uni: #2cbfb1;
   --btn-fondo: linear-gradient(180deg, #ffffff, #f5f6f9);
@@ -1092,9 +1092,11 @@ button, .boton { min-height: 40px; padding: .35rem 1rem; font-size: .92rem; font
 button:hover:not(:disabled), .boton:hover { transform: none; background: var(--superficie-2); border-color: var(--suave); }
 button.primario, a.primario { border-color: transparent; }
 button.primario:hover:not(:disabled), a.primario:hover { background: var(--acento); filter: brightness(1.08); border-color: transparent; }
-input, select, textarea { min-height: 40px; padding: .4rem .8rem; border-width: 1px; border-color: var(--borde-fuerte); border-radius: 10px; font-size: .95rem; }
+input, select, textarea { min-height: 40px; padding: .4rem .8rem; border-width: 1px; border-color: var(--borde-campo); border-radius: 10px; font-size: .95rem; }
 select { padding-right: 2.2rem; background-position: right .75rem center; background-size: 14px; background-color: var(--superficie); background-image: var(--chevron); }
 select:hover { border-color: var(--suave); }
+/* Las casillas y los botones de opción no llevan el borde de campo */
+input[type="checkbox"], input[type="radio"] { border-color: var(--borde-campo); }
 .acciones button, .acciones .boton { min-height: 36px; padding: .2rem .8rem; font-size: .85rem; }
 .boton.chico, button.chico { min-height: 34px; font-size: .85rem; border-radius: 10px; }
 .filtros.panel { align-items: end; }
@@ -1179,3 +1181,43 @@ select:hover { border-color: var(--suave); }
 .nav-pildora a { padding: 0 .8rem; }
 @media (max-width: 1270px) { .nav-pildora a { padding: 0 1rem; } }
 @media (max-width: 560px) { .cabecera-uni.con-logo { display: none; } }
+
+/* ---- Revisión de interfaz (diciembre) ---- */
+/* 1. iPhone hace zoom al enfocar un campo de menos de 16 px */
+@media (pointer: coarse), (max-width: 820px) { input, select, textarea { font-size: 16px; } }
+/* 2. Botón «Entrar» (y otros primarios) deshabilitado sobre la tarjeta de ingreso: se nota que está inactivo sin perderse en el fondo */
+.ingreso-tarjeta button.primario:disabled { background: var(--acento); color: #fff; border-color: transparent; opacity: .55; }
+/* 3. Fechas y cédulas no se parten */
+.fecha, td[data-label="Cédula"], td.nowrap { white-space: nowrap; }
+/* 4. Botones táctiles: mínimo 44 px en pantallas táctiles */
+@media (pointer: coarse) {
+  .selector-uni { min-height: 44px; }
+  .icono-btn { height: 44px; min-height: 44px; }
+  .enlace-fila, .doc-curso-nombre, .doc-fila-titulo { display: inline-flex; align-items: center; min-height: 44px; }
+  .nota-plegable summary, summary { min-height: 44px; display: flex; align-items: center; }
+  .boton.chico, button.chico { min-height: 44px; }
+  .volver, a.volver { display: inline-flex; align-items: center; min-height: 44px; }
+}
+/* 5. Tabla de estudiantes: acciones en varias líneas en vez de ensanchar la tabla */
+.tabla-estu td .acciones { flex-wrap: wrap; max-width: 20rem; }
+.tabla-estu td:first-child { min-width: 11rem; }
+.tabla-estu td:nth-child(2) { white-space: nowrap; }
+.tabla-estu td .etiqueta { white-space: normal; text-align: center; }
+/* 6. Filtros por estado (Evaluaciones) en el teléfono: una sola fila que se reparte el ancho, sin saltos */
+@media (max-width: 560px) {
+  .pestanas[role="group"] { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .5rem; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+  .pestanas[role="group"] button { padding-inline: .25rem; font-size: .92rem; text-align: center; }
+}
+/* 7. «Borrar» y otras acciones de peligro dentro de tablas y tarjetas: discretas hasta que se pasa el cursor */
+td .acciones button.peligro, .doc-fila button.peligro, .tarjeta .acciones button.peligro { background: transparent; border-color: transparent; color: var(--error); font-weight: 500; }
+td .acciones button.peligro:hover:not(:disabled), .doc-fila button.peligro:hover:not(:disabled), .tarjeta .acciones button.peligro:hover:not(:disabled) { background: color-mix(in srgb, var(--error) 12%, var(--superficie)); border-color: var(--error); }
+/* 8. Tarjetas de universidad: el botón siempre abajo y los logos con la misma altura visual */
+.doc-uni { display: flex; flex-direction: column; }
+.doc-uni > a.boton { margin-top: auto; }
+.doc-uni .logo-uni-grande { min-height: 64px; margin-bottom: .6rem; }
+.doc-uni .logo-uni-grande img { height: 56px; max-width: 100%; object-fit: contain; }
+/* 9. Encabezado del estudiante en celular: menos logos apretados */
+@media (max-width: 560px) { .est-hero-marcas .logo-uni img { height: 34px; } .est-hero-marcas .logo-uni { padding-left: .6rem; } }
+
+.tabla-envoltura td { overflow-wrap: break-word; }
+@media (max-width: 760px) { .tabla-envoltura td { overflow-wrap: break-word; } }

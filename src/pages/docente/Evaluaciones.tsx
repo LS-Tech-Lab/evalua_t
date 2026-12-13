@@ -7,6 +7,7 @@ import { adminEvalApi } from '../../lib/api';
 import { fecha, mensajeError } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useConfirmar } from '../../components/Confirmar';
+import MenuMas from '../../components/MenuMas';
 import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 import { Mensaje } from '../../components/Avisos';
 
@@ -179,7 +180,7 @@ export default function Evaluaciones() {
                       <td>
                         <div className="acciones">
                           <Link className="boton chico" to={e.id}>Abrir</Link>
-                          <button className="chico peligro" disabled={borrando === e.id} onClick={() => void borrar(e)}>Borrar</button>
+                          <MenuMas etiqueta={`Más acciones de ${e.titulo}`} items={[{ texto: 'Borrar evaluación', peligro: true, deshabilitado: borrando === e.id, alElegir: () => void borrar(e) }]} />
                         </div>
                       </td>
                     </tr>

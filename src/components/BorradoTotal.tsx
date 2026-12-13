@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ResumenBorrado } from '../lib/api';
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
   /** Sin argumento cuenta lo que se borraría; con la palabra escrita borra de verdad. */
   llamar: (confirmar?: string, forzar?: boolean) => Promise<ResumenBorrado>;
   alTerminar: () => void;
+  /** Si se pasa, el botón no se dibuja: la ventana se abre cada vez que este número cambia (para usarla desde un menú «⋯»). */
+  senal?: number;
 };
 
 const ETIQUETAS: [keyof ResumenBorrado, string, string][] = [
@@ -20,7 +22,7 @@ const ETIQUETAS: [keyof ResumenBorrado, string, string][] = [
 ];
 
 // Borrado definitivo, solo para el docente. Primero cuenta lo que se perdería, luego pide escribir una palabra.
-export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }: Props) {
+export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar, senal }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [resumen, setResumen] = useState<ResumenBorrado | null>(null);
   const [escrito, setEscrito] = useState('');
@@ -33,6 +35,9 @@ export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }
     ref.current?.showModal();
     try { setResumen(await llamar()); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo revisar.'); }
   }
+  const previa = useRef(senal);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (senal !== undefined && senal !== previa.current) { previa.current = senal; void abrir(); } }, [senal]);
   function cerrar() { if (!ocupado) ref.current?.close(); }
   async function borrar() {
     setOcupado(true); setError('');
@@ -52,7 +57,7 @@ export default function BorradoTotal({ boton, que, palabra, llamar, alTerminar }
 
   return (
     <>
-      <button type="button" className="peligro" onClick={() => void abrir()}>{boton}</button>
+      {senal === undefined && <button type="button" className="peligro" onClick={() => void abrir()}>{boton}</button>}
       <dialog ref={ref} className="dialogo" aria-labelledby="bt-titulo" onCancel={(e) => { e.preventDefault(); cerrar(); }}>
         <h2 id="bt-titulo">Borrar definitivamente {que}</h2>
         {!resumen && !error && <p>Revisando qué se borraría…</p>}

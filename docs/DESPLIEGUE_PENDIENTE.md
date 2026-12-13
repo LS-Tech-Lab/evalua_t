@@ -1,4 +1,14 @@
-# Despliegue de lo pendiente (migraciones 0022–0027) — para cuando termine el taller
+# Despliegue de lo pendiente (migraciones 0022–0027) — **YA APLICADO**
+
+> **Estado (13 dic 2026): completado.** Comprobado contra producción:
+> - Migraciones 0022 a 0029 aplicadas en Supabase (`0022_feedback_por_opcion` … `0029_borrado_forzado`).
+> - Funciones desplegadas: `estudiante-examen`, `ia-preguntas` (con verificación de JWT), `admin-estudiantes`, `admin-evaluaciones`.
+> - Web en Vercel desde `main`; IA configurada (`IA_PROVEEDOR`, `GEMINI_API_KEY`, `IA_MODELO`).
+> - Lo que sigue abierto no está en este documento: protección contra contraseñas filtradas (Supabase Auth, plan Pro), comparar `CLASES_SECRETO` entre Supabase y Vercel, y `IA_PRECIO_ENTRADA` / `IA_PRECIO_SALIDA`. Ver `docs/ESTADO.md`.
+>
+> El resto del documento se conserva como **registro histórico** y como guía de marcha atrás.
+
+---
 
 Base: `main` en el commit `19322f6` («Elegir qué estudiantes presentan…»). Todo lo pendiente es **un solo paquete** (el zip acumulado `evalua-t-pendiente.zip`, o el merge de las ramas en este orden): `feedback-por-opcion` → `modo-practica` → `rubricas` → `analitica` → `accesibilidad` → `ia-preguntas` → `texto-contraste` → `clases-en-vivo`. Las ramas están encadenadas y comparten archivos (`api.ts`, `tipos.ts`, `styles.css`, `App.tsx`, README, CLAUDE.md), por eso **no conviene aplicarlas por separado**.
 

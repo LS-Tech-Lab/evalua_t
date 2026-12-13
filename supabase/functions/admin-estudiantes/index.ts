@@ -67,9 +67,9 @@ async function elegirCodigo(admin: SupabaseClient, busqueda: string, personaliza
 }
 
 async function exigirCurso(admin: SupabaseClient, universidadId: string, cursoId: unknown): Promise<string> {
-  if (!esUuid(cursoId)) throw new ErrorHttp(400, 'Falta el curso');
+  if (!esUuid(cursoId)) throw new ErrorHttp(400, 'Falta la unidad curricular');
   const { data } = await admin.from('curso').select('id').eq('id', cursoId).eq('universidad_id', universidadId).maybeSingle();
-  if (!data) throw new ErrorHttp(404, 'Curso no encontrado');
+  if (!data) throw new ErrorHttp(404, 'Unidad curricular no encontrada');
   return cursoId;
 }
 
@@ -136,12 +136,12 @@ Deno.serve(async (req) => {
 
           if (membresiaId) {
             const { data: ya } = await admin.from('matricula').select('id').eq('curso_id', cursoId).eq('membresia_id', membresiaId).eq('universidad_id', universidadId).eq('estado', 'activa').maybeSingle();
-            if (ya) { salida.push({ ...base, estado: 'error', mensaje: 'Ya está matriculado en este curso' }); continue; }
+            if (ya) { salida.push({ ...base, estado: 'error', mensaje: 'Ya está matriculado en esta unidad curricular' }); continue; }
             if (confirmar) {
               const { error } = await admin.rpc('matricular_membresia', { p_universidad: universidadId, p_curso: cursoId, p_membresia: membresiaId, p_actor: docenteId });
               if (error) throw error;
             }
-            salida.push({ ...base, estado: 'existente', mensaje: 'Ya existía en esta universidad; se matricula en el curso (conserva su código)' });
+            salida.push({ ...base, estado: 'existente', mensaje: 'Ya existía en esta universidad; se matricula en la unidad curricular (conserva su código)' });
             continue;
           }
 

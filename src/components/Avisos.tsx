@@ -55,7 +55,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
   return (
     <Contexto.Provider value={valor}>
       {children}
-      <div className="avisos-flotantes" aria-label="Notificaciones">
+      <div className="avisos-flotantes" role="region" aria-label="Notificaciones">
         {lista.map((a) => <TarjetaAviso key={a.id} aviso={a} alCerrar={() => cerrar(a.id)} />)}
       </div>
     </Contexto.Provider>

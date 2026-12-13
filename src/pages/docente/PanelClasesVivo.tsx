@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { ClaseVivo } from '../../lib/tipos';
 import { aLocal, deLocal, mensajeError } from '../../lib/util';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 type Formulario = { titulo: string; descripcion: string; inicia: string; duracion: string; enlace: string; grabacion: string };
 const VACIO: Formulario = { titulo: '', descripcion: '', inicia: '', duracion: '60', enlace: '', grabacion: '' };
@@ -11,6 +12,7 @@ const cuando = (iso: string) => new Date(iso).toLocaleString('es-VE', { weekday:
 
 /** Clases en vivo del curso: el docente programa la clase con su enlace de Meet (o Zoom, Jitsi, Teams); los estudiantes lo ven desde 15 min antes. */
 export default function PanelClasesVivo({ universidadId, cursoId }: { universidadId: string; cursoId: string }) {
+  const { confirmar, dialogo } = useConfirmar();
   const [clases, setClases] = useState<ClaseVivo[] | null>(null);
   const [f, setF] = useState<Formulario>(VACIO);
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export default function PanelClasesVivo({ universidadId, cursoId }: { universida
   }
 
   async function cancelar(c: ClaseVivo) {
-    if (!confirm(`¿Cancelar la clase «${c.titulo}»? Los estudiantes dejarán de verla.`)) return;
+    if (!(await confirmar({ titulo: 'Cancelar clase', texto: `¿Cancelar la clase «${c.titulo}»? Los estudiantes dejarán de verla.`, boton: 'Cancelar clase', peligro: true }))) return;
     setError(''); setAviso('');
     const { error: er } = await supabase.rpc('clase_vivo_cancelar', { p_id: c.id });
     if (er) setError(mensajeError(er, 'No se pudo cancelar la clase.'));
@@ -69,6 +71,7 @@ export default function PanelClasesVivo({ universidadId, cursoId }: { universida
 
   return (
     <section className="panel" aria-labelledby="cv-t">
+      {dialogo}
       <h2 id="cv-t">Clases en vivo</h2>
       <p className="suave">
         Programa la clase y pega el enlace de Google Meet (también sirven Zoom, Jitsi y Teams). Los estudiantes ven el enlace en su unidad curricular desde 15 minutos antes de la hora de inicio.

@@ -8,6 +8,7 @@ import Cargando from '../../components/Cargando';
 import ElegirEstudiantes from '../../components/ElegirEstudiantes';
 import { estadoEfectivo } from '../../lib/estadoEvaluacion';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 type Pestana = 'resumen' | 'preguntas' | 'config';
 
@@ -27,6 +28,7 @@ const aConfig = (e: Evaluacion): Config => ({
 });
 
 export default function EvaluacionDetalle() {
+  const { confirmar, dialogo } = useConfirmar();
   const uni = useOutletContext<Universidad>();
   const { eid } = useParams<{ eid: string }>();
   const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
@@ -98,7 +100,7 @@ export default function EvaluacionDetalle() {
   async function cambiarEstado(estado: 'publicada' | 'borrador') {
     if (!ev) return;
     setError(''); setAviso('');
-    if (estado === 'publicada' && !confirm('¿Publicar el examen? Los estudiantes de la unidad curricular podrán verlo desde la fecha de apertura.')) return;
+    if (estado === 'publicada' && !(await confirmar({ titulo: 'Publicar el examen', texto: 'Los estudiantes de la unidad curricular podrán verlo desde la fecha de apertura.', boton: 'Publicar' }))) return;
     const { error: er } = await supabase.from('evaluacion').update({ estado }).eq('id', ev.id).eq('universidad_id', uni.id);
     if (er) setError(mensajeError(er, 'No se pudo cambiar el estado.'));
     else { setAviso(estado === 'publicada' ? 'Examen publicado.' : 'El examen volvió a borrador.'); await cargar(); }
@@ -107,7 +109,7 @@ export default function EvaluacionDetalle() {
   async function alternarNotas(publicar: boolean) {
     if (!ev) return;
     setError(''); setAviso('');
-    if (publicar && !confirm('¿Publicar las notas? Los estudiantes las verán y recibirán un aviso en la plataforma.')) return;
+    if (publicar && !(await confirmar({ titulo: 'Publicar las notas', texto: 'Los estudiantes las verán y recibirán un aviso en la plataforma.', boton: 'Publicar notas' }))) return;
     const { data, error: er } = await supabase.rpc('publicar_notas', { p_evaluacion: ev.id, p_publicar: publicar });
     if (er) setError(mensajeError(er, 'No se pudo cambiar la publicación de notas.'));
     else { setAviso(publicar ? `Notas publicadas (${data ?? 0} estudiantes avisados).` : 'Notas ocultas.'); await cargar(); }
@@ -133,7 +135,7 @@ export default function EvaluacionDetalle() {
   }
 
   async function quitar(p: EvaluacionPregunta) {
-    if (!confirm('¿Quitar esta pregunta del examen?')) return;
+    if (!(await confirmar({ titulo: 'Quitar pregunta', texto: 'La pregunta saldrá de este examen. Seguirá en el banco.', boton: 'Quitar', peligro: true }))) return;
     const { error: er } = await supabase.from('evaluacion_pregunta').delete().eq('id', p.id).eq('universidad_id', uni.id);
     if (er) setError(mensajeError(er, 'No se pudo quitar.')); else await cargar();
   }
@@ -198,6 +200,7 @@ export default function EvaluacionDetalle() {
 
   return (
     <>
+      {dialogo}
       <nav aria-label="Ruta" className="migas"><Link to="../evaluaciones">Evaluaciones</Link><span aria-hidden="true">/</span><span>{ev.titulo}</span></nav>
       <header className="cab-pagina">
         <div>

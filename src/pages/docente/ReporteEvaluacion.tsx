@@ -110,7 +110,7 @@ export default function ReporteEvaluacion() {
           {ultimoSello && <p className="ok" role="status">Excel generado. Sello: <strong>{ultimoSello}</strong>. Se verifica en <a href="/verificar" target="_blank" rel="noreferrer">/verificar</a>.</p>}
           <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={filas.length} mostrados={t.visibles.length} etiqueta="Buscar por nombre, cédula o estado" />
           <div className="tabla-envoltura tabla-fija">
-            <table>
+            <table><caption className="solo-lectores">Resultados por estudiante</caption>
               <thead><tr>
                 <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
                 <ThOrden clave="cedula" orden={t.orden} onOrden={t.alternar}>Cédula</ThOrden>
@@ -136,8 +136,8 @@ export default function ReporteEvaluacion() {
           <h2>Por pregunta</h2>
           <p className="suave">Sirve para ver qué temas no quedaron claros. En ensayos no hay porcentaje de aciertos.</p>
           <div className="tabla-envoltura">
-            <table>
-              <thead><tr><th>#</th><th>Pregunta</th><th>Tipo</th><th>Respondieron</th><th>% de aciertos</th><th>Promedio (pts)</th></tr></thead>
+            <table><caption className="solo-lectores">Resultados por pregunta</caption>
+              <thead><tr><th scope="col">#</th><th scope="col">Pregunta</th><th scope="col">Tipo</th><th scope="col">Respondieron</th><th scope="col">% de aciertos</th><th scope="col">Promedio (pts)</th></tr></thead>
               <tbody>
                 {stats.map((q) => (
                   <tr key={q.orden}>

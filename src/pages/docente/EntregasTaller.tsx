@@ -11,10 +11,12 @@ import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
 import { Mensaje } from '../../components/Avisos';
+import { useConfirmar } from '../../components/Confirmar';
 
 const mb = (b: number) => `${(b / 1048576).toFixed(b < 1048576 ? 2 : 1)} MB`;
 
 export default function EntregasTaller() {
+  const { confirmar, dialogo } = useConfirmar();
   const uni = useOutletContext<Universidad>();
   const { eid } = useParams<{ eid: string }>();
   const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
@@ -43,7 +45,7 @@ export default function EntregasTaller() {
   async function publicar(publicar: boolean) {
     if (!ev) return;
     setError(''); setAviso('');
-    if (publicar && !confirm('¿Publicar las notas del taller? Los estudiantes recibirán un aviso.')) return;
+    if (publicar && !(await confirmar({ titulo: 'Publicar notas del taller', texto: 'Los estudiantes verán sus notas y recibirán un aviso en la plataforma.', boton: 'Publicar notas' }))) return;
     const { error: er } = await supabase.rpc('publicar_notas', { p_evaluacion: ev.id, p_publicar: publicar });
     if (er) setError(mensajeError(er, 'No se pudo cambiar la publicación.')); else { setAviso(publicar ? 'Notas publicadas.' : 'Notas ocultas.'); await cargar(); }
   }
@@ -57,6 +59,7 @@ export default function EntregasTaller() {
   const entregaron = filas.filter((f) => f.archivos.length > 0).length;
   return (
     <>
+      {dialogo}
       <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'Entregas' }]}
         titulo={ev.titulo} sub="Entregas del taller" />
       <MenuEvaluacion base={`/u/${uni.id}/evaluaciones/${ev.id}`} tipo="taller" />
@@ -86,7 +89,7 @@ export default function EntregasTaller() {
 
       <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={filas.length} mostrados={t.visibles.length} etiqueta="Buscar estudiante" />
       <div className="tabla-envoltura tabla-fija">
-        <table>
+        <table><caption className="solo-lectores">Entregas del taller</caption>
           <thead><tr>
             <ThOrden clave="nombre" orden={t.orden} onOrden={t.alternar}>Estudiante</ThOrden>
             <ThOrden clave="archivos" orden={t.orden} onOrden={t.alternar}>Archivos</ThOrden>

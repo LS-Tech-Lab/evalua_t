@@ -5,6 +5,7 @@ import type { EstudianteFila, ResultadoFila, Universidad } from '../lib/tipos';
 import { fecha } from '../lib/util';
 import Cargando from './Cargando';
 import BorradoTotal from './BorradoTotal';
+import MenuMas from './MenuMas';
 import { Mensaje } from './Avisos';
 import { useConfirmar } from './Confirmar';
 
@@ -17,6 +18,7 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
   const { confirmar, dialogo } = useConfirmar();
   const [filas, setFilas] = useState<EstudianteFila[] | null>(null);
   const [busca, setBusca] = useState('');
+  const [senales, setSenales] = useState<Record<string, number>>({});
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   // Modo temporal: la clave de entrada son los últimos 4 dígitos de la cédula.
@@ -37,6 +39,12 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
     setError(''); setAviso('');
     try { await fn(); setAviso(texto); await cargar(); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar.'); }
+  }
+
+  async function revocar(f: EstudianteFila) {
+    if (await confirmar({ titulo: 'Revocar código', texto: `¿Revocar el código de ${f.nombre}? No podrá entrar hasta que le generes uno nuevo.`, boton: 'Revocar', peligro: true })) {
+      await accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id));
+    }
   }
 
   async function regenerar(f: EstudianteFila) {
@@ -134,13 +142,14 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                     <td>{formatoFecha(f.ultimo_uso)}</td>
                     <td>
                      <div className="acciones">
-                      <button onClick={() => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); }} aria-label={`Editar nombre de ${f.nombre}`}>Editar nombre</button>
                       <button onClick={() => void regenerar(f)}>{f.codigo_estado === 'activo' ? 'Regenerar' : 'Generar'}</button>
-                      {f.codigo_estado === 'activo' && (
-                        <button onClick={() => void (async () => { if (await confirmar({ titulo: 'Revocar código', texto: `¿Revocar el código de ${f.nombre}? No podrá entrar hasta que le generes uno nuevo.`, boton: 'Revocar', peligro: true })) await accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id)); })()}>Revocar</button>
-                      )}
                       {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
-                      <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre}`} palabra={f.nombre}
+                      <MenuMas etiqueta={`Más acciones para ${f.nombre}`} items={[
+                        { texto: 'Editar nombre', alElegir: () => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); } },
+                        ...(f.codigo_estado === 'activo' ? [{ texto: 'Revocar código', alElegir: () => void revocar(f) }] : []),
+                        { texto: 'Borrar definitivamente', peligro: true, alElegir: () => setSenales((p) => ({ ...p, [f.membresia_id]: (p[f.membresia_id] ?? 0) + 1 })) },
+                      ]} />
+                      <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre}`} palabra={f.nombre} senal={senales[f.membresia_id] ?? 0}
                         llamar={(c, forz) => adminApi.borrarTotal(uni.id, f.membresia_id, c, forz)}
                         alTerminar={() => { setAviso('Estudiante borrado definitivamente.'); void cargar(); }} />
                      </div>

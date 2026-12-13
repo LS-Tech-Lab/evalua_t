@@ -30,7 +30,7 @@ const ERRORES: Record<string, [number, string]> = {
   entrega_calificada: [409, 'Tu entrega ya fue calificada y no se puede cambiar.'],
   archivo_invalido: [404, 'No se encontró ese archivo.'],
   clase_no_disponible: [404, 'Esta clase no está disponible para ti.'],
-  practica_cerrada: [404, 'La práctica no está disponible en este curso.'],
+  practica_cerrada: [404, 'La práctica no está disponible en esta unidad curricular.'],
   practica_sin_preguntas: [404, 'No hay preguntas para practicar con esas opciones. Prueba con otro tema o dificultad.'],
   practica_sesion_invalida: [404, 'No se encontró esa sesión de práctica.'],
   practica_ya_respondida: [409, 'Ya respondiste esta pregunta.'],
@@ -278,7 +278,7 @@ Deno.serve(async (req) => {
     // ------------------------------------------------------------ clases interactivas
     // El estudiante solo ve clases publicadas de cursos donde tiene matrícula activa (lo decide la base).
     if (ruta === 'clases') {
-      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
       const { data, error } = await admin.rpc('listar_clases_estudiante', {
         p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
       });
@@ -315,7 +315,7 @@ Deno.serve(async (req) => {
     // Preguntas del banco que el docente marcó para practicar: sin nota ni tiempo. La respuesta correcta y las
     // explicaciones se entregan solo DESPUÉS de responder cada pregunta (lo decide la base, no esta función).
     if (ruta === 'practica-opciones') {
-      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
       const { data, error } = await admin.rpc('practica_opciones', {
         p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
       });
@@ -324,7 +324,7 @@ Deno.serve(async (req) => {
     }
 
     if (ruta === 'practica-iniciar') {
-      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
       const cantidad = cuerpo.cantidad === undefined ? 10 : Number(cuerpo.cantidad);
       if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 30) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
       const tema = typeof cuerpo.tema === 'string' && cuerpo.tema.trim() ? cuerpo.tema.trim() : null;
@@ -375,7 +375,7 @@ Deno.serve(async (req) => {
 
     // Clases en vivo (enlace de videollamada): el enlace solo viaja desde 15 min antes del inicio.
     if (ruta === 'clases-vivo') {
-      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+      if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
       const { data, error } = await admin.rpc('clases_vivo_estudiante', {
         p_membresia: membresiaId, p_universidad: universidadId, p_curso: cuerpo.curso_id,
       });

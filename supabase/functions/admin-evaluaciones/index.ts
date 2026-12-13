@@ -21,7 +21,7 @@ const ERRORES: Record<string, [number, string]> = {
   ventana_pasada: [409, 'La fecha de cierre ya pasó: cámbiala antes de abrir.'],
   con_sello: [409, 'No se puede borrar: ya tiene un reporte sellado.'],
   clase_no_disponible: [404, 'No se encontró esa clase en esta universidad.'],
-  estudiante_invalido: [400, 'Alguno de los estudiantes elegidos ya no está matriculado en este curso. Recarga la lista.'],
+  estudiante_invalido: [400, 'Alguno de los estudiantes elegidos ya no está matriculado en esta unidad curricular. Recarga la lista.'],
   datos_invalidos: [400, 'Datos inválidos.'],
 };
 /** Errores del borrado total (unidad curricular o estudiante). */

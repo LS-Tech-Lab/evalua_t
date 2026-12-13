@@ -16,7 +16,7 @@ const ERRORES_BASE: Record<string, [number, string]> = {
   ia_en_curso: [409, 'Ya tienes una generación en curso. Espera a que termine.'],
   ia_limite_diario: [429, 'Llegaste al límite de generaciones de hoy. Intenta mañana.'],
   ia_tope_mensual: [429, 'Llegaste al tope de gasto de IA de este mes.'],
-  datos_invalidos: [400, 'Datos inválidos (revisa el curso, el tipo y la cantidad).'],
+  datos_invalidos: [400, 'Datos inválidos (revisa la unidad curricular, el tipo y la cantidad).'],
 };
 function traducirBase(e: { message?: string } | null): never {
   const k = Object.keys(ERRORES_BASE).find((x) => e?.message?.includes(x));
@@ -38,10 +38,10 @@ Deno.serve(async (req) => {
     const admin = clienteAdmin();
     const cuerpo = await leerJson(req);
     const { docenteId, universidadId } = await exigirDocente(req, admin, cuerpo.universidad_id);
-    if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta el curso');
+    if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
     const cursoId = cuerpo.curso_id;
     const { data: curso } = await admin.from('curso').select('id').eq('id', cursoId).eq('universidad_id', universidadId).eq('estado', 'activo').maybeSingle();
-    if (!curso) throw new ErrorHttp(404, 'Curso no encontrado');
+    if (!curso) throw new ErrorHttp(404, 'Unidad curricular no encontrada');
 
     switch (cuerpo.accion) {
       case 'subir': {

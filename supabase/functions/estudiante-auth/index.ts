@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
 
     // ---------------------------------------------------------------- login
     if (ruta === 'login') {
-      const ip = ipDe(req);
+      const ip = await ipDe(req);
       const cuerpo = await leerJson(req);
       const codigo = normalizarCodigo(cuerpo.codigo);
       const cedula = normalizarCedula(cuerpo.cedula);

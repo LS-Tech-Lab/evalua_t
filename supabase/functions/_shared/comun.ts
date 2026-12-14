@@ -1,5 +1,6 @@
 // Cliente de servicio, respuestas JSON, CORS y verificación del docente.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { resolverIp } from './ip.ts';
 
 export function clienteAdmin(): SupabaseClient {
   return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -39,16 +40,10 @@ export function json(req: Request, cuerpo: unknown, estado = 200, extra: Headers
   return new Response(JSON.stringify(cuerpo), { status: estado, headers: h });
 }
 
-// IP del estudiante. Detrás del proxy de Vercel, cf-connecting-ip es la salida de Vercel (AWS), no el
-// estudiante; Vercel pone la IP real como primer valor de x-forwarded-for. Quien llame directo a la
-// función puede inventar ese encabezado: por eso el ingreso tiene además un tope general por estudiante.
-export function ipDe(req: Request): string {
-  return (
-    (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() ||
-    req.headers.get('x-real-ip') ||
-    req.headers.get('cf-connecting-ip') ||
-    'desconocida'
-  );
+// IP del estudiante para los límites. Con IP_SECRETO activado solo vale la IP firmada por el proxy de Vercel (api/proxy.ts);
+// una llamada directa a la función cae en el cubo «directa». Sin IP_SECRETO: x-forwarded-for, como antes. Ver _shared/ip.ts.
+export async function ipDe(req: Request): Promise<string> {
+  return await resolverIp(req.headers, Deno.env.get('IP_SECRETO'));
 }
 
 const MAX_CUERPO = 300_000; // bytes; un examen con ensayos largos cabe de sobra

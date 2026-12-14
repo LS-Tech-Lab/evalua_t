@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/estudiante/:path*",
-      "destination": "https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/estudiante-auth/:path*"
+      "destination": "/api/proxy?f=estudiante-auth&r=:path*"
     },
     {
       "source": "/api/examen/:path*",
-      "destination": "https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/estudiante-examen/:path*"
+      "destination": "/api/proxy?f=estudiante-examen&r=:path*"
     },
     {
       "source": "/api/verificar/:path*",
-      "destination": "https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/verificar-publico/:path*"
+      "destination": "/api/proxy?f=verificar-publico&r=:path*"
     },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
@@ -39,6 +39,7 @@
     }
   ],
   "functions": {
-    "api/clase.ts": { "includeFiles": "clases/**", "maxDuration": 10 }
+    "api/clase.ts": { "includeFiles": "clases/**", "maxDuration": 10 },
+    "api/proxy.ts": { "maxDuration": 30 }
   }
 }

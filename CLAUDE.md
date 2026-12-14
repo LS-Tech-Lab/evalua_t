@@ -36,6 +36,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Las funciones `es_correcta_calculada`, `esperado_calculada`, `respuesta_correcta_texto` y `validar_pregunta` se redefinen en migraciones posteriores: la versión vigente es la de la migración más reciente que las toca (hoy 0010 para iniciar/guardar/enviar, 0009 para las numéricas, 0011 para desbloqueos y bloqueo de ingreso y 0017 para `esperado_calculada`).
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
 - `CLASES_SECRETO` debe ser el mismo valor en los secretos de Supabase y en las variables de Vercel. El bloque «pase» de `supabase/functions/_shared/pase.ts` está copiado tal cual en `api/clase.ts` (Vercel no importa archivos entre funciones de forma fiable): cambiar uno exige cambiar el otro (`npm run test:pase` lo comprueba).
+- `IP_SECRETO` (Vercel y Supabase, mismo valor): `api/proxy.ts` firma la IP real y `_shared/ip.ts` la verifica; el bloque «ip» está copiado en ambos (`npm run test:ip`). Orden de activación en `docs/IP_REAL.md`: primero Vercel, luego redesplegar funciones, al final el secreto en Supabase.
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
 
 - `supabase/functions/_shared/ia.ts` (adaptador Gemini/OpenAI/simulado) y `docs/IA.md`: la IA solo crea borradores (`pregunta_ia`); nunca escribe en `pregunta`.

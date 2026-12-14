@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     if (!codigo.trim()) throw new ErrorHttp(400, 'Escribe el código.');
 
     // Límite por IP (misma tabla del ingreso, con prefijo para no mezclarlos).
-    const ip = 'v:' + ipDe(req);
+    const ip = 'v:' + (await ipDe(req));
     const desde = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { count } = await admin.from('intento_ingreso').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('creado_en', desde);
     if ((count ?? 0) >= MAX_POR_IP) throw new ErrorHttp(429, 'Demasiadas consultas. Espera unos minutos.');

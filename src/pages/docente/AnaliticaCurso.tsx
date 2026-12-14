@@ -33,6 +33,7 @@ export default function AnaliticaCurso() {
   const uni = useOutletContext<Universidad>();
   const { cid } = useParams<{ cid: string }>();
   const [curso, setCurso] = useState<Curso | null | undefined>(undefined);
+  const [fallo, setFallo] = useState(false);
   const [temas, setTemas] = useState<FilaTema[] | null>(null);
   const [riesgo, setRiesgo] = useState<AnaliticaRiesgo | null>(null);
   const [fuente, setFuente] = useState<Fuente>('todas');
@@ -43,7 +44,7 @@ export default function AnaliticaCurso() {
 
   useEffect(() => {
     supabase.from('curso').select('*').eq('id', cid ?? '').eq('universidad_id', uni.id).maybeSingle()
-      .then(({ data }) => setCurso((data as Curso | null) ?? null));
+      .then(({ data, error: e }) => { setFallo(!!e); setCurso((data as Curso | null) ?? null); });
   }, [cid, uni.id]);
 
   const cargar = useCallback(async () => {
@@ -83,6 +84,7 @@ export default function AnaliticaCurso() {
   }
 
   if (curso === undefined) return <Cargando />;
+  if (curso === null && fallo) return <><h1>No se pudo cargar</h1><p>Revisa tu conexión y vuelve a intentarlo.</p><button className="boton" type="button" onClick={() => window.location.reload()}>Recargar</button></>;
   if (curso === null) return <><h1>Unidad curricular no encontrada</h1></>;
 
   return (

@@ -53,10 +53,33 @@ export function ipDe(req: Request): string {
 
 const MAX_CUERPO = 300_000; // bytes; un examen con ensayos largos cabe de sobra
 
+/** Lee el cuerpo contando bytes de verdad (un envío por trozos no trae Content-Length): se corta al pasar el tope. */
+async function leerTextoLimitado(req: Request): Promise<string> {
+  if (!req.body) return '';
+  const lector = req.body.getReader();
+  const trozos: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_CUERPO) {
+      await lector.cancel().catch(() => {});
+      throw new ErrorHttp(413, 'Contenido demasiado grande');
+    }
+    trozos.push(value);
+  }
+  const todo = new Uint8Array(total);
+  let pos = 0;
+  for (const t of trozos) { todo.set(t, pos); pos += t.byteLength; }
+  return new TextDecoder().decode(todo);
+}
+
 export async function leerJson(req: Request): Promise<Record<string, unknown>> {
   if (Number(req.headers.get('content-length') ?? 0) > MAX_CUERPO) throw new ErrorHttp(413, 'Contenido demasiado grande');
+  const texto = await leerTextoLimitado(req);
   try {
-    const v = await req.json();
+    const v = JSON.parse(texto);
     if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;
   } catch { /* cae al error de abajo */ }
   throw new ErrorHttp(400, 'Cuerpo inválido');

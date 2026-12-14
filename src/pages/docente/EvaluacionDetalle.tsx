@@ -417,7 +417,7 @@ function SelectorBanco({ uni, cursoId, yaUsadas, siguienteOrden, evaluacionId, o
   useEffect(() => {
     // Solo el banco de ESTE curso y ESTA universidad.
     supabase.from('pregunta').select('*').eq('universidad_id', uni.id).eq('curso_id', cursoId).order('tema').order('creado_en')
-      .then(({ data }) => setLista((data ?? []) as Pregunta[]));
+      .then(({ data, error: e }) => { if (e) { setError('No se pudo cargar el banco de preguntas.'); setLista([]); } else setLista((data ?? []) as Pregunta[]); });
   }, [uni.id, cursoId]);
 
   async function agregar() {

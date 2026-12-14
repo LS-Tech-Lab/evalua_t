@@ -5,6 +5,7 @@ import App from './App';
 import { DocenteProvider } from './context/Docente';
 import { AvisosProvider } from './components/Avisos';
 import EtiquetasTablas from './components/EtiquetasTablas';
+import ErrorPantalla from './components/ErrorPantalla';
 import '@fontsource-variable/figtree';
 import '@fontsource-variable/montserrat';
 import '@fontsource-variable/jetbrains-mono';
@@ -16,7 +17,9 @@ createRoot(document.getElementById('root')!).render(
       <DocenteProvider>
         <AvisosProvider>
           <EtiquetasTablas />
-          <App />
+          <ErrorPantalla>
+            <App />
+          </ErrorPantalla>
         </AvisosProvider>
       </DocenteProvider>
     </BrowserRouter>

@@ -12,6 +12,9 @@ const MENSAJE_GENERICO = 'Cédula o código incorrectos';
 // Las claves normales tienen 8 caracteres o más; la temporal (4 últimos dígitos de la cédula) es más corta.
 const LARGO_CLAVE_NORMAL = 8;
 const MAX_POR_IP = 60; // intentos por IP cada 10 minutos (un salón entero puede salir por la misma red)
+// Tope general SOLO para intentos con cédulas que no existen o no son válidas: quien llama directo a la función puede
+// inventar su IP, así que este tope limita el gasto de Argon2 sin dejar fuera a los estudiantes reales (sus intentos no cuentan aquí).
+const MAX_DESCONOCIDOS_POR_MIN = 120;
 
 const cookieSesion = (token: string) =>
   `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${HORAS * 3600}`;
@@ -47,11 +50,18 @@ Deno.serve(async (req) => {
         await verificacionFalsa(codigo || 'x');
         throw new ErrorHttp(401, MENSAJE_GENERICO);
       };
-      if (!cedula || codigo.length < 4 || codigo.length > 40) return await fallo();
+      const falloDesconocido = async () => {
+        const hace1min = new Date(Date.now() - 60 * 1000).toISOString();
+        const { count: desconocidos } = await admin.from('intento_ingreso').select('id', { count: 'exact', head: true }).eq('ip', 'u:global').gte('creado_en', hace1min);
+        if ((desconocidos ?? 0) >= MAX_DESCONOCIDOS_POR_MIN) throw new ErrorHttp(429, 'Demasiados intentos. Espera unos minutos.');
+        await admin.from('intento_ingreso').insert({ ip: 'u:global' });
+        return await fallo();
+      };
+      if (!cedula || codigo.length < 4 || codigo.length > 40) return await falloDesconocido();
 
       const { data: est } = await admin
         .from('estudiante').select('id, bloqueado_hasta').eq('cedula_busqueda', await busquedaCedula(cedula)).maybeSingle();
-      if (!est) return await fallo();
+      if (!est) return await falloDesconocido();
       // Bloqueo por estudiante + red: 5 fallos desde la misma red bloquean solo desde esa red (15 min).
       const { data: redBloqueada } = await admin.rpc('ingreso_bloqueado', { p_estudiante: est.id, p_ip: ip });
       if (redBloqueada) return await fallo();

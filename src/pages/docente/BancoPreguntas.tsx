@@ -32,7 +32,7 @@ export default function BancoPreguntas() {
 
   useEffect(() => {
     supabase.from('curso').select('*').eq('universidad_id', uni.id).order('periodo', { ascending: false }).order('codigo')
-      .then(({ data }) => { const c = (data ?? []) as Curso[]; setCursos(c); setCursoNueva((x) => x || c.find((k) => k.estado !== 'archivado')?.id || ''); });
+      .then(({ data, error: e }) => { if (e) { setError('No se pudieron cargar las unidades curriculares.'); return; } const c = (data ?? []) as Curso[]; setCursos(c); setCursoNueva((x) => x || c.find((k) => k.estado !== 'archivado')?.id || ''); });
   }, [uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 

@@ -80,7 +80,7 @@ export default function RendirExamen() {
       setRestante(venceMs.current - (Date.now() + offset.current));
       setDatos(d);
       if (d.bloqueo) { bloqueoRef.current = d.bloqueo; setBloqueo(d.bloqueo); }
-      if (localStorage.getItem(claveEnvio(intentoId))) setEnviandoPend(true);
+      if (leerLocal(claveEnvio(intentoId))) setEnviandoPend(true);
     }).catch((e) => {
       if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
       else setError(e instanceof Error ? e.message : 'No se pudo abrir el examen.');
@@ -243,7 +243,7 @@ export default function RendirExamen() {
       clearTimeout(t);
       t = setTimeout(() => { if (!document.hasFocus()) void avisarSalida(); }, 300);
     };
-    const alVolver = () => { if (document.visibilityState === 'visible' && localStorage.getItem(claveSalida(intentoId))) void avisarSalida(); };
+    const alVolver = () => { if (document.visibilityState === 'visible' && leerLocal(claveSalida(intentoId))) void avisarSalida(); };
     document.addEventListener('visibilitychange', alOcultar);
     document.addEventListener('visibilitychange', alVolver);
     window.addEventListener('blur', alPerderFoco);

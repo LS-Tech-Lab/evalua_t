@@ -19,6 +19,7 @@ export default function CursoDetalle() {
   const uni = useOutletContext<Universidad>();
   const { cid } = useParams<{ cid: string }>();
   const [curso, setCurso] = useState<Curso | null | undefined>(undefined);
+  const [fallo, setFallo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [f, setF] = useState({ nombre: '', codigo: '', periodo: '' });
   const [otros, setOtros] = useState<Pick<Curso, 'codigo' | 'periodo'>[]>([]);
@@ -32,10 +33,11 @@ export default function CursoDetalle() {
   useEffect(() => {
     // Se busca por id Y por universidad: un curso de la otra universidad nunca aparece.
     supabase.from('curso').select('*').eq('id', cid ?? '').eq('universidad_id', uni.id).maybeSingle()
-      .then(({ data }) => setCurso((data as Curso | null) ?? null));
+      .then(({ data, error: e }) => { setFallo(!!e); setCurso((data as Curso | null) ?? null); });
   }, [cid, uni.id]);
 
   if (curso === undefined) return <Cargando />;
+  if (curso === null && fallo) return <><h1>No se pudo cargar</h1><p>Revisa tu conexión y vuelve a intentarlo.</p><button className="boton" type="button" onClick={() => window.location.reload()}>Recargar</button></>;
   if (curso === null) return <><h1>Unidad curricular no encontrada</h1><p>No existe en {uni.nombre}.</p><Link className="boton" to="../cursos">Volver a unidades curriculares</Link></>;
 
   async function abrirEdicion() {
@@ -160,7 +162,7 @@ function PanelPractica({ uni, curso, onCambio }: { uni: { id: string }; curso: C
   useEffect(() => {
     supabase.from('pregunta').select('id', { count: 'exact', head: true })
       .eq('universidad_id', uni.id).eq('curso_id', curso.id).eq('para_practica', true)
-      .then(({ count }) => setHabilitadas(count ?? 0));
+      .then(({ count, error: e }) => { if (!e) setHabilitadas(count ?? 0); });
   }, [uni.id, curso.id]);
 
   async function cambiar(abierta: boolean) {

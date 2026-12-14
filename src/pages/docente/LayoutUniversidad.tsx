@@ -15,11 +15,22 @@ export default function LayoutUniversidad() {
   const navegar = useNavigate();
   const { salir } = useDocente();
   const [todas, setTodas] = useState<Universidad[] | null>(null);
+  const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
-    supabase.from('universidad').select('id, nombre, sigla').order('nombre').then(({ data }) => setTodas((data ?? []) as Universidad[]));
+    supabase.from('universidad').select('id, nombre, sigla').order('nombre')
+      .then(({ data, error: e }) => { if (e) setFallo(true); else setTodas((data ?? []) as Universidad[]); });
   }, []);
 
+  if (fallo) {
+    return (
+      <main className="tarjeta-centrada">
+        <h1>No se pudo cargar</h1>
+        <p>Revisa tu conexión y vuelve a intentarlo.</p>
+        <button className="boton primario" type="button" onClick={() => window.location.reload()}>Recargar</button>
+      </main>
+    );
+  }
   if (!todas) return <Cargando pantalla />;
   const activa = todas.find((u) => u.id === uid);
   if (!activa) {

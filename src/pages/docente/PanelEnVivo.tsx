@@ -30,6 +30,7 @@ export default function PanelEnVivo() {
   const { confirmar, dialogo } = useConfirmar();
   const { eid } = useParams<{ eid: string }>();
   const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
+  const [fallo, setFallo] = useState(false);
   const [filas, setFilas] = useState<FilaPanel[] | null>(null);
   const [ahora, setAhora] = useState(Date.now());
   const [error, setError] = useState('');
@@ -51,7 +52,7 @@ export default function PanelEnVivo() {
 
   useEffect(() => {
     supabase.from('evaluacion').select('*').eq('id', eid ?? '').eq('universidad_id', uni.id).maybeSingle()
-      .then(({ data }) => setEv((data as Evaluacion | null) ?? null));
+      .then(({ data, error: e }) => { setFallo(!!e); setEv((data as Evaluacion | null) ?? null); });
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
   useEffect(() => {
@@ -89,6 +90,7 @@ export default function PanelEnVivo() {
     salidas: (f) => f.salidas, ultima: (f) => (f.ultima_actividad ? Date.parse(f.ultima_actividad) : null),
   }, (f) => `${f.nombre} ${ESTADO[f.estado]}`);
   if (ev === undefined) return <Cargando />;
+  if (ev === null && fallo) return <><h1>No se pudo cargar</h1><p>Revisa tu conexión y vuelve a intentarlo.</p><button className="boton" type="button" onClick={() => window.location.reload()}>Recargar</button></>;
   if (ev === null || ev.tipo !== 'examen') return <><h1>Examen no encontrado</h1><Link className="boton" to="../evaluaciones">Volver a evaluaciones</Link></>;
 
   const lista = filas ?? [];

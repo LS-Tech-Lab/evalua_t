@@ -24,7 +24,7 @@ export default function Inicio() {
     supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).is('borrada_en', null).order('abre_en', { ascending: true })
       .then(({ data, error: e }) => { if (e) setError('No se pudieron cargar las evaluaciones.'); else setEvals((data ?? []) as Evaluacion[]); });
     supabase.from('membresia').select('id', { count: 'exact', head: true }).eq('universidad_id', uni.id).eq('estado', 'activa')
-      .then(({ count }) => setNEst(typeof count === 'number' ? count : null));
+      .then(({ count, error: e }) => setNEst(!e && typeof count === 'number' ? count : null));
   }, [uni.id]);
 
   if (!cursos || !evals) return <><Encabezado titulo="Inicio" sub={uni.nombre} />{error ? <p className="error" role="alert">{error}</p> : <Cargando />}</>;

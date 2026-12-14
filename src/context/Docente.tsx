@@ -18,16 +18,22 @@ export function DocenteProvider({ children }: { children: ReactNode }) {
   const [correo, setCorreo] = useState<string | null>(null);
 
   const refrescar = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) {
-      setAutorizado(false);
-      setCorreo(null);
-    } else {
-      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      setAutorizado(aal?.currentLevel === 'aal2');
-      setCorreo(data.session.user.email ?? null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        setAutorizado(false);
+        setCorreo(null);
+      } else {
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        setAutorizado(aal?.currentLevel === 'aal2');
+        setCorreo(data.session.user.email ?? null);
+      }
+    } catch {
+      // Sin red: se conserva lo último que se sabía (al abrir, nada: pasa a la pantalla de ingreso) en vez de un spinner eterno
+      // o de sacar al docente de su sesión por un fallo pasajero.
+    } finally {
+      setCargando(false);
     }
-    setCargando(false);
   }, []);
 
   useEffect(() => {

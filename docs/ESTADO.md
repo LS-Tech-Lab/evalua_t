@@ -33,7 +33,7 @@
 
 ## Riesgos conocidos
 - Verificar tras un ingreso fallido que `intento_ingreso.ip` guarde la IP del estudiante y no una de AWS (salida de Vercel). Si guarda una de AWS, el bloqueo por red se reduce a bloqueo por estudiante.
-- Quien llame directo a la función `estudiante-auth` puede inventar `x-forwarded-for`; lo frena el tope general por estudiante.
-- La clave de entrada de 4 dígitos (últimos de la cédula) es temporal y débil. Cambiar a códigos normales antes de uso real.
+- Quien llame directo a la función `estudiante-auth` puede inventar `x-forwarded-for`; lo frena el tope general por estudiante y, desde la 0030, un tope de 120/min para cédulas inexistentes. La solución de fondo (una función de Vercel que ponga la IP real con un secreto compartido) sigue pendiente. **No** se puso un tope global de intentos: dejaría a cualquiera bloquear el ingreso de todos.
+- La clave de entrada de 4 dígitos (últimos de la cédula) es temporal y débil, **y se deduce de la cédula sin adivinar nada**: quien conozca la cédula de un estudiante que aún no entró puede entrar, crear su propia clave y dejarlo fuera. **Pendiente (auditoría dic 2026, punto 1):** hacer del código aleatorio el modo por defecto y/o hacer que la clave temporal venza y avise al docente.
 - Un estudiante sin conexión que sale de la página queda registrado recién al volver a tener señal. Pasada la hora de cierre el servidor envía el examen igual.
 - Diferencia a propósito con eval3: si un estudiante deja en blanco el nivel elegido, eval3 calificaba las 3 siguientes contra el nivel correcto; la plataforma las deja incorrectas.

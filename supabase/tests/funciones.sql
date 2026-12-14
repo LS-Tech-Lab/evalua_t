@@ -43,10 +43,10 @@ declare
   b timestamptz;
 begin
   for i in 1..4 loop
-    b := public.registrar_fallo_ingreso(est);
+    b := public.registrar_fallo_ingreso(est, '10.0.0.1');
     if b is not null then raise exception 'FALLO: bloqueó antes del quinto intento'; end if;
   end loop;
-  b := public.registrar_fallo_ingreso(est);
+  b := public.registrar_fallo_ingreso(est, '10.0.0.1');
   if b is null or b < now() + interval '14 minutes' then raise exception 'FALLO: no bloqueó al quinto intento'; end if;
   raise notice 'OK  bloqueo de 15 minutos al quinto fallo';
 end $$;

@@ -68,7 +68,7 @@ select pg_temp.debe_fallar('los eventos siguen siendo de solo inserción', $q$up
 select pg_temp.ok('registra el sello de eval3', $q$select public.registrar_sello_historico('aaaaaaaa-0000-0000-0000-000000000001', 'e8000000-0000-0000-0000-000000000001', 'E326FB9E4A7AC0554F488E3E84A0BBD314745DCA343A4F8D058C4356AD11F896', 11, null, '2026-11-26T10:27:06Z', 'd1000000-0000-0000-0000-000000000001')$q$);
 select pg_temp.eq('se guarda en minúsculas con origen eval3', $q$select codigo || '/' || origen || '/' || filas from public.sello_reporte where origen = 'eval3'$q$,
                   'e326fb9e4a7ac0554f488e3e84a0bbd314745dca343a4f8d058c4356ad11f896/eval3/11');
-select pg_temp.eq('conserva la fecha original', $q$select creado_en::text from public.sello_reporte where origen = 'eval3'$q$, '2026-11-26 10:27:06+00');
+select pg_temp.eq('conserva la fecha original', $q$select (creado_en = '2026-11-26T10:27:06Z'::timestamptz)::text from public.sello_reporte where origen = 'eval3'$q$, 'true');
 select pg_temp.debe_fallar('el mismo sello no se registra dos veces', $q$select public.registrar_sello_historico('aaaaaaaa-0000-0000-0000-000000000001', 'e8000000-0000-0000-0000-000000000001', 'e326fb9e4a7ac0554f488e3e84a0bbd314745dca343a4f8d058c4356ad11f896', 11, null, now())$q$, '%duplicate%');
 select pg_temp.debe_fallar('huella con formato malo', $q$select public.registrar_sello_historico('aaaaaaaa-0000-0000-0000-000000000001', 'e8000000-0000-0000-0000-000000000001', 'abc', 11, null, now())$q$, '%huella_invalida%');
 select pg_temp.debe_fallar('evaluación de otra universidad', $q$select public.registrar_sello_historico('bbbbbbbb-0000-0000-0000-000000000002', 'e8000000-0000-0000-0000-000000000001', repeat('a', 64), 1, null, now())$q$, '%no_disponible%');

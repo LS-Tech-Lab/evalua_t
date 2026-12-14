@@ -14,7 +14,7 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
 | App del docente y del estudiante | `src/` |
 | Banco de preguntas, evaluaciones, intentos, autocorrección (hito 2) | `supabase/migrations/0003_hito2_examenes.sql` |
 | Examen del estudiante (`/listar`, `/iniciar`, `/intento`, `/guardar`, `/enviar`) | `supabase/functions/estudiante-examen` |
-| Pruebas | `supabase/tests/*.sql`, `tests/*.test.ts` |
+| Pruebas | `supabase/tests/*.sql` (todas juntas: `npm run test:sql`, ver `scripts/probar-sql.sh`), `tests/*.test.ts` |
 
 ## Puesta en marcha (una sola vez)
 

@@ -6,6 +6,7 @@ import { ErrorApi, examenApi, type Respuestas } from '../../lib/api';
 import { barajar, semillaDe } from '../../lib/barajar';
 import type { Bloqueo, DatosIntento, PreguntaEstudiante, ResultadoIntento as Resultado, ValorRespuesta } from '../../lib/tipos';
 import { DIFICULTADES } from '../../lib/util';
+import { avisoNumero } from '../../lib/numero';
 import Cargando from '../../components/Cargando';
 import { Mensaje } from '../../components/Avisos';
 
@@ -483,7 +484,8 @@ export default function RendirExamen() {
           <>
             <input aria-labelledby="enun" className="numero" value={resp[p.id]?.texto ?? ''} maxLength={20} autoComplete="off"
               inputMode="decimal" onChange={(e) => cambiar(p.id, { texto: e.target.value.replace(/[^0-9.,-]/g, '') })} placeholder="Solo el número" />
-            <p className="suave">Escribe solo el número, sin unidades. Puedes usar coma o punto.{datos.calculadora ? ' Puedes usar la calculadora (botón de abajo).' : ''}</p>
+            <p className="suave">Escribe solo el número, sin unidades y sin separador de miles. Puedes usar coma o punto para los decimales.{datos.calculadora ? ' Puedes usar la calculadora (botón de abajo).' : ''}</p>
+            {avisoNumero(resp[p.id]?.texto ?? '') && <p className="aviso" role="status">{avisoNumero(resp[p.id]?.texto ?? '')}</p>}
           </>
         )}
         {p.tipo === 'respuesta_corta' && (

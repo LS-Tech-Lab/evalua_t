@@ -6,6 +6,8 @@ import type { ClaseDocente, Universidad } from '../lib/tipos';
 import Cargando from './Cargando';
 import { Mensaje } from './Avisos';
 import AgregarClase from './AgregarClase';
+import { useConfirmar } from './Confirmar';
+import { adminEvalApi } from '../lib/api';
 
 type Avance = { clase_id: string; completada: boolean };
 
@@ -17,6 +19,7 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [ocupada, setOcupada] = useState<string | null>(null);
+  const { confirmar, dialogo } = useConfirmar();
 
   const cargar = useCallback(async () => {
     setError('');
@@ -45,6 +48,28 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
       setClases((l) => (l ?? []).map((x) => (x.id === c.id ? { ...x, publicada: !c.publicada } : x)));
     }
     setOcupada(null);
+  }
+
+  async function borrar(c: ClaseDocente) {
+    const empezaron = avances.filter((a) => a.clase_id === c.id).length;
+    const ok = await confirmar({
+      titulo: '¿Borrar esta clase?',
+      texto: `«${c.titulo}» se borra para siempre${empezaron ? ` junto con el avance de ${plural(empezaron, 'estudiante', 'estudiantes')}` : ''}. No se puede deshacer.${c.publicada ? ' Si solo quieres que los estudiantes dejen de verla, usa «Ocultar».' : ''}`,
+      boton: 'Borrar clase',
+      peligro: true,
+    });
+    if (!ok) return;
+    setError(''); setAviso(''); setOcupada(c.id);
+    try {
+      await adminEvalApi.borrarClase(uni.id, c.id);
+      setAviso('Clase borrada.');
+      setClases((l) => (l ?? []).filter((x) => x.id !== c.id));
+      setAvances((l) => l.filter((a) => a.clase_id !== c.id));
+    } catch (er) {
+      setError(er instanceof Error && er.message ? er.message : 'No se pudo borrar la clase. Intenta de nuevo.');
+    } finally {
+      setOcupada(null);
+    }
   }
 
   return (
@@ -76,12 +101,14 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
                   <span className={`etiqueta ${c.publicada ? 'ok' : 'alerta'}`}>{c.publicada ? 'Publicada' : 'Oculta'}</span>
                   <Link className="boton chico" to={`/u/${uni.id}/ver-clase/${c.id}`}>Ver</Link>
                   <button type="button" className="chico" disabled={ocupada === c.id} onClick={() => void alternar(c)}>{c.publicada ? 'Ocultar' : 'Publicar'}</button>
+                  <button type="button" className="chico peligro" disabled={ocupada === c.id} onClick={() => void borrar(c)}>Borrar</button>
                 </div>
               </li>
             );
           })}
         </ul>
       )}
+      {dialogo}
     </section>
   );
 }

@@ -3,6 +3,7 @@
 //   sellar_reporte, borrar_evaluacion, borrar_curso_total, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
 //   clase_pase (pase firmado para ver una clase, aunque no esté publicada),
 //   clase_subida (enlace de subida para un HTML nuevo) y clase_registrar (crea la clase, oculta, ya subido el archivo),
+//   clase_borrar (borra la clase, el avance de los estudiantes y su HTML del almacén),
 //   habilitados (interruptor «solo estudiantes elegidos» y lista de matriculados con su casilla),
 //   fijar_habilitados (guarda el interruptor y los estudiantes activados; avisa a los nuevos si ya está publicada)
 // La publicación de notas y la calificación se hacen directo en la base con el JWT del docente.
@@ -251,6 +252,18 @@ Deno.serve(async (req) => {
         });
         if (error) traducir(error);
         return json(req, { id });
+      }
+
+      // Borra la clase (y el avance de los estudiantes en ella). Si el HTML estaba en el almacén `clases`, también se quita.
+      // Si la clase venía del repositorio (carpeta clases/), el archivo del repositorio no se toca.
+      case 'clase_borrar': {
+        if (!esUuid(cuerpo.clase_id)) throw new ErrorHttp(400, 'Falta la clase');
+        const { data: archivo, error } = await admin.rpc('borrar_clase', { p_universidad: universidadId, p_docente: docenteId, p_clase: cuerpo.clase_id });
+        if (error) traducir(error);
+        // El archivo se quita después de la base; si falla, la clase ya no existe y el archivo queda huérfano (inofensivo, privado).
+        const { error: eq } = await admin.storage.from('clases').remove([`${universidadId}/${archivo}.html`]);
+        if (eq) console.error('clase_borrar: no se pudo quitar el archivo', eq.message);
+        return json(req, { ok: true });
       }
 
       // ---------------------------------------------------------- elegir qué estudiantes la presentan

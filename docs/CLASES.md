@@ -33,7 +33,9 @@ Si falta `CLASES_SECRETO` en cualquiera de los dos lados, la clase no abre y el 
 
 Por dentro: `admin-evaluaciones` (`clase_subida` → URL de subida firmada; `clase_registrar` → comprueba el archivo y llama a `registrar_clase`, migración 0031) y, al abrir, `api/clase.ts` busca primero `clases/<archivo>.html` del repositorio y, si no existe, lo pide a la función `clase-archivo` (valida el pase con `CLASES_SECRETO`). Las clases ya subidas al repositorio siguen funcionando igual.
 
-Límites: solo agregar (no hay «reemplazar»; para corregir una clase se oculta y se sube de nuevo). Si la clase arma sus diapositivas por JavaScript, el número se escribe a mano. Despliegue: migración 0031 → `clase-archivo` (`--no-verify-jwt`, con `_shared/`) → `admin-evaluaciones` (con JWT, con `_shared/`) → fusionar el PR web. Pruebas: `supabase/tests/clases_subida.sql`, `npm run test:pase`, `npm run test:preparar`.
+**Borrar:** cada clase tiene su botón «Borrar» (con confirmación). Borra la clase, el avance de los estudiantes en ella y, si estaba en el almacén, su archivo; queda anotado en la auditoría (migración 0032, acción `clase_borrar` de `admin-evaluaciones`). Una clase que viene del repositorio se borra de la lista, pero su archivo en `clases/` se queda (se quita por Git). Para que los estudiantes solo dejen de verla, mejor «Ocultar».
+
+Límites: no hay «reemplazar»; para corregir una clase se borra y se sube de nuevo. Si la clase arma sus diapositivas por JavaScript, el número se escribe a mano. Despliegue: migración 0031 → `clase-archivo` (`--no-verify-jwt`, con `_shared/`) → `admin-evaluaciones` (con JWT, con `_shared/`) → fusionar el PR web. Pruebas: `supabase/tests/clases_subida.sql`, `npm run test:pase`, `npm run test:preparar`.
 
 ## Agregar una clase por el repositorio (método anterior)
 

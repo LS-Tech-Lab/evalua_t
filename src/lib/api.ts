@@ -229,6 +229,9 @@ export const adminEvalApi = {
     adminEval<{ ok: true; enviados: number }>({ accion: 'cerrar_ahora', universidad_id, evaluacion_id }),
   clasePase: (universidad_id: string, clase_id: string) =>
     adminEval<PaseClase>({ accion: 'clase_pase', universidad_id, clase_id }),
+  /** Borra la clase, el avance de los estudiantes en ella y su archivo (si estaba en el espacio privado). */
+  borrarClase: (universidad_id: string, clase_id: string) =>
+    adminEval<{ ok: true }>({ accion: 'clase_borrar', universidad_id, clase_id }),
   /** Sube el HTML de una clase a un espacio privado y la registra (oculta) en la unidad curricular. */
   async agregarClase(f: { universidad_id: string; curso_id: string; html: string; titulo: string; resumen: string; total_diapositivas: number }) {
     const sub = await adminEval<{ archivo: string; ruta: string; token: string }>({

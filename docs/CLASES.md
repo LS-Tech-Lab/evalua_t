@@ -25,7 +25,17 @@ Cada clase **conserva su propio diseño**; la plataforma le pone un marco (volve
 
 Si falta `CLASES_SECRETO` en cualquiera de los dos lados, la clase no abre y el mensaje lo dice.
 
-## Agregar una clase nueva
+## Agregar una clase nueva (desde el panel, sin tocar el repositorio)
+
+1. En el curso, sección «Clases», pulsa **«+ Agregar clase»** y elige el archivo `.html` (máximo 5 MB).
+2. La página lo prepara sola (quita fuentes de Google, agrega `viewport`, etc.), muestra el título y el número de diapositivas detectados y avisa si algo no cumple (por ejemplo, recursos externos). Puedes corregir título, resumen y número de diapositivas.
+3. «Guardar clase»: el archivo se sube al almacenamiento privado (bucket `clases`, ruta `<universidad>/<archivo>.html`) y la clase nace **oculta**. Ábrela con «Ver» para revisarla y publícala.
+
+Por dentro: `admin-evaluaciones` (`clase_subida` → URL de subida firmada; `clase_registrar` → comprueba el archivo y llama a `registrar_clase`, migración 0031) y, al abrir, `api/clase.ts` busca primero `clases/<archivo>.html` del repositorio y, si no existe, lo pide a la función `clase-archivo` (valida el pase con `CLASES_SECRETO`). Las clases ya subidas al repositorio siguen funcionando igual.
+
+Límites: solo agregar (no hay «reemplazar»; para corregir una clase se oculta y se sube de nuevo). Si la clase arma sus diapositivas por JavaScript, el número se escribe a mano. Despliegue: migración 0031 → `clase-archivo` (`--no-verify-jwt`, con `_shared/`) → `admin-evaluaciones` (con JWT, con `_shared/`) → fusionar el PR web. Pruebas: `supabase/tests/clases_subida.sql`, `npm run test:pase`, `npm run test:preparar`.
+
+## Agregar una clase por el repositorio (método anterior)
 
 1. Preparar el archivo (quita las fuentes de Google, agrega `viewport` y, si hace falta, el guardado de la diapositiva en la dirección):
    `node scripts/preparar-clase.mjs "Mi clase.html" nombre-de-la-clase`

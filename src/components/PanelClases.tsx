@@ -5,6 +5,7 @@ import { plural } from '../lib/util';
 import type { ClaseDocente, Universidad } from '../lib/tipos';
 import Cargando from './Cargando';
 import { Mensaje } from './Avisos';
+import AgregarClase from './AgregarClase';
 
 type Avance = { clase_id: string; completada: boolean };
 
@@ -51,9 +52,11 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
       <h2 id="clases-curso">Clases</h2>
       <Mensaje tipo="error" texto={error} />
       <Mensaje tipo="ok" texto={aviso} />
+      <AgregarClase universidadId={uni.id} cursoId={cursoId}
+        alAgregar={() => { setAviso('Clase guardada. Está oculta: ábrela con «Ver» para revisarla y luego pulsa «Publicar».'); void cargar(); }} />
       {clases === null ? <Cargando /> : clases.length === 0 ? (
         <div className="panel">
-          <p className="suave">Esta unidad curricular todavía no tiene clases. Las clases se agregan desde el repositorio (ver <code>docs/CLASES.md</code>) y aquí las publicas.</p>
+          <p className="suave">Esta unidad curricular todavía no tiene clases. Pulsa «Agregar clase», elige el archivo HTML y luego la publicas desde aquí.</p>
         </div>
       ) : (
         <ul className="doc-filas">

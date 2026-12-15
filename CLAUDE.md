@@ -10,13 +10,13 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Toda tabla lleva `universidad_id`; claves foráneas compuestas; las funciones auxiliares están revocadas a `public/anon/authenticated` y concedidas solo a `service_role`.
 - El estudiante nunca habla con la base: solo con Edge Functions (`estudiante-auth`, `estudiante-examen`) y la identidad sale de la cookie HttpOnly `est_sess`, nunca de lo que mande el navegador.
 - Las respuestas correctas nunca llegan al estudiante, salvo por `resultado_intento` / `detalle_resultado` y solo si `mostrar_correctas` lo permite (`nunca | al_entregar | al_cerrar`).
-- CSP `script-src 'self'`: no hay scripts en línea. Única excepción: `/api/clase` (clases interactivas), que entrega HTML ajeno dentro de un recuadro aislado (`sandbox`, sin conexiones) y solo con un pase firmado (ver `docs/CLASES.md`). Las clases viven en `clases/`, nunca en `public/`.
+- CSP `script-src 'self'`: no hay scripts en línea. Única excepción: `/api/clase` (clases interactivas), que entrega HTML ajeno dentro de un recuadro aislado (`sandbox`, sin conexiones) y solo con un pase firmado (ver `docs/CLASES.md`). Las clases viven en `clases/` o en el bucket privado `clases` (subidas desde el panel, 0031), nunca en `public/`.
 - La auditoría es de solo inserción. Por defecto nada se borra: lo que se anula se archiva. Única excepción (0028): el docente puede «Borrar definitivamente» una unidad curricular o un estudiante, con confirmación escrita, con casilla extra si hay notas publicadas (0029), y nunca si tienen reportes sellados. `registro_auditoria` y `sello_reporte` siguen siendo intocables; `evento_intento` solo se borra dentro de esas dos funciones.
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0030, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
-- `supabase/functions/` (`_shared/` + 6 funciones; `ia-preguntas` se despliega CON verificación de JWT). `estudiante-auth`, `estudiante-examen` y `verificar-publico` se despliegan con `--no-verify-jwt`.
+- `supabase/migrations/` 0001–0031, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/functions/` (`_shared/` + 7 funciones; `ia-preguntas` se despliega CON verificación de JWT). `estudiante-auth`, `estudiante-examen`, `verificar-publico` y `clase-archivo` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
@@ -26,7 +26,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 ## Comandos
 ```
 npm run typecheck && npm run build   # build necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores falsos sirven)
-npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase && npm run test:ia
+npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase && npm run test:preparar && npm run test:ia
 # SQL: ver sección «Pruebas» del README (todas deben pasar antes de aplicar una migración a producción)
 ```
 

@@ -73,6 +73,14 @@ async function llamar(url: string, metodo = 'GET') {
   return { estado: res.statusCode, cab, cuerpo };
 }
 
+// Las clases que no están en el repositorio se piden a Supabase (función clase-archivo): aquí se simula esa respuesta.
+let llamadasFetch: { url: string; init: RequestInit }[] = [];
+let respuestaStorage: () => Response | Promise<Response> = () => new Response('{"error":"No se encontró esta clase."}', { status: 404 });
+globalThis.fetch = (async (url: string, init: RequestInit) => {
+  llamadasFetch.push({ url, init });
+  return await respuestaStorage();
+}) as never;
+
 delete process.env.CLASES_SECRETO;
 assert.equal((await llamar('/api/clase?p=x')).estado, 503);
 process.env.CLASES_SECRETO = S;
@@ -100,6 +108,42 @@ assert.ok(frag.cuerpo!.startsWith(ALMACEN) && frag.cuerpo!.endsWith(PUENTE), 'un
 const cabeza = await llamar('/api/clase?p=' + (await firmarPase(S, { ...base, a: 'demo' })), 'HEAD');
 assert.equal(cabeza.estado, 200);
 assert.equal(cabeza.cuerpo, undefined);
+
+// 8b. Clase subida desde el panel: no está en el repositorio, se pide a Supabase con el mismo pase.
+{
+  const tk = await firmarPase(S, { ...base, a: 'subida-ab12cd' });
+  llamadasFetch = [];
+  respuestaStorage = () => new Response('<!doctype html><html><head><title>Subida</title></head><body><p>Desde el panel</p></body></html>', { status: 200, headers: { 'content-type': 'text/plain' } });
+  const r = await llamar('/api/clase?p=' + tk);
+  assert.equal(r.estado, 200);
+  assert.equal(llamadasFetch.length, 1);
+  assert.equal(llamadasFetch[0].url, 'https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/clase-archivo');
+  assert.equal(llamadasFetch[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(String(llamadasFetch[0].init.body)), { p: tk });
+  assert.match(r.cab.get('content-type') ?? '', /^text\/html/, 'se entrega como HTML aunque Supabase lo devuelva como texto');
+  assert.match(r.cab.get('content-security-policy') ?? '', /connect-src 'none'/, 'con las mismas reglas de seguridad');
+  assert.match(r.cab.get('content-security-policy') ?? '', /sandbox allow-scripts/);
+  assert.ok(r.cuerpo!.includes('<p>Desde el panel</p>'));
+  assert.ok(r.cuerpo!.includes(ALMACEN) && r.cuerpo!.includes(PUENTE), 'también recibe almacén y puente');
+
+  // La clase del repositorio tiene prioridad y no consulta a Supabase.
+  llamadasFetch = [];
+  assert.equal((await llamar('/api/clase?p=' + (await firmarPase(S, { ...base, a: 'demo' })))).estado, 200);
+  assert.equal(llamadasFetch.length, 0);
+
+  // Supabase dice que no existe -> 404; Supabase caído o con error -> 502 (no se confunde con «no existe»).
+  respuestaStorage = () => new Response('{"error":"x"}', { status: 404 });
+  assert.equal((await llamar('/api/clase?p=' + tk)).estado, 404);
+  respuestaStorage = () => new Response('boom', { status: 500 });
+  assert.equal((await llamar('/api/clase?p=' + tk)).estado, 502);
+  respuestaStorage = () => { throw new Error('sin red'); };
+  assert.equal((await llamar('/api/clase?p=' + tk)).estado, 502);
+  // Un pase malo ni siquiera llega a Supabase.
+  llamadasFetch = [];
+  assert.equal((await llamar('/api/clase?p=basura')).estado, 403);
+  assert.equal(llamadasFetch.length, 0);
+  respuestaStorage = () => new Response('{"error":"x"}', { status: 404 });
+}
 
 // 9. Una ruta en el archivo del pase no puede salir de /clases (ya el pase lo prohíbe, y la función lo reconfirma).
 assert.equal((await llamar('/api/clase?p=' + (await firmarCrudo({ ...bueno, a: '../package' })))).estado, 403);

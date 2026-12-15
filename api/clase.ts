@@ -113,6 +113,22 @@ function responder(res: ServerResponse, estado: number, tipo: string, cuerpo: st
 
 const TEXTO = 'text/plain; charset=utf-8';
 
+/** Clases subidas desde el panel: viven en un bucket privado de Supabase y las entrega esta función (el pase es la autorización). */
+export const URL_CLASE_ARCHIVO = 'https://eoaezfwbsofxqccckkmd.supabase.co/functions/v1/clase-archivo';
+
+/** HTML de la clase guardada en Supabase; null si no existe; lanza si el servidor no responde. */
+export async function htmlDeStorage(token: string): Promise<string | null> {
+  const r = await fetch(URL_CLASE_ARCHIVO, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ p: token }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`clase-archivo respondió ${r.status}`);
+  return await r.text();
+}
+
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   const sinCuerpo = req.method === 'HEAD';
   if (req.method !== 'GET' && !sinCuerpo) return responder(res, 405, TEXTO, 'Método no permitido', { Allow: 'GET, HEAD' });
@@ -121,18 +137,25 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (secreto.length < 32) return responder(res, 503, TEXTO, 'Las clases todavía no están activadas.', {}, sinCuerpo);
 
   let pase: Pase | null = null;
+  const token = new URL(req.url ?? '/', 'http://x').searchParams.get('p');
   try {
-    pase = await verificarPase(secreto, new URL(req.url ?? '/', 'http://x').searchParams.get('p'));
+    pase = await verificarPase(secreto, token);
   } catch {
     pase = null;
   }
   if (!pase) return responder(res, 403, TEXTO, 'Este enlace ya no sirve. Vuelve a abrir la clase desde tu unidad curricular.', {}, sinCuerpo);
 
-  let html: string;
+  // 1) Clases del repositorio (carpeta clases/). 2) Si no está ahí, la clase fue subida desde el panel: se pide a Supabase.
+  let html: string | null = null;
   try {
     html = await readFile(join(process.cwd(), 'clases', `${pase.a}.html`), 'utf8');
   } catch {
-    return responder(res, 404, TEXTO, 'No se encontró el archivo de esta clase.', {}, sinCuerpo);
+    try {
+      html = await htmlDeStorage(token as string);
+    } catch {
+      return responder(res, 502, TEXTO, 'No se pudo cargar la clase en este momento. Intenta de nuevo.', {}, sinCuerpo);
+    }
   }
+  if (html === null) return responder(res, 404, TEXTO, 'No se encontró el archivo de esta clase.', {}, sinCuerpo);
   return responder(res, 200, 'text/html; charset=utf-8', inyectar(html), {}, sinCuerpo);
 }

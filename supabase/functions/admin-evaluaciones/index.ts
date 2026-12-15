@@ -2,6 +2,7 @@
 // Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
 //   sellar_reporte, borrar_evaluacion, borrar_curso_total, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
 //   clase_pase (pase firmado para ver una clase, aunque no esté publicada),
+//   clase_subida (enlace de subida para un HTML nuevo) y clase_registrar (crea la clase, oculta, ya subido el archivo),
 //   habilitados (interruptor «solo estudiantes elegidos» y lista de matriculados con su casilla),
 //   fijar_habilitados (guarda el interruptor y los estudiantes activados; avisa a los nuevos si ya está publicada)
 // La publicación de notas y la calificación se hacen directo en la base con el JWT del docente.
@@ -9,6 +10,7 @@ import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, respond
 import { descifrar } from '../_shared/seguridad.ts';
 import { codigoSelloNuevo, ESTADOS_REPORTE, huellaDe, ordenar } from '../_shared/sello.ts';
 import { firmarPase } from '../_shared/pase.ts';
+import { archivoDe, sufijoAleatorio } from '../_shared/clase_nueva.ts';
 
 // Errores de negocio de la base -> mensaje en español.
 const ERRORES: Record<string, [number, string]> = {
@@ -21,6 +23,8 @@ const ERRORES: Record<string, [number, string]> = {
   ventana_pasada: [409, 'La fecha de cierre ya pasó: cámbiala antes de abrir.'],
   con_sello: [409, 'No se puede borrar: ya tiene un reporte sellado.'],
   clase_no_disponible: [404, 'No se encontró esa clase en esta universidad.'],
+  curso_no_disponible: [404, 'No se encontró esa unidad curricular.'],
+  clase_ya_existe: [409, 'Esa clase ya está registrada en la unidad curricular.'],
   estudiante_invalido: [400, 'Alguno de los estudiantes elegidos ya no está matriculado en esta unidad curricular. Recarga la lista.'],
   datos_invalidos: [400, 'Datos inválidos.'],
 };
@@ -207,6 +211,46 @@ Deno.serve(async (req) => {
         if (secreto.length < 32) throw new ErrorHttp(503, 'Falta configurar CLASES_SECRETO en los secretos de las funciones.');
         const pase = await firmarPase(secreto, { c: c.id, u: universidadId, a: c.archivo, r: 'd' });
         return json(req, { pase, clase: { id: c.id, curso_id: c.curso_id, titulo: c.titulo, color: c.color, total_diapositivas: c.total_diapositivas, diapositiva: 1 } });
+      }
+
+      // ---------------------------------------------------------- agregar una clase desde el panel (sin repositorio ni SQL)
+      // 1) clase_subida: comprueba la unidad curricular y entrega un enlace de subida (un solo archivo, ruta fija) al bucket `clases`.
+      case 'clase_subida': {
+        if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
+        const titulo = typeof cuerpo.titulo === 'string' ? cuerpo.titulo : '';
+        const { data: curso } = await admin.from('curso').select('id').eq('id', cuerpo.curso_id).eq('universidad_id', universidadId).maybeSingle();
+        if (!curso) throw new ErrorHttp(404, ERRORES.curso_no_disponible[1]);
+        const archivo = archivoDe(titulo, sufijoAleatorio());
+        const ruta = `${universidadId}/${archivo}.html`;
+        const { data, error } = await admin.storage.from('clases').createSignedUploadUrl(ruta);
+        if (error || !data) throw new Error(error?.message ?? 'No se pudo preparar la subida');
+        return json(req, { archivo, ruta, token: data.token });
+      }
+
+      // 2) clase_registrar: con el archivo ya subido, crea la clase (oculta) en la unidad curricular.
+      case 'clase_registrar': {
+        if (!esUuid(cuerpo.curso_id)) throw new ErrorHttp(400, 'Falta la unidad curricular');
+        const archivo = typeof cuerpo.archivo === 'string' ? cuerpo.archivo : '';
+        if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(archivo)) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+        const total = Number(cuerpo.total_diapositivas);
+        if (!Number.isInteger(total) || total < 1 || total > 500) throw new ErrorHttp(400, 'Indica cuántas diapositivas tiene la clase (de 1 a 500).');
+        const color = typeof cuerpo.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(cuerpo.color) ? cuerpo.color : '#c8f31d';
+        const resumen = typeof cuerpo.resumen === 'string' && cuerpo.resumen.trim() ? cuerpo.resumen.trim().slice(0, 400) : null;
+        const titulo = typeof cuerpo.titulo === 'string' ? cuerpo.titulo : '';
+
+        // El archivo tiene que estar de verdad en el bucket, dentro de la carpeta de ESTA universidad, y no estar vacío.
+        const { data: lista, error: eLista } = await admin.storage.from('clases').list(universidadId, { search: `${archivo}.html`, limit: 5 });
+        if (eLista) throw new Error(eLista.message);
+        const f = (lista ?? []).find((x) => x.name === `${archivo}.html`);
+        if (!f) throw new ErrorHttp(409, 'No se encontró el archivo subido. Vuelve a intentarlo.');
+        if (Number((f.metadata as { size?: number } | null)?.size ?? 0) < 200) throw new ErrorHttp(400, 'El archivo está vacío o es demasiado pequeño para ser una clase.');
+
+        const { data: id, error } = await admin.rpc('registrar_clase', {
+          p_universidad: universidadId, p_docente: docenteId, p_curso: cuerpo.curso_id, p_archivo: archivo,
+          p_titulo: titulo, p_resumen: resumen, p_total: total, p_color: color,
+        });
+        if (error) traducir(error);
+        return json(req, { id });
       }
 
       // ---------------------------------------------------------- elegir qué estudiantes la presentan

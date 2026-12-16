@@ -1245,3 +1245,8 @@ main:has(.calc-flotante) .opcion { padding-right: 4rem; }
 fieldset:has(> .practica-cantidades) { border: 0; padding: 0; margin-inline: 0; }
 fieldset:has(> .practica-cantidades) > legend { padding: 0; margin-bottom: .4rem; font-weight: 500; font-size: .95rem; }
 @media (max-width: 560px) { .tabla-estu td { font-size: .92rem; } .tabla-estu td:first-child { font-size: 1.02rem; } .tabla-estu td .etiqueta { font-size: .78rem; } }
+
+/* Pantallas angostas (≤ 400 px): el selector de universidad no cabe al lado del logo y lo pisaba; pasa a su propia fila, a todo el ancho. */
+@media (max-width: 400px) {
+  .cabecera-der > .selector-uni { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}

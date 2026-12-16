@@ -107,9 +107,22 @@ Hoy las pruebas del repo son scripts de node (`npm run test:*`), y no hay Playwr
 - **Opción A (propuesta):** pruebas de node que comprueban cada HTML generado (metadatos, `lang`, `#N`, sin recursos externos, roles y nombres accesibles).
 - **Opción B:** agregar Playwright como dependencia de desarrollo para probar navegación y ejercicios en navegador.
 
-## 11. Decisiones pendientes del propietario
+## 11. Decisiones del propietario
 
-1. Confirmar el archivo único generado como arquitectura.
-2. Elegir opción A o B de pruebas.
-3. Carpeta fuente: `clases-src/` (propuesta).
-4. Aprobar `db-browser` como clase piloto.
+| Decisión | Resultado |
+|---|---|
+| Arquitectura | Aprobada: un solo HTML generado por clase |
+| Pruebas | Aprobada la opción A: scripts de node (`npm run test:clases`) |
+| Carpeta fuente | Aprobada: `clases-src/` |
+| Clase piloto | Aprobada: `modelado-bd-clase-db-browser` (migrada) |
+
+## 12. Estado de la implementación
+
+- Hecho: runtime (navegación, teclado, índice, tema, anuncios, ejercicios, pestañas, demostraciones), estilos, tema `modelado-bd`, constructor, prueba y clase piloto.
+- Pendiente: migrar las otras 4 clases (cada una trae su tema), temporizador, layouts `card`/`scroll`/`split`, y las decisiones de la sección 13.
+
+## 13. Decisiones nuevas
+
+1. **Borde de los controles.** En el tema `modelado-bd` el borde de botones, listas y campos (`--ln`) tiene contraste 1,3 a 1,5 con el fondo; el criterio WCAG 1.4.11 pide 3:1 para identificar campos. No se cambió para no alterar el diseño. Propuesta: usar `--mu` (5,5:1) en `select`, campos de texto y casillas.
+2. **Fuentes sin conexión.** La clase pide `/clases-fuentes/fuentes.css` (como `preparar-clase`). Abierta fuera de la plataforma usa las fuentes del sistema.
+3. **Progreso de la lista de verificación.** No se guarda al recargar (la plataforma solo guarda la diapositiva). Se puede agregar si se desea.

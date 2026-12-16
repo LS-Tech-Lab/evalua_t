@@ -1,0 +1,5 @@
+/* Tema de la unidad «Modelado de Bases de Datos».
+   Define los tokens de color (claro, oscuro automático y oscuro elegido a mano). */
+:root{--bg:#f7f6f2;--fg:#1c1f24;--mu:#5b6470;--cd:#fff;--ln:#d9d6cd;--tb:#1f5fbf;--ck:#1a7f4b;--dt:#a64d00;--cs:#6b3fc0;--ok:#1a7f4b;--no:#b3261e;--wa:#fff4d6}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--fg:#eceff3;--mu:#a3acb9;--cd:#1d2128;--ln:#323944;--tb:#6fa3ff;--ck:#4fd08a;--dt:#ffa24d;--cs:#b79bff;--ok:#4fd08a;--no:#ff8a80;--wa:#2c2616}}
+:root[data-theme="dark"]{--bg:#14171c;--fg:#eceff3;--mu:#a3acb9;--cd:#1d2128;--ln:#323944;--tb:#6fa3ff;--ck:#4fd08a;--dt:#ffa24d;--cs:#b79bff;--ok:#4fd08a;--no:#ff8a80;--wa:#2c2616}

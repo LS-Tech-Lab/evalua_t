@@ -22,6 +22,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
 - `api/clase.ts` (función de Vercel que entrega las clases), `clases/` (HTML de las clases), `scripts/preparar-clase.mjs`, `public/clases-fuentes/`.
+- `clases-src/` (fuente del formato unificado de clases) y `scripts/construir-clase.mjs`: las clases que tienen `clases-src/clases/<nombre>.data.js` se generan; su `.html` no se edita a mano (`npm run test:clases`). Ver `docs/clases/guia-autoria.md`.
 - `docs/` plan de migración de eval3 y estado de los hitos.
 
 ## Comandos

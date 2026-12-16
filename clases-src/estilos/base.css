@@ -1,0 +1,16 @@
+/* Base común: reinicio, tipografía y estructura de diapositivas y barra de navegación. */
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}html{height:100dvh}
+body{background:var(--bg);color:var(--fg);font:400 clamp(17px,2vw,26px)/1.45 'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden}
+main{height:100%}
+.s{display:none;height:100%;padding:28px 7vw 92px;flex-direction:column;gap:18px;overflow:auto;-webkit-overflow-scrolling:touch}.s.on{display:flex}.s>:first-child{margin-top:auto}.s>:last-child{margin-bottom:auto}
+h1{font-size:clamp(34px,6vw,76px);margin:0;line-height:1.05;font-weight:800}h2{font-size:clamp(26px,3.6vw,46px);margin:0;font-weight:800;line-height:1.15}p{margin:0}
+.mu{color:var(--mu)}.k{font-weight:800}.tb{color:var(--tb)}.ck{color:var(--ck)}.dt{color:var(--dt)}.cs{color:var(--cs)}.no{color:var(--no)}
+code,pre,.m{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+.row{display:flex;gap:16px;flex-wrap:wrap}.t{font-variant-numeric:tabular-nums}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:10px 7vw calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ln);font-size:16px}
+.bar{flex:1;height:6px;background:var(--ln);border-radius:3px}.bar i{display:block;height:100%;width:0;background:var(--tb);border-radius:3px;transition:width .25s}
+.nav button{min-height:44px;min-width:44px;padding:4px 14px}.nav button[aria-disabled=true]{opacity:.45;cursor:default}
+@media(max-width:480px){table{font-size:13px}td,th{padding:4px 5px}td.m{font-size:12px}th{font-size:12px;overflow-wrap:anywhere}.s{padding-left:5vw;padding-right:5vw}}
+@media(max-width:600px){.nav{padding-left:4vw;padding-right:4vw;gap:8px}table{font-size:15px}td,th{padding:5px 8px}}
+@media(max-height:560px){body{font-size:16px}.s{padding-top:14px;padding-bottom:76px;gap:10px}h1{font-size:34px}h2{font-size:24px}.card{padding:10px 14px}}

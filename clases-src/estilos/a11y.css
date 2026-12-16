@@ -1,0 +1,6 @@
+/* Accesibilidad: foco visible, texto solo para lectores de pantalla y preferencias del usuario. */
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,.tw:focus-visible,[role=tabpanel]:focus-visible{outline:3px solid var(--cs);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(forced-colors:active){.card,.nota,.ver,pre{border:2px solid CanvasText}button[aria-selected=true]{text-decoration:underline}}

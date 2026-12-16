@@ -30,6 +30,10 @@ La clase es material de estudio. La entrega se hace como taller en la plataforma
 - Sin `fetch`, CDN ni fuentes externas.
 - Funciona con las flechas del teclado y se ve bien a 360 px.
 
+## Clases generadas desde `clases-src/`
+
+`modelado-bd-clase-db-browser.html` se genera desde `clases-src/clases/modelado-bd-clase-db-browser.data.js`. **No se edita a mano**: se cambia el origen y se ejecuta `node scripts/construir-clase.mjs <nombre>`. Guía: `docs/clases/guia-autoria.md`. Las otras cuatro clases siguen siendo HTML editables hasta que se migren.
+
 ## Agregar o cambiar una clase
 
 - **Nueva:** desde el panel del curso con «+ Agregar clase», o por el repositorio con `node scripts/preparar-clase.mjs "Mi clase.html" nombre-de-la-clase`. Pasos completos en `docs/CLASES.md`.
@@ -38,10 +42,11 @@ La clase es material de estudio. La entrega se hace como taller en la plataforma
 ## Pruebas
 
 ```
+npm run test:clases     # clases generadas: al día, accesibles y compatibles con la plataforma
 npm run test:preparar   # preparación de archivos de clase
 npm run test:pase       # pase firmado y función de Vercel
 ```
 
-## En preparación
+## Formato unificado
 
-Un formato unificado (mismo comportamiento, un tema por unidad). Ver `docs/clases/diseno-framework.md`.
+Mismo comportamiento en todas las clases y un tema por unidad. Diseño: `docs/clases/diseno-framework.md`. Fuente: `clases-src/README.md`.

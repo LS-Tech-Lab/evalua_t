@@ -37,3 +37,7 @@
 - La clave de entrada de 4 dígitos (últimos de la cédula) es temporal y débil, **y se deduce de la cédula sin adivinar nada**: quien conozca la cédula de un estudiante que aún no entró puede entrar, crear su propia clave y dejarlo fuera. **Pendiente (auditoría dic 2026, punto 1):** hacer del código aleatorio el modo por defecto y/o hacer que la clave temporal venza y avise al docente.
 - Un estudiante sin conexión que sale de la página queda registrado recién al volver a tener señal. Pasada la hora de cierre el servidor envía el examen igual.
 - Diferencia a propósito con eval3: si un estudiante deja en blanco el nivel elegido, eval3 calificaba las 3 siguientes contra el nivel correcto; la plataforma las deja incorrectas.
+
+- Estudiantes: dentro de una unidad curricular solo se puede «Quitar de esta unidad curricular» (matrícula `retirada`, migración 0033, reversible, sin borrar datos). «Borrar de toda la universidad» (0028/0029) queda únicamente en la lista general de Estudiantes.
+
+- Notas enteras (0034): toda nota calculada o escrita se redondea a entero, desde ,5 hacia arriba. Quedan 4 intentos antiguos con decimales (3 en reportes sellados, que no se tocan; 1 del recuperativo sin sello) a la espera de decisión del docente.

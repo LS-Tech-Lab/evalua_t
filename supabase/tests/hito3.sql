@@ -262,7 +262,7 @@ select pg_temp.debe_fallar('nota negativa', format($q$select public.calificar_en
 select pg_temp.debe_fallar('nota nula', format($q$select public.calificar_entrega(id, null, 'x') from public.entrega where membresia_id = %L$q$, :'ana_a'), '%entre 0 y 10%');
 select pg_temp.debe_fallar('publicar notas con entregas sin calificar', $q$select public.publicar_notas('f1000000-0000-0000-0000-000000000001', true)$q$, '%sin calificar%');
 select public.calificar_entrega(id, 8.5, 'Buen informe') from public.entrega where membresia_id = :'ana_a';
-select pg_temp.eq('la entrega quedó calificada', format($q$select nota || ':' || comentario from public.entrega where membresia_id = %L$q$, :'ana_a'), '8.50:Buen informe');
+select pg_temp.eq('la entrega quedó calificada', format($q$select nota || ':' || comentario from public.entrega where membresia_id = %L$q$, :'ana_a'), '9.00:Buen informe');
 select pg_temp.eq('el taller aún no publica notas', $q$select notas_publicadas::text from public.evaluacion where id = 'f1000000-0000-0000-0000-000000000001'$q$, 'false');
 reset role;
 
@@ -280,7 +280,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"d1000000-0000-0000-0000-000000000001","aal":"aal2"}', true);
 select pg_temp.eq('publicar notas del taller avisa a Ana', $q$select public.publicar_notas('f1000000-0000-0000-0000-000000000001', true)::text$q$, '1');
 reset role;
-select pg_temp.eq('Ana ve la nota del taller y el comentario', format($q$select nota || ':' || comentario from public.resultados_estudiante(%L, 'aaaaaaaa-0000-0000-0000-000000000001') where tipo = 'taller'$q$, :'ana_a'), '8.50:Buen informe');
+select pg_temp.eq('Ana ve la nota del taller y el comentario', format($q$select nota || ':' || comentario from public.resultados_estudiante(%L, 'aaaaaaaa-0000-0000-0000-000000000001') where tipo = 'taller'$q$, :'ana_a'), '9.00:Buen informe');
 select pg_temp.eq('Beto lo ve como no presentado', format($q$select presentado::text from public.resultados_estudiante(%L, 'aaaaaaaa-0000-0000-0000-000000000001') where tipo = 'taller'$q$, :'beto_a'), 'false');
 
 -- Beto entrega tarde (taller aún abierto) y lo califican después de publicar: recibe aviso propio
@@ -294,7 +294,7 @@ select pg_temp.eq('calificación tardía avisa a Beto', format($q$select count(*
 
 -- Reporte del taller
 select pg_temp.eq('reporte del taller', $q$select string_agg(nombre || ':' || estado || ':' || coalesce(nota::text, '-'), ' | ' order by nombre) from public.reporte_evaluacion('aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001')$q$,
-  'Ana A:calificado:8.50 | Beto A:calificado:7.00');
+  'Ana A:calificado:9.00 | Beto A:calificado:7.00');
 
 -- Aislamiento: Ana B entrega en B, y A no se entera
 select archivo_id as arch_b from public.preparar_archivo_entrega(:'ana_b', 'bbbbbbbb-0000-0000-0000-000000000002', 'fb000000-0000-0000-0000-00000000000b', 'tarea.pdf', 1000) \gset

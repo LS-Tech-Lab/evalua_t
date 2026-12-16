@@ -130,18 +130,18 @@ create function pg_temp.punt(p_eval uuid, a numeric, b numeric, c numeric) retur
     jsonb_build_object('criterio_id', pg_temp.crit(p_eval, 'Documentación'), 'puntos', c)) $$;
 grant execute on all functions in schema pg_temp to public;
 
-select pg_temp.eq('calificar T1: 10 + 3 + 1.5 = 14.5 sobre 20', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_ana'), pg_temp.punt('f1000000-0000-0000-0000-000000000001', 10, 3, 1.5), 'Buen trabajo')::text$q$, '14.50');
-select pg_temp.eq('la nota quedó en entrega.nota', $q$select nota::text from public.entrega where id = pg_temp.id('ent_ana')$q$, '14.50');
+select pg_temp.eq('calificar T1: 10 + 3 + 1.5 = 14.5 sobre 20, redondeada a 15', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_ana'), pg_temp.punt('f1000000-0000-0000-0000-000000000001', 10, 3, 1.5), 'Buen trabajo')::text$q$, '15');
+select pg_temp.eq('la nota quedó en entrega.nota', $q$select nota::text from public.entrega where id = pg_temp.id('ent_ana')$q$, '15.00');
 select pg_temp.eq('el comentario general quedó', $q$select comentario from public.entrega where id = pg_temp.id('ent_ana')$q$, 'Buen trabajo');
 select pg_temp.eq('se guardaron 3 puntajes', $q$select count(*)::text from public.entrega_criterio where entrega_id = pg_temp.id('ent_ana')$q$, '3');
 select pg_temp.eq('el comentario por criterio quedó', $q$select comentario from public.entrega_criterio where entrega_id = pg_temp.id('ent_ana') and criterio_id = pg_temp.crit('f1000000-0000-0000-0000-000000000001', 'Modelo')$q$, 'Revisa la tabla compra');
-select pg_temp.eq('auditoría calificar_rubrica', $q$select (detalle ->> 'nota') from public.registro_auditoria where accion = 'calificar_rubrica' order by creado_en desc, id desc limit 1$q$, '14.50');
+select pg_temp.eq('auditoría calificar_rubrica', $q$select (detalle ->> 'nota') from public.registro_auditoria where accion = 'calificar_rubrica' order by creado_en desc, id desc limit 1$q$, '15');
 select pg_temp.eq('auditoría de la nota (calificar_entrega) también', $q$select count(*)::text from public.registro_auditoria where accion = 'calificar_entrega' and entidad_id = pg_temp.id('ent_ana')$q$, '1');
 select pg_temp.eq('la rúbrica ya cuenta como usada', $q$select public.rubrica_docente('f1000000-0000-0000-0000-000000000001') ->> 'usada'$q$, 'true');
 select pg_temp.eq('rubrica_docente devuelve los 3 puntajes', $q$select jsonb_array_length(public.rubrica_docente('f1000000-0000-0000-0000-000000000001') -> 'puntajes')::text$q$, '3');
-select pg_temp.eq('escala a otra nota máxima: 7.25 sobre 10 (T2)', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_ana2'), pg_temp.punt('f2000000-0000-0000-0000-000000000002', 10, 3, 1.5), null)::text$q$, '7.25');
-select pg_temp.eq('máximo en todo = nota máxima', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_beto'), pg_temp.punt('f1000000-0000-0000-0000-000000000001', 10, 6, 4), null)::text$q$, '20.00');
-select pg_temp.eq('ceros = 0', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_beto'), pg_temp.punt('f1000000-0000-0000-0000-000000000001', 0, 0, 0), null)::text$q$, '0.00');
+select pg_temp.eq('escala a otra nota máxima: 7.25 sobre 10, redondeada a 7 (T2)', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_ana2'), pg_temp.punt('f2000000-0000-0000-0000-000000000002', 10, 3, 1.5), null)::text$q$, '7');
+select pg_temp.eq('máximo en todo = nota máxima', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_beto'), pg_temp.punt('f1000000-0000-0000-0000-000000000001', 10, 6, 4), null)::text$q$, '20');
+select pg_temp.eq('ceros = 0', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_beto'), pg_temp.punt('f1000000-0000-0000-0000-000000000001', 0, 0, 0), null)::text$q$, '0');
 select pg_temp.eq('recalificar reemplaza el desglose (sigue habiendo 3 filas)', $q$select count(*)::text from public.entrega_criterio where entrega_id = pg_temp.id('ent_beto')$q$, '3');
 select pg_temp.eq('el desglose anterior queda en la auditoría', $q$select jsonb_array_length(detalle -> 'desglose_anterior')::text from public.registro_auditoria where accion = 'calificar_rubrica' and entidad_id = pg_temp.id('ent_beto') order by creado_en desc, id desc limit 1$q$, '3');
 
@@ -156,7 +156,7 @@ select pg_temp.debe_fallar('nivel de otro criterio', $q$select public.calificar_
   jsonb_set(pg_temp.punt('f1000000-0000-0000-0000-000000000001', 1, 1, 1), '{0,nivel_id}', to_jsonb((select n.id::text from public.rubrica_nivel n where n.nombre = 'Parcial' limit 1))), null)$q$, '%nivel no pertenece%');
 select pg_temp.debe_fallar('sin puntaje numérico', $q$select public.calificar_entrega_rubrica(pg_temp.id('ent_ana'), jsonb_set(pg_temp.punt('f1000000-0000-0000-0000-000000000001', 1, 1, 1), '{0,puntos}', '"diez"'), null)$q$, '%Falta el puntaje%');
 select pg_temp.debe_fallar('taller sin rúbrica', format($q$select public.calificar_entrega_rubrica(%L, '[]', null)$q$, (select id from public.entrega where false union all select gen_random_uuid() limit 1)), '%No autorizado%');
-select pg_temp.eq('los intentos fallidos no cambiaron la nota de Ana', $q$select nota::text from public.entrega where id = pg_temp.id('ent_ana')$q$, '14.50');
+select pg_temp.eq('los intentos fallidos no cambiaron la nota de Ana', $q$select nota::text from public.entrega where id = pg_temp.id('ent_ana')$q$, '15.00');
 
 -- =====================================================================
 -- 3. Nota directa y anulación limpian el desglose

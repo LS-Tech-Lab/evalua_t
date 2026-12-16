@@ -76,13 +76,13 @@ select pg_temp.eq('sin nota mientras haya pendientes', format($q$select pendient
 -- El docente califica el ensayo con 4 de 5: nota = 9/11*20
 select set_config('request.jwt.claims', '{"sub":"d1000000-0000-0000-0000-000000000001","aal":"aal2"}', true);
 select public.calificar_respuesta(r.id, 4, 'bien') from public.respuesta r where r.intento_id = :'ia' and r.evaluacion_pregunta_id = 'f1000000-0000-0000-0000-000000000004';
-select pg_temp.eq('nota final tras calificar el ensayo', format($q$select pendientes::text || '/' || trim_scale(nota)::text from public.intento_examen where id = %L$q$, :'ia'), '0/16.36');
+select pg_temp.eq('nota final tras calificar el ensayo', format($q$select pendientes::text || '/' || trim_scale(nota)::text from public.intento_examen where id = %L$q$, :'ia'), '0/16');
 select pg_temp.debe_fallar('no se puede calificar por encima del puntaje', format($q$select public.calificar_respuesta(r.id, 6, null) from public.respuesta r where r.intento_id = %L and r.evaluacion_pregunta_id = 'f1000000-0000-0000-0000-000000000004'$q$, :'ia'), '%');
 select set_config('request.jwt.claims', '', true);
 
 -- Reenviar no cambia nada; no se puede guardar ni iniciar otro intento
 select public.enviar_intento(:'ana', 'aaaaaaaa-0000-0000-0000-000000000001', :'ia');
-select pg_temp.eq('reenviar no altera la nota', format($q$select trim_scale(nota)::text from public.intento_examen where id = %L$q$, :'ia'), '16.36');
+select pg_temp.eq('reenviar no altera la nota', format($q$select trim_scale(nota)::text from public.intento_examen where id = %L$q$, :'ia'), '16');
 select pg_temp.debe_fallar('no se guarda en un intento enviado', format($q$select public.guardar_respuestas(%L, 'aaaaaaaa-0000-0000-0000-000000000001', %L, '[]'::jsonb)$q$, :'ana', :'ia'), '%intento_cerrado%');
 select pg_temp.debe_fallar('no hay segundo intento', $q$select public.iniciar_intento((select id from public.membresia where nombre = 'Ana'), 'aaaaaaaa-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-0000000000e1')$q$, '%sin_intentos%');
 

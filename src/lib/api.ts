@@ -47,6 +47,10 @@ export const adminApi = {
   desbloquear: (universidad_id: string, membresia_id: string) =>
     admin<{ ok: true }>({ accion: 'desbloquear', universidad_id, membresia_id }),
 
+  /** Lo quita de UNA unidad curricular (no borra nada; se puede volver a matricular). */
+  retirarDeCurso: (universidad_id: string, curso_id: string, membresia_id: string) =>
+    admin<{ ok: true }>({ accion: 'retirar_de_curso', universidad_id, curso_id, membresia_id }),
+
   /** Sin `confirmar` solo cuenta lo que se borraría; con `confirmar` (el nombre) borra de verdad. */
   borrarTotal: (universidad_id: string, membresia_id: string, confirmar?: string, forzar = false) =>
     admin<ResumenBorrado>({ accion: 'borrar_total', universidad_id, membresia_id, ejecutar: confirmar !== undefined, confirmar, forzar }),

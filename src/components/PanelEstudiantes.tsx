@@ -47,6 +47,17 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
     }
   }
 
+  async function quitarDeLaUnidad(f: EstudianteFila) {
+    if (!cursoId) return;
+    const ok = await confirmar({
+      titulo: 'Quitar de esta unidad curricular',
+      texto: `¿Quitar a ${f.nombre} de ${cursoCodigo ?? 'esta unidad curricular'}? Ya no aparecerá aquí ni verá sus evaluaciones y clases. No se borra nada: sus notas, entregas y su código se conservan, sigue en sus otras unidades curriculares y puedes volver a matricularlo cuando quieras.`,
+      boton: 'Quitar de la unidad',
+      peligro: true,
+    });
+    if (ok) await accion('Estudiante quitado de la unidad curricular.', () => adminApi.retirarDeCurso(uni.id, cursoId, f.membresia_id));
+  }
+
   async function regenerar(f: EstudianteFila) {
     if (!(await confirmar({ titulo: 'Generar código nuevo', texto: `¿Generar un código nuevo para ${f.nombre}? El anterior dejará de funcionar y se cerrará su sesión.`, boton: 'Generar código' }))) return;
     setError(''); setAviso('');
@@ -147,9 +158,12 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                       <MenuMas etiqueta={`Más acciones para ${f.nombre}`} items={[
                         { texto: 'Editar nombre', alElegir: () => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); } },
                         ...(f.codigo_estado === 'activo' ? [{ texto: 'Revocar código', alElegir: () => void revocar(f) }] : []),
-                        { texto: 'Borrar definitivamente', peligro: true, alElegir: () => setSenales((p) => ({ ...p, [f.membresia_id]: (p[f.membresia_id] ?? 0) + 1 })) },
+                        // Dentro de una unidad curricular solo se puede QUITAR de ella; el borrado total vive en la lista general de estudiantes.
+                        ...(cursoId
+                          ? [{ texto: 'Quitar de esta unidad curricular', peligro: true, alElegir: () => void quitarDeLaUnidad(f) }]
+                          : [{ texto: 'Borrar de toda la universidad', peligro: true, alElegir: () => setSenales((p) => ({ ...p, [f.membresia_id]: (p[f.membresia_id] ?? 0) + 1 })) }]),
                       ]} />
-                      <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre}`} palabra={f.nombre} senal={senales[f.membresia_id] ?? 0}
+                      <BorradoTotal boton="Borrar" que={`al estudiante ${f.nombre} de toda la universidad`} palabra={f.nombre} senal={senales[f.membresia_id] ?? 0}
                         llamar={(c, forz) => adminApi.borrarTotal(uni.id, f.membresia_id, c, forz)}
                         alTerminar={() => { setAviso('Estudiante borrado definitivamente.'); void cargar(); }} />
                      </div>

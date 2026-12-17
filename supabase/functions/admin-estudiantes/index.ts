@@ -1,6 +1,7 @@
 // Administración de estudiantes y códigos (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones:
-//   listar, crear, importar, regenerar_codigo, revocar_codigo, desbloquear, renombrar
+//   listar, crear, importar, regenerar_codigo, revocar_codigo, desbloquear, renombrar,
+//   retirar_de_curso (lo quita de UNA unidad curricular, sin borrar nada), borrar_total (lo borra de toda la universidad)
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import {
@@ -216,6 +217,19 @@ Deno.serve(async (req) => {
         });
         if (error) throw error;
         return json(req, { ok: true, nombre });
+      }
+
+      // ------------------------------------------------------------ retirar de una unidad curricular
+      // Solo marca la matrícula como «retirada»: no borra notas, entregas ni su código, y se puede revertir matriculándolo de nuevo.
+      case 'retirar_de_curso': {
+        const cursoId = await exigirCurso(admin, universidadId, cuerpo.curso_id);
+        const membresiaId = await exigirMembresia(admin, universidadId, cuerpo.membresia_id);
+        const { error } = await admin.rpc('retirar_de_curso', { p_universidad: universidadId, p_curso: cursoId, p_membresia: membresiaId, p_actor: docenteId });
+        if (error) {
+          if (error.message?.includes('no_disponible')) throw new ErrorHttp(404, 'Ese estudiante ya no está matriculado en esta unidad curricular.');
+          throw error;
+        }
+        return json(req, { ok: true });
       }
 
       // ---------------------------------------------------------- borrado total

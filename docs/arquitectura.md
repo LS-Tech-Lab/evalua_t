@@ -17,7 +17,7 @@ Evalúa-T es una plataforma de exámenes y talleres para un docente en dos unive
 │   ├── proxy.ts              Reenvía /api/estudiante|examen|verificar/* a Supabase firmando la IP real
 │   └── clase.ts              Entrega las clases interactivas con pase firmado
 ├── supabase/
-│   ├── migrations/           0001 … 0034: tablas, RLS, funciones SQL (en orden, nunca se renombran)
+│   ├── migrations/           0001 … 0036: tablas, RLS, funciones SQL (en orden, nunca se renombran)
 │   ├── functions/            Edge Functions (Deno) y _shared/
 │   ├── tests/                Pruebas SQL (+ 00_stub_supabase.sql)
 │   ├── config.toml           verify_jwt por función, 2FA del docente, sin registro público

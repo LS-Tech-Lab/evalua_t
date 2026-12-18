@@ -55,6 +55,7 @@ assert.throws(() => normalizar({ otra: 1 }, pedido), (e) => e instanceof ErrorIA
 
 // 4. costo
 assert.equal(costoUsd({ proveedor: 'gemini', modelo: 'gemini-2.5-flash' }, 1_000_000, 1_000_000), 2.8);
+assert.equal(costoUsd({ proveedor: 'gemini', modelo: 'gemini-3.5-flash-lite' }, 1_000_000, 1_000_000), 2.8);
 assert.equal(costoUsd({ proveedor: 'gemini', modelo: 'gemini-2.5-flash', precioEntrada: 1, precioSalida: 2 }, 500_000, 500_000), 1.5);
 assert.equal(costoUsd({ proveedor: 'openai', modelo: 'desconocido' }, 1_000_000, 0), 5);   // modelo no listado: tarifa alta
 assert.equal(costoUsd({ proveedor: 'simulado', modelo: 'simulado' }, 9e6, 9e6), 0);

@@ -15,7 +15,7 @@ Todo lo de este documento se comprobó contra las migraciones y se probó en un 
 | `accion` | texto | Qué pasó (lista abajo) |
 | `entidad`, `entidad_id` | texto, uuid | Sobre qué (`evaluacion`, `membresia`, `entrega`…) |
 | `detalle` | jsonb | Datos de la acción (títulos, conteos, motivos, valores anteriores) |
-| `ip` | texto | IP desde la que se hizo (hoy solo la llenan los eventos de ingreso del estudiante) |
+| `ip` | texto | Red desde la que se hizo, **recortada** (IPv4 /24, IPv6 /48; migración 0036). Hoy solo la llenan los eventos de ingreso del estudiante. Pasados 90 días se pone en nulo |
 | `creado_en` | timestamptz | Cuándo |
 
 Índice: `(universidad_id, creado_en desc)`, ideal para las consultas por universidad y fecha.
@@ -45,6 +45,7 @@ Extraído de las migraciones y de las funciones de Edge. Las acciones son texto;
 | Banco y evaluaciones | Cambios de preguntas y de preguntas de evaluación (formato `<operación>_<tabla>`); `publicar_evaluacion`, `archivar_evaluacion`, `borrar_evaluacion`, `fijar_habilitados` | 0001, 0003, 0014, 0021 |
 | Intentos y exámenes | `iniciar_intento`, `enviar_intento`, `intento_bloqueado`, `desbloquear_intento`, `anular_intento`, `abrir_ahora`, `cerrar_ahora`, `calificar_respuesta` | 0003, 0010 |
 | Talleres y notas | `entregar_archivo`, `quitar_archivo_entrega`, `calificar_entrega`, `calificar_rubrica`, `guardar_rubrica`, `anular_calificacion`, `publicar_notas`, `ocultar_notas` | 0005, 0020, 0024, 0034 |
+| Mantenimiento | `anonimizar_ips` (conteo de filas a las que se les quitó la IP) | 0036 |
 | Reportes | `exportar_reporte` (el reporte lleva la cédula completa), `descargar_entrega`, `sellar_reporte`, `sello_historico_eval3` | `admin-evaluaciones`, 0012, 0013 |
 | Clases | `crear_clase`, `borrar_clase`, `clase_vivo_crear`, `clase_vivo_editar`, `clase_vivo_cancelar` | 0027, 0031, 0032 |
 | IA | `ia_generar_inicio`, `ia_generar_fin`, `ia_generar_error`, `ia_aceptar`, `ia_descartar` | 0026 |
@@ -166,29 +167,31 @@ No existe un botón de exportación. Procedimiento recomendado:
 
 6. **Verifica el archivo:** cuenta las filas del CSV y compáralas con `select count(*)` de la misma consulta; guarda ese número y el hash del archivo (`sha256sum`) junto a él.
 
-## Vista propuesta (no aplicada)
+## Vista del docente sin IP (migración 0035)
 
-Para que el docente consulte con el cliente de Supabase sin ver la IP, se podría añadir una migración nueva (`0035_…`). Se probó en un Postgres local: devuelve lo mismo que la tabla y un usuario sin vínculo a la universidad ve **0 filas**, porque `security_invoker = true` hace que se apliquen las políticas del usuario que consulta, no las del dueño de la vista.
+Desde la migración 0035 el docente **ya no puede leer la columna `ip`**: se le quitó el permiso de lectura sobre toda la tabla y se le dio solo sobre las demás columnas. Para consultar cómodo existe la vista `auditoria_docente_v` (sin `ip`). Usa `security_invoker = true`, así que aplica las políticas de quien consulta: cada docente ve solo sus universidades, y un usuario sin vínculo ve **0 filas**. La tabla sigue siendo solo de inserción (triggers de 0001). El servidor (`service_role`) y quien administre Supabase siguen viendo la IP.
 
 ```sql
-create view public.auditoria_docente_v with (security_invoker = true) as
-  select id, universidad_id, creado_en, actor_tipo, actor_id, accion, entidad, entidad_id, detalle
-    from public.registro_auditoria;
-grant select on public.auditoria_docente_v to authenticated;
+select creado_en, accion, entidad, actor_tipo from public.auditoria_docente_v
+ where universidad_id = '<UNIVERSIDAD_ID>' order by creado_en desc limit 100;
 ```
 
-**No se incluyó en este cambio** porque es una decisión de producción del propietario (cambia permisos y requiere aplicar una migración); queda como tarea de seguimiento. Requiere PostgreSQL 15 o superior (Supabase lo cumple). Si se aplica, hay que añadir una prueba en `supabase/tests/` que compruebe el aislamiento.
+Pruebas: `supabase/tests/auditoria_vista.sql` (aislamiento entre universidades, sin IP, sin escritura, anónimo sin acceso, inmutabilidad). La interfaz web no consulta esta tabla directamente. Requiere PostgreSQL 15 o superior. Nota: la vista **sí** muestra `detalle`, que en los cambios por trigger trae la fila completa (ver más abajo).
 
 ## Privacidad y retención
 
 - **Qué datos personales hay:** `actor_id` (identificador, no nombre), `ip` en los eventos de ingreso y `detalle`. Las cédulas **no** se guardan en la auditoría; el borrado total guarda solo **conteos**, sin nombres (`CLAUDE.md`). Aun así, revisa `detalle` antes de compartir una exportación: en los cambios hechos por trigger (cursos, clases, preguntas) guarda **la fila completa**, o el antes y el después. Eso incluye, por ejemplo, las respuestas correctas de una pregunta del banco, y también títulos de evaluaciones y comentarios. Una exportación de auditoría **no es para estudiantes**.
-- **Retención:** **no hay borrado ni caducidad**: la tabla crece mientras exista la base y nada la poda. Eso es intencional (evidencia), pero es una decisión que el propietario debe tomar con su institución: cuánto tiempo conservar y qué hacer con las IP. Opciones sin romper la inmutabilidad: exportar y archivar por período, o un proceso de anonimizar `ip` creado como migración explícita con aprobación. **Hoy no está implementado.**
+- **Política de retención (decidida en 0036):**
+  - **Filas de auditoría:** se conservan **como mínimo 2 años** y hoy **no se borran** (son evidencia y ocupan poco). Si la institución exige más, no se hace nada; si exige menos, se exporta y archiva por período (ver «Exportar») antes de pensar en borrar. Revisar esta decisión cada año.
+  - **IP:** nunca se guarda completa. Al insertar se recorta sola (IPv4 `203.0.113.9` → `203.0.113.0`; IPv6 a /48). Además, a los **90 días** se pone en nulo con `select public.anonimizar_ips_auditoria(90);` (corre como `service_role`: desde el editor SQL de Supabase; mínimo 30 días). Conviene ejecutarlo **cada 3 meses**; repetirlo es inofensivo y cada ejecución deja una fila `anonimizar_ips` con el conteo.
+  - **Lo único que se permite cambiar** en la tabla es esa IP, de algo a nulo, y solo desde esa función; el trigger rechaza cualquier otro UPDATE y todo DELETE/TRUNCATE (prueba: `supabase/tests/auditoria_ip.sql`).
+  - **Fuera de alcance:** `sesion_estudiante`, `intento_ingreso` e `ingreso_fallo` guardan la IP completa porque los límites de ingreso la necesitan; son tablas operativas, no de evidencia. Pendiente revisar cuánto tiempo conservan esas filas.
 - **Borrados de estudiantes y cursos** (migración 0028): la auditoría de esos eventos sigue existiendo, pero sin nombres.
 - **Acceso:** quien administre Supabase puede leer todo. Restringe el panel, usa 2FA y no compartas la clave de servicio.
 
 ## Tareas de seguimiento
 
-- Decidir y documentar el período de retención y qué hacer con `ip`.
-- Decidir si se aplica la vista `auditoria_docente_v` (migración 0035 + prueba SQL).
+- Ejecutar `anonimizar_ips_auditoria(90)` cada 3 meses (o programarlo con `pg_cron` si el plan de Supabase lo permite).
+- Revisar cuánto tiempo conservan las IP `sesion_estudiante`, `intento_ingreso` e `ingreso_fallo`.
 - Una pantalla de auditoría para el docente, o una exportación a CSV con registro automático de la exportación.
 - Alertas sobre `ingreso_bloqueado` repetidos (ver `docs/seguridad/rate-limiting.md`).

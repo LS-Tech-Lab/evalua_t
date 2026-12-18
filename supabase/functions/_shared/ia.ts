@@ -62,6 +62,7 @@ const PRECIOS: Record<string, [number, number]> = {
   'gemini-3.1-flash-lite': [0.25, 1.50],
   'gemini-3-flash-preview': [0.50, 3.00],
   'gemini-3.5-flash': [1.50, 9.00],
+  'gemini-3.5-flash-lite': [0.30, 2.50],
 };
 const PRECIO_DESCONOCIDO: [number, number] = [5, 20]; // si el modelo no está en la tabla, se cuenta caro a propósito
 

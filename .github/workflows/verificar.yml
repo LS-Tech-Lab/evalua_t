@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:estado
       - run: npm run test:pase
       - run: npm run test:ip
+      - run: npm run test:cedula
       - run: npm run test:ia
       - run: npm run test:numero
       - run: npm run test:preparar

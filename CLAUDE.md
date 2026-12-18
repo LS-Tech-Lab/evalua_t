@@ -28,7 +28,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 ## Comandos
 ```
 npm run typecheck && npm run build   # build necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores falsos sirven)
-npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase && npm run test:preparar && npm run test:ia
+npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase && npm run test:preparar && npm run test:ia && npm run test:cedula
 # SQL: npm run test:sql:ci con un Postgres LOCAL vacío (ver docs/testing.md); todas deben pasar antes de aplicar una migración a producción
 ```
 
@@ -39,6 +39,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Al desplegar una función hay que subir también sus archivos de `_shared/`.
 - `CLASES_SECRETO` debe ser el mismo valor en los secretos de Supabase y en las variables de Vercel. El bloque «pase» de `supabase/functions/_shared/pase.ts` está copiado tal cual en `api/clase.ts` (Vercel no importa archivos entre funciones de forma fiable): cambiar uno exige cambiar el otro (`npm run test:pase` lo comprueba).
 - `IP_SECRETO` (Vercel y Supabase, mismo valor): `api/proxy.ts` firma la IP real y `_shared/ip.ts` la verifica; el bloque «ip» está copiado en ambos (`npm run test:ip`). Orden de activación en `docs/IP_REAL.md`: primero Vercel, luego redesplegar funciones, al final el secreto en Supabase.
+- Cifrado de cédulas: vive en `supabase/functions/_shared/cedula.ts` (`seguridad.ts` lo reexporta). `CEDULA_KEY_ANTERIOR` existe **solo durante una rotación** (acción `recifrar_cedulas`, `scripts/recifrar-cedulas.mjs`); `PEPPER` no se puede rotar. Guía: `docs/seguridad/rotacion-cedula-key.md`. Al desplegar funciones, sube también `_shared/cedula.ts`.
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
 
 - `supabase/functions/_shared/ia.ts` (adaptador Gemini/OpenAI/simulado) y `docs/IA.md`: la IA solo crea borradores (`pregunta_ia`); nunca escribe en `pregunta`.

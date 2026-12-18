@@ -1,6 +1,6 @@
 # Rotación de `CEDULA_KEY` (y de `PEPPER`)
 
-> **Estado: la rotación NO está soportada por el código.** Este documento explica el riesgo, qué hay hoy y el procedimiento recomendado para cuando se implemente. **No cambies `CEDULA_KEY` ni `PEPPER` en producción con el código actual:** dejarías ilegibles todas las cédulas guardadas y/o nadie podría iniciar sesión.
+> **Estado:** `CEDULA_KEY` **ya se puede rotar** con el procedimiento de abajo (doble clave + recifrado por tandas, con prueba automática). **`PEPPER` todavía no se puede rotar.** Nunca cambies `CEDULA_KEY` «de golpe» (sin poner la anterior en `CEDULA_KEY_ANTERIOR`): dejarías ilegibles todas las cédulas guardadas.
 
 ## Dónde se usa
 
@@ -34,35 +34,37 @@ La base de datos **no puede** descifrar: la clave solo existe en las funciones. 
 
 | Pieza | Estado |
 |---|---|
-| Una sola `CEDULA_KEY`, validada a 32 bytes | **Implementado** |
+| Una `CEDULA_KEY`, validada a 32 bytes, con mensaje claro si está mal | **Implementado** |
 | Cifrado autenticado (AES-GCM) con IV aleatorio | **Implementado** |
-| Doble clave (leer con la anterior si falla la nueva) | **Pendiente** |
-| Script o función de recifrado por lotes | **Pendiente** |
-| Recalculo de `cedula_busqueda` con otro `PEPPER` | **Pendiente** |
-| Prueba automática de rotación | **Pendiente** |
-| Auditoría de la rotación (`rotar_cedula_key`) | **Pendiente** |
+| Doble clave: si una cédula no abre con `CEDULA_KEY`, se prueba con `CEDULA_KEY_ANTERIOR` (`supabase/functions/_shared/cedula.ts`) | **Implementado** |
+| Recifrado por tandas: acción `recifrar_cedulas` de `admin-estudiantes` y `scripts/recifrar-cedulas.mjs` | **Implementado** |
+| Auditoría de cada tanda (`recifrar_cedulas`, solo conteos) | **Implementado** |
+| Prueba automática (`npm run test:cedula`, corre en el CI) | **Implementado** (cubre la lógica de cifrado; la acción de la función no tiene prueba automática, igual que el resto de las funciones de Deno) |
+| Rotar `PEPPER` | **Pendiente** (ver abajo) |
 
-## Cambio mínimo futuro (a decidir por el propietario)
+## Cómo funciona lo implementado
 
-Pensado para tocar lo menos posible:
+- **Lectura:** `descifrar()` prueba primero `CEDULA_KEY`; si falla (AES-GCM nunca devuelve basura con una clave equivocada) y existe `CEDULA_KEY_ANTERIOR`, prueba con esa. Todas las funciones que leen cédulas (`estudiante-auth`, `admin-estudiantes`, `admin-evaluaciones`) lo usan sin cambios.
+- **Escritura:** `cifrar()` usa **siempre** la clave nueva. Un alta o importación hecha durante la rotación ya queda con ella.
+- **Recifrado (`recifrar_cedulas`):** recorre la tabla `estudiante` ordenada por `id`, por tandas de 50 (máximo 200). Por cada fila: si abre con la clave nueva, no hace nada; si solo abre con la anterior, la cifra de nuevo, **comprueba que el valor nuevo se abre con la clave nueva** y recién entonces lo guarda (solo si la fila no cambió mientras tanto). Si ninguna clave la abre, **no la toca** y la reporta. Repetirlo no daña nada.
+- **Qué devuelve:** solo conteos y los `id` de filas ilegibles; nunca cédulas. Con `simular: true` (o `--simular` en el script) cuenta sin escribir nada.
+- **Diferencias de `PEPPER`:** además compara la huella de búsqueda guardada con la que daría el `PEPPER` actual. Si hay diferencias, nadie de esas filas podría entrar: se informa, no se corrige.
+- **Alcance:** `estudiante` es una tabla global (sin `universidad_id`), así que la acción revisa a **todos** los estudiantes, no solo a los de la universidad desde la que se llama. La auditoría queda con la universidad del docente que la ejecuta.
 
-1. **Doble clave en `descifrar()`**: si existe el secreto `CEDULA_KEY_ANTERIOR`, intentar con `CEDULA_KEY` y, si falla, con la anterior. `cifrar()` usa siempre la nueva. Como AES-GCM autentica, un fallo es fiable y no hace falta cambiar el formato guardado.
-2. **Función de recifrado** `admin-estudiantes` → acción `recifrar_cedulas` (docente con 2FA, por lotes de unas 50 filas): para cada fila de `estudiante`, `descifrar` → `cifrar` → actualizar. Es **idempotente**: repetirla no daña nada. Devuelve cuántas filas quedaron con la clave nueva, y deja un registro en `registro_auditoria` con **solo conteos**.
-3. **Prueba:** una prueba de Deno (`cifrar` con A, `descifrar` con B+anterior A) y una verificación en SQL del total de filas.
-4. **`PEPPER`: no rotar salvo sospecha de filtración.** Si hiciera falta, solo en ventana de mantenimiento: el mismo recifrado recalcula `cedula_busqueda` de **todas** las filas con el pepper nuevo en una sola transacción, y el secreto se cambia justo después. (`cedula_busqueda` es única: no se pueden tener dos peppers a la vez sin una columna nueva.)
+## `PEPPER`: no rotar salvo sospecha de filtración
 
-No se implementó ahora porque el pedido es no hacer rotaciones complejas sin pruebas ni decisión del propietario.
+`cedula_busqueda` es única y se calcula con el `PEPPER`; no se pueden tener dos a la vez sin una columna nueva. Si hiciera falta rotarlo: solo en ventana de mantenimiento, recalculando `cedula_busqueda` de **todas** las filas (se puede, porque `CEDULA_KEY` permite leer las cédulas) en una sola transacción y cambiando el secreto justo después. **No está implementado**; requiere decisión del propietario y pruebas propias.
 
-## Procedimiento recomendado (cuando exista el soporte)
+## Procedimiento de rotación de `CEDULA_KEY`
 
 1. **Decidir si hace falta.** Motivos válidos: sospecha de filtración, salida de alguien con acceso a los secretos, política institucional. Si no hay motivo, no se rota: cada rotación es un riesgo.
 2. **Respaldo y copia de claves.** Respaldo completo de la base (Supabase → Database → Backups) y copia de `CEDULA_KEY` y `PEPPER` actuales en el gestor de contraseñas, con la fecha. **Comprueba que el respaldo se puede abrir.**
 3. **Ventana de mantenimiento.** Sin exámenes en curso ni abiertos en las próximas horas (revisa el panel en vivo). Avisa al docente.
 4. **Clave nueva.** `openssl rand -base64 32`. Guárdala en el gestor **antes** de usarla.
-5. **Doble clave.** `supabase secrets set CEDULA_KEY_ANTERIOR=<la vieja> CEDULA_KEY=<la nueva>` y volver a desplegar `estudiante-auth`, `admin-estudiantes` y `admin-evaluaciones` (las tres importan `seguridad.ts`; subir `_shared/`).
-6. **Comprobar que todo sigue legible** antes de recifrar: abrir la lista de estudiantes y descargar un reporte de prueba.
-7. **Recifrar** con la acción de recifrado hasta que el pendiente sea 0.
-8. **Verificar** (abajo).
+5. **Doble clave.** `supabase secrets set CEDULA_KEY_ANTERIOR=<la vieja> CEDULA_KEY=<la nueva>` y volver a desplegar `estudiante-auth`, `admin-estudiantes` y `admin-evaluaciones` (las tres importan `seguridad.ts`, que ahora usa `cedula.ts`: sube **toda** la carpeta `_shared/`). Hazlo con la versión del código que ya trae `cedula.ts`; sin ella, `CEDULA_KEY_ANTERIOR` no se usa.
+6. **Comprobar que todo sigue legible** antes de recifrar: abrir la lista de estudiantes y descargar un reporte de prueba. Luego una **simulación**, que no cambia nada: `node scripts/recifrar-cedulas.mjs --simular` (variables en el encabezado del script). Debe dar 0 ilegibles y 0 diferencias de búsqueda.
+7. **Recifrar:** el mismo comando sin `--simular`. Si termina con código 0, todo quedó en la clave nueva. Si dice «conflictos», repítelo.
+8. **Verificar** (abajo). Vuelve a correr la simulación: debe decir `Faltan por recifrar: 0`.
 9. **Retirar la clave anterior** del secreto `CEDULA_KEY_ANTERIOR` **solo después** de una semana sin problemas. Conserva la copia cifrada en el gestor mientras existan respaldos que la necesiten.
 
 ## Cómo validar que los datos siguen legibles
@@ -70,8 +72,8 @@ No se implementó ahora porque el pedido es no hacer rotaciones complejas sin pr
 - Total de estudiantes: `select count(*) from public.estudiante;` debe coincidir con las filas que reporta el recifrado.
 - Entrar como un estudiante de prueba (cédula + código): debe funcionar.
 - Como docente: lista de estudiantes (cédulas enmascaradas visibles), descarga del Excel de un reporte (cédula completa) y «Regenerar código» de un estudiante de prueba.
-- Sin `CEDULA_KEY_ANTERIOR` (en un entorno de pruebas), todas esas acciones deben seguir funcionando. Esa es la señal de que el recifrado terminó.
-- La auditoría registra la operación (cuando exista la acción).
+- Quita `CEDULA_KEY_ANTERIOR` solo en un entorno de pruebas o tras la semana de espera: todas esas acciones deben seguir funcionando. Esa es la señal de que el recifrado terminó.
+- La auditoría registra cada tanda con la acción `recifrar_cedulas` (solo conteos; ver `docs/auditoria.md`).
 
 ## Checklist de rollback
 

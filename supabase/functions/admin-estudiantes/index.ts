@@ -1,11 +1,12 @@
 // Administración de estudiantes y códigos (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones:
 //   listar, crear, importar, regenerar_codigo, revocar_codigo, desbloquear, renombrar,
-//   retirar_de_curso (lo quita de UNA unidad curricular, sin borrar nada), borrar_total (lo borra de toda la universidad)
+//   retirar_de_curso (lo quita de UNA unidad curricular, sin borrar nada), borrar_total (lo borra de toda la universidad),
+//   recifrar_cedulas (mantenimiento al rotar CEDULA_KEY: ver docs/seguridad/rotacion-cedula-key.md)
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
+import { auditar, clienteAdmin, ErrorHttp, esUuid, exigirDocente, json, leerJson, responderError } from '../_shared/comun.ts';
 import {
-  busquedaCedula, cifrar, descifrar, enmascararCedula, formatearCodigo, generarCodigo, hashCodigo,
+  busquedaCedula, cifrar, descifrar, enmascararCedula, planRecifrado, formatearCodigo, generarCodigo, hashCodigo,
   normalizarCedula, normalizarCodigo, ultimosCuatro, validarCodigoPersonalizado, verificarCodigo,
 } from '../_shared/seguridad.ts';
 
@@ -233,6 +234,43 @@ Deno.serve(async (req) => {
       }
 
       // ---------------------------------------------------------- borrado total
+      // Mantenimiento al rotar CEDULA_KEY. Revisa las cédulas por tandas (ordenadas por id) y pasa a la clave nueva las que
+      // solo se abren con CEDULA_KEY_ANTERIOR. Es idempotente: repetirlo no daña nada. Con `simular: true` solo cuenta.
+      // Nunca devuelve cédulas: solo conteos y los id de las filas ilegibles. `siguiente` es el `desde` de la próxima tanda (null = terminó).
+      // `estudiante` es una tabla global (sin universidad_id): la acción revisa a todos, no solo a los de esta universidad.
+      case 'recifrar_cedulas': {
+        const simular = cuerpo.simular === true;
+        const limite = Math.min(Math.max(Math.trunc(Number(cuerpo.limite)) || 50, 1), 200);
+        if (cuerpo.desde != null && !esUuid(cuerpo.desde)) throw new ErrorHttp(400, 'Parámetro «desde» inválido');
+        let consulta = admin.from('estudiante').select('id, cedula_cifrada, cedula_busqueda').order('id', { ascending: true }).limit(limite);
+        if (cuerpo.desde) consulta = consulta.gt('id', cuerpo.desde);
+        const { data: filas, error: errFilas } = await consulta;
+        if (errFilas) throw errFilas;
+
+        const r = { revisadas: 0, ya_nuevas: 0, recifradas: 0, por_recifrar: 0, ilegibles: [] as string[], busqueda_distinta: 0, conflictos: 0 };
+        for (const f of filas ?? []) {
+          r.revisadas++;
+          const plan = await planRecifrado(f.cedula_cifrada as string);
+          if (plan.estado === 'ilegible') { r.ilegibles.push(f.id as string); continue; }
+          // ¿El PEPPER actual da la misma huella de búsqueda? Si no, nadie podría entrar: se avisa, no se toca.
+          if ((await busquedaCedula(plan.texto)) !== f.cedula_busqueda) r.busqueda_distinta++;
+          if (plan.estado === 'actual') { r.ya_nuevas++; continue; }
+          if (simular) { r.por_recifrar++; continue; }
+          // Solo escribe si la fila no cambió mientras tanto (si cambió, cuenta como conflicto y se repite la tanda).
+          const { data: act, error: errAct } = await admin.from('estudiante')
+            .update({ cedula_cifrada: plan.nuevo }).eq('id', f.id).eq('cedula_cifrada', f.cedula_cifrada).select('id');
+          if (errAct) throw errAct;
+          if (act && act.length) r.recifradas++; else r.conflictos++;
+        }
+        const ultimo = filas && filas.length === limite ? (filas[filas.length - 1].id as string) : null;
+        await auditar(admin, {
+          universidad_id: universidadId, actor_tipo: 'docente', actor_id: docenteId, accion: 'recifrar_cedulas', entidad: 'estudiante',
+          detalle: { simulacion: simular, revisadas: r.revisadas, ya_nuevas: r.ya_nuevas, recifradas: r.recifradas, por_recifrar: r.por_recifrar,
+                     ilegibles: r.ilegibles.length, busqueda_distinta: r.busqueda_distinta, conflictos: r.conflictos },
+        });
+        return json(req, { simulacion: simular, ...r, siguiente: ultimo });
+      }
+
       // Sin `ejecutar` solo cuenta lo que se borraría. Con `ejecutar` exige escribir el nombre del estudiante.
       // Con notas publicadas pide ademas `forzar`; con reportes sellados nunca se borra.
       case 'borrar_total': {

@@ -1,7 +1,5 @@
 // Utilidades de seguridad compartidas: cédula, códigos, cifrado, hashes y tokens.
-// Secretos requeridos (supabase secrets set ...):
-//   CEDULA_KEY  clave AES de 32 bytes en base64   (openssl rand -base64 32)
-//   PEPPER      texto aleatorio largo para el HMAC de búsqueda de cédulas
+// Secretos requeridos (supabase secrets set ...): CEDULA_KEY y PEPPER (detalle en cedula.ts).
 import { argon2Verify, argon2id } from 'npm:hash-wasm@4.11.0';
 
 const enc = new TextEncoder();
@@ -105,36 +103,8 @@ const b64 = {
   de: (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
 };
 
-function secreto(nombre: string): string {
-  const v = Deno.env.get(nombre);
-  if (!v) throw new Error(`Falta el secreto ${nombre}`);
-  return v;
-}
-
-async function claveAes(): Promise<CryptoKey> {
-  const raw = b64.de(secreto('CEDULA_KEY'));
-  if (raw.length !== 32) throw new Error('CEDULA_KEY debe ser de 32 bytes en base64');
-  return await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
-}
-
-export async function cifrar(texto: string): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await claveAes(), enc.encode(texto)));
-  return `${b64.a(iv)}.${b64.a(ct)}`;
-}
-
-export async function descifrar(valor: string): Promise<string> {
-  const [iv, ct] = valor.split('.');
-  const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.de(iv) }, await claveAes(), b64.de(ct));
-  return new TextDecoder().decode(claro);
-}
-
-/** HMAC-SHA256 de la cédula normalizada: permite buscar sin guardar la cédula en claro. */
-export async function busquedaCedula(cedula: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secreto('PEPPER')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const firma = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(cedula)));
-  return Array.from(firma, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+// Cifrado de la cédula (AES-GCM, con soporte de CEDULA_KEY_ANTERIOR para rotar) y HMAC de búsqueda: ver cedula.ts.
+export { busquedaCedula, cifrar, descifrar, descifrarConClave, planRecifrado } from './cedula.ts';
 
 // ---------- Tokens de sesión ----------
 

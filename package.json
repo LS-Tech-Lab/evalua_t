@@ -20,6 +20,7 @@
     "test:sello": "node --experimental-strip-types tests/sello.test.ts && node --experimental-strip-types tests/excel.test.ts && node --experimental-strip-types tests/sello_legado.test.ts",
     "test:numero": "node --experimental-strip-types tests/numero.test.ts",
     "test:ip": "node --experimental-strip-types tests/ip.test.ts",
+    "test:cedula": "node --experimental-strip-types tests/cedula.test.ts",
     "test:preparar": "node --experimental-strip-types tests/prepararClase.test.ts",
     "test:clases": "node --experimental-strip-types tests/clases.test.ts",
     "clases:construir": "node scripts/construir-clase.mjs",

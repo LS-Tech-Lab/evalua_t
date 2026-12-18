@@ -63,6 +63,7 @@ Las tres comparten `exigirDocente()` en `_shared/comun.ts`. Lo hace **antes** de
 
 Después, cada acción filtra por esa `universidadId` ya validada. Las llamadas a la base usan la clave de servicio (RLS no aplica), por eso el filtro por universidad lo hace el código y las funciones SQL reciben `p_universidad`.
 
+- **Acciones de mantenimiento:** `admin-estudiantes` incluye `recifrar_cedulas` (rotación de `CEDULA_KEY`). Pasa por el mismo `exigirDocente()`, no devuelve cédulas y queda en la auditoría. Como `estudiante` es una tabla global, revisa a todos los estudiantes, no solo a los de la universidad del docente.
 - **Control de intentos:** no hay límite propio, porque exigen JWT + 2FA. `ia-preguntas` tiene límites de uso y gasto en la base (`IA_MAX_POR_DIA`, `IA_TOPE_MENSUAL_USD`; ver `docs/IA.md`).
 - **Registro:** las acciones delicadas se anotan en `registro_auditoria` (ver `docs/auditoria.md`).
 

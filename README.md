@@ -11,7 +11,7 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
 | Edge Functions: quién las llama y cómo se autentican (`--no-verify-jwt`) | [`docs/seguridad/edge-functions-auth.md`](docs/seguridad/edge-functions-auth.md) |
 | Secretos: dónde viven, qué no se sube, rotación y checklist | [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) |
 | Límites de intentos y bloqueos | [`docs/seguridad/rate-limiting.md`](docs/seguridad/rate-limiting.md) |
-| Rotación de `CEDULA_KEY` (hoy **no soportada**) | [`docs/seguridad/rotacion-cedula-key.md`](docs/seguridad/rotacion-cedula-key.md) |
+| Rotación de `CEDULA_KEY` (con doble clave; `PEPPER` aún no) | [`docs/seguridad/rotacion-cedula-key.md`](docs/seguridad/rotacion-cedula-key.md) |
 | Auditoría: consulta y exportación | [`docs/auditoria.md`](docs/auditoria.md) |
 | Reglas para quien continúe el trabajo | [`CLAUDE.md`](CLAUDE.md) |
 | Estado de los hitos | [`docs/ESTADO.md`](docs/ESTADO.md) |
@@ -43,7 +43,7 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
    supabase secrets set ORIGENES_PERMITIDOS="https://tu-app.vercel.app,http://localhost:5173"
    ```
    **Guarda `CEDULA_KEY` y `PEPPER` en un lugar seguro, fuera del proyecto.** Sin ellos no se pueden leer las cédulas guardadas ni buscar estudiantes.
-   **No cambies esos dos valores en producción:** el código aún no permite rotarlos y dejarías ilegibles las cédulas o sin ingreso a los estudiantes. Guía completa: [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) y [`docs/seguridad/rotacion-cedula-key.md`](docs/seguridad/rotacion-cedula-key.md).
+   **No cambies esos dos valores «de golpe» en producción:** dejarías ilegibles las cédulas o sin ingreso a los estudiantes. `CEDULA_KEY` se rota con el procedimiento de doble clave de la guía; `PEPPER` todavía no se puede rotar. Guía completa: [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) y [`docs/seguridad/rotacion-cedula-key.md`](docs/seguridad/rotacion-cedula-key.md).
 > ⚠️ **`--no-verify-jwt`:** `estudiante-auth`, `estudiante-examen`, `verificar-publico` y `clase-archivo` se despliegan **sin** la verificación de JWT de Supabase porque el estudiante no tiene cuenta; su autenticación (cookie de sesión o pase firmado) se valida **dentro** de la función. Las del docente (`admin-estudiantes`, `admin-evaluaciones`, `ia-preguntas`) **sí** llevan JWT. No quites ni añadas la bandera sin leer [`docs/seguridad/edge-functions-auth.md`](docs/seguridad/edge-functions-auth.md); `supabase/config.toml` ya declara el valor de cada una.
 
 6. **Funciones:** `supabase functions deploy estudiante-auth --no-verify-jwt`, `supabase functions deploy estudiante-examen --no-verify-jwt` y `supabase functions deploy admin-estudiantes`.

@@ -9,6 +9,7 @@ Revisada contra el código (`Deno.env.get`, `process.env`, `import.meta.env`).
 | Secreto | Para qué | Dónde se configura | Si se pierde |
 |---|---|---|---|
 | `CEDULA_KEY` | Clave AES-256 (32 bytes en base64) que cifra la cédula de cada estudiante | **Supabase** → Edge Functions → Secrets | **Las cédulas guardadas no se pueden leer.** Sin copia no hay recuperación |
+| `CEDULA_KEY_ANTERIOR` | **Solo durante una rotación:** la clave vieja, para seguir leyendo las cédulas aún no recifradas. Se quita al terminar | Supabase → Secrets | Sin ella, las cédulas viejas dejan de abrirse hasta recifrar |
 | `PEPPER` | Clave del HMAC con el que se busca a un estudiante por cédula (`cedula_busqueda`) | **Supabase** → Secrets | Nadie puede iniciar sesión (no se encuentra al estudiante). Con `CEDULA_KEY` se podría recalcular |
 | `ORIGENES_PERMITIDOS` | Lista de sitios que pueden llamar a las funciones (CORS). No es secreto, pero es configuración sensible | Supabase → Secrets | El navegador bloquea las llamadas |
 | `IP_SECRETO` | Firma la IP real del visitante (Vercel → Supabase). ≥ 32 caracteres | **Vercel** (Production) **y** Supabase, **mismo valor** | Ver `docs/IP_REAL.md` (reversa: borrarlo en Supabase) |
@@ -58,7 +59,8 @@ No debe imprimir nada que sea un **valor** (mencionar el nombre de una variable 
 | `CLASES_SECRETO` | Cambiar en Vercel y Supabase **a la vez**. Los pases emitidos (4 h) dejan de valer; el estudiante vuelve a abrir la clase | Bajo |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Crear la clave nueva en el proveedor → `supabase secrets set …` → revocar la anterior | Bajo |
 | `SUPABASE_SERVICE_ROLE_KEY` | Rotar en el panel de Supabase (Settings → API) y volver a desplegar lo que la use | Medio |
-| `CEDULA_KEY` y `PEPPER` | **No se rotan con un simple cambio**: el código no soporta dos claves a la vez. Ver `rotacion-cedula-key.md` | **Alto** |
+| `CEDULA_KEY` | **Solo con el procedimiento de doble clave** (`CEDULA_KEY_ANTERIOR` + recifrado). Cambiarla de golpe deja las cédulas ilegibles. Ver `rotacion-cedula-key.md` | **Alto** |
+| `PEPPER` | **No se puede rotar todavía** (la búsqueda de estudiantes depende de él). Ver `rotacion-cedula-key.md` | **Alto** |
 
 Después de cualquier rotación: comprobar un ingreso de estudiante, un ingreso de docente y abrir una clase.
 

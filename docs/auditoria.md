@@ -40,7 +40,7 @@ Extraído de las migraciones y de las funciones de Edge. Las acciones son texto;
 | Grupo | Acciones | Origen |
 |---|---|---|
 | Ingreso del estudiante | `ingreso_estudiante`, `ingreso_fallido`, `ingreso_bloqueado`, `cambiar_clave_estudiante`, `desbloquear_estudiante` | `estudiante-auth`, 0002, 0011, 0015 |
-| Estudiantes y códigos | `alta_estudiante`, `matricular`, `retirar_matricula`, `regenerar_codigo`, `revocar_codigo`, `renombrar_estudiante`, `borrar_estudiante_total` | 0001, 0002, 0016, 0028, 0033 |
+| Estudiantes y códigos | `alta_estudiante`, `matricular`, `retirar_matricula`, `regenerar_codigo`, `revocar_codigo`, `renombrar_estudiante`, `borrar_estudiante_total`, `recifrar_cedulas` (solo conteos; al rotar `CEDULA_KEY`) | 0001, 0002, 0016, 0028, 0033, `admin-estudiantes` |
 | Cursos y universidades | `crear_universidad`, `borrar_curso_total` y cambios del curso (`insert_curso`, `update_curso`, `delete_curso`) | 0001, 0016, 0028 |
 | Banco y evaluaciones | Cambios de preguntas y de preguntas de evaluación (formato `<operación>_<tabla>`); `publicar_evaluacion`, `archivar_evaluacion`, `borrar_evaluacion`, `fijar_habilitados` | 0001, 0003, 0014, 0021 |
 | Intentos y exámenes | `iniciar_intento`, `enviar_intento`, `intento_bloqueado`, `desbloquear_intento`, `anular_intento`, `abrir_ahora`, `cerrar_ahora`, `calificar_respuesta` | 0003, 0010 |

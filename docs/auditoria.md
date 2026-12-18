@@ -45,7 +45,7 @@ Extraído de las migraciones y de las funciones de Edge. Las acciones son texto;
 | Banco y evaluaciones | Cambios de preguntas y de preguntas de evaluación (formato `<operación>_<tabla>`); `publicar_evaluacion`, `archivar_evaluacion`, `borrar_evaluacion`, `fijar_habilitados` | 0001, 0003, 0014, 0021 |
 | Intentos y exámenes | `iniciar_intento`, `enviar_intento`, `intento_bloqueado`, `desbloquear_intento`, `anular_intento`, `abrir_ahora`, `cerrar_ahora`, `calificar_respuesta` | 0003, 0010 |
 | Talleres y notas | `entregar_archivo`, `quitar_archivo_entrega`, `calificar_entrega`, `calificar_rubrica`, `guardar_rubrica`, `anular_calificacion`, `publicar_notas`, `ocultar_notas` | 0005, 0020, 0024, 0034 |
-| Mantenimiento | `anonimizar_ips` (conteo de filas a las que se les quitó la IP) | 0036 |
+| Mantenimiento | `anonimizar_ips` y `depurar_ips_ingreso` (solo conteos; solo si cambió algo) | 0036, 0037 |
 | Reportes | `exportar_reporte` (el reporte lleva la cédula completa), `descargar_entrega`, `sellar_reporte`, `sello_historico_eval3` | `admin-evaluaciones`, 0012, 0013 |
 | Clases | `crear_clase`, `borrar_clase`, `clase_vivo_crear`, `clase_vivo_editar`, `clase_vivo_cancelar` | 0027, 0031, 0032 |
 | IA | `ia_generar_inicio`, `ia_generar_fin`, `ia_generar_error`, `ia_aceptar`, `ia_descartar` | 0026 |
@@ -183,15 +183,22 @@ Pruebas: `supabase/tests/auditoria_vista.sql` (aislamiento entre universidades, 
 - **Qué datos personales hay:** `actor_id` (identificador, no nombre), `ip` en los eventos de ingreso y `detalle`. Las cédulas **no** se guardan en la auditoría; el borrado total guarda solo **conteos**, sin nombres (`CLAUDE.md`). Aun así, revisa `detalle` antes de compartir una exportación: en los cambios hechos por trigger (cursos, clases, preguntas) guarda **la fila completa**, o el antes y el después. Eso incluye, por ejemplo, las respuestas correctas de una pregunta del banco, y también títulos de evaluaciones y comentarios. Una exportación de auditoría **no es para estudiantes**.
 - **Política de retención (decidida en 0036):**
   - **Filas de auditoría:** se conservan **como mínimo 2 años** y hoy **no se borran** (son evidencia y ocupan poco). Si la institución exige más, no se hace nada; si exige menos, se exporta y archiva por período (ver «Exportar») antes de pensar en borrar. Revisar esta decisión cada año.
-  - **IP:** nunca se guarda completa. Al insertar se recorta sola (IPv4 `203.0.113.9` → `203.0.113.0`; IPv6 a /48). Además, a los **90 días** se pone en nulo con `select public.anonimizar_ips_auditoria(90);` (corre como `service_role`: desde el editor SQL de Supabase; mínimo 30 días). Conviene ejecutarlo **cada 3 meses**; repetirlo es inofensivo y cada ejecución deja una fila `anonimizar_ips` con el conteo.
+  - **IP:** nunca se guarda completa. Al insertar se recorta sola (IPv4 `203.0.113.9` → `203.0.113.0`; IPv6 a /48). Además, a los **90 días** se pone en nulo con `select public.anonimizar_ips_auditoria(90);` (corre como `service_role`: desde el editor SQL de Supabase; mínimo 30 días). Desde la migración 0037 corre **sola cada día** (pg_cron, tarea `anonimizar-ips-auditoria`, 03:40 hora de Caracas); solo deja una fila `anonimizar_ips` con el conteo cuando realmente anonimizó algo. Si no hubiera `pg_cron`, se ejecuta a mano de vez en cuando (repetirlo es inofensivo).
   - **Lo único que se permite cambiar** en la tabla es esa IP, de algo a nulo, y solo desde esa función; el trigger rechaza cualquier otro UPDATE y todo DELETE/TRUNCATE (prueba: `supabase/tests/auditoria_ip.sql`).
-  - **Fuera de alcance:** `sesion_estudiante`, `intento_ingreso` e `ingreso_fallo` guardan la IP completa porque los límites de ingreso la necesitan; son tablas operativas, no de evidencia. Pendiente revisar cuánto tiempo conservan esas filas.
+  - **Tablas de ingreso (0037):** `sesion_estudiante`, `ingreso_fallo` e `intento_ingreso` guardan la IP completa porque los límites de ingreso la necesitan, pero solo el tiempo útil, y `depurar_ips_ingreso()` lo aplica **cada día** (tarea `depurar-ips-ingreso`, 03:30 hora de Caracas):
+
+    | Tabla | Qué se hace | Cuándo | Por qué ese plazo |
+    |---|---|---|---|
+    | `sesion_estudiante.ip` | se pone en nulo (la sesión sigue) | a los 31 días | la «red conocida» del bloqueo general mira 30 días (0030) |
+    | `ingreso_fallo` | se borra la fila (si no está bloqueando ahora) | a los 7 días | el bloqueo dura 15 min |
+    | `intento_ingreso` | se borra | a las 24 h | los contadores miran minutos |
+
+    También deja una fila `depurar_ips_ingreso` con conteos (sin IP), solo si cambió algo.
 - **Borrados de estudiantes y cursos** (migración 0028): la auditoría de esos eventos sigue existiendo, pero sin nombres.
 - **Acceso:** quien administre Supabase puede leer todo. Restringe el panel, usa 2FA y no compartas la clave de servicio.
 
 ## Tareas de seguimiento
 
-- Ejecutar `anonimizar_ips_auditoria(90)` cada 3 meses (o programarlo con `pg_cron` si el plan de Supabase lo permite).
-- Revisar cuánto tiempo conservan las IP `sesion_estudiante`, `intento_ingreso` e `ingreso_fallo`.
+- Revisar de vez en cuando que las tareas sigan activas: `select jobname, schedule, active from cron.job;` y los últimos resultados en `cron.job_run_details`.
 - Una pantalla de auditoría para el docente, o una exportación a CSV con registro automático de la exportación.
 - Alertas sobre `ingreso_bloqueado` repetidos (ver `docs/seguridad/rate-limiting.md`).

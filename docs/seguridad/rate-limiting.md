@@ -91,5 +91,33 @@ npm run test:sql:ci        # ver docs/testing.md
 - **Redes compartidas:** un salón completo sale por la misma IP; por eso el tope por IP es de 60 y el bloqueo es por estudiante + red, no por red.
 - **`clase-archivo` y `estudiante-examen`** no tienen tope propio: la primera se protege con un pase firmado y la segunda con sesión. Seguimiento: valorar un tope por sesión.
 - **Cédula conocida, clave temporal débil:** hasta el primer ingreso, los 4 últimos dígitos se deducen de la cédula; los topes frenan la fuerza bruta pero no esto. Decisión pendiente del propietario.
-- **Limpieza:** `intento_ingreso` se depura solo cuando alguien hace `/login` (2 % de las veces, borra lo de más de 24 h). Con poco tráfico la tabla puede conservar filas viejas; no afecta los límites (solo cuentan los últimos minutos).
-- **Sin alertas:** los bloqueos quedan en la auditoría (`ingreso_bloqueado`), pero nadie recibe aviso. Seguimiento: consulta periódica (ver `docs/auditoria.md`).
+- **Limpieza:** `intento_ingreso` se depura cuando alguien hace `/login` (2 % de las veces, lo de más de 24 h) y, además, **cada día** con `depurar_ips_ingreso()` (0037, pg_cron), que también pone en nulo la IP de sesiones de más de 31 días y borra `ingreso_fallo` de más de 7 días que no estén bloqueando. Detalle y plazos en `docs/auditoria.md`.
+- **Sin avisos automáticos:** los bloqueos quedan en la auditoría (`ingreso_bloqueado`), pero nadie recibe un mensaje. Se revisan con las consultas de abajo (una vez por semana, o antes de un examen).
+
+## Revisar si alguien está probando claves
+
+Ejecútalas en el editor SQL de Supabase (solo leen). Las IP de la auditoría están recortadas (`a.b.c.0`): sirven para ver «la misma red», no una persona.
+
+```sql
+-- 1) Bloqueos y fallos por día (últimos 14 días). Un día con muchos bloqueos merece mirarse.
+select date_trunc('day', creado_en at time zone 'America/Caracas')::date as dia,
+       count(*) filter (where accion = 'ingreso_fallido')  as fallos,
+       count(*) filter (where accion = 'ingreso_bloqueado') as bloqueos
+  from public.registro_auditoria
+ where accion in ('ingreso_fallido', 'ingreso_bloqueado') and creado_en > now() - interval '14 days'
+ group by 1 order by 1 desc;
+
+-- 2) Redes con muchos fallos en las últimas 24 h (10 o más = sospechoso; un salón entero puede dar varios sin mala intención).
+select ip as red, count(*) as fallos, count(distinct entidad_id) as membresias_distintas
+  from public.registro_auditoria
+ where accion in ('ingreso_fallido', 'ingreso_bloqueado') and creado_en > now() - interval '24 hours'
+ group by ip having count(*) >= 10 order by fallos desc;
+
+-- 3) Membresías (estudiantes) con más fallos esta semana (alguien probando una sola cédula).
+select entidad_id as membresia, count(*) as fallos, count(distinct ip) as redes
+  from public.registro_auditoria
+ where accion in ('ingreso_fallido', 'ingreso_bloqueado') and creado_en > now() - interval '7 days'
+ group by entidad_id having count(*) >= 8 order by fallos desc;
+```
+
+Cómo leerlas: muchos fallos de **una sola red sobre muchas membresías (estudiantes) distintas** (consulta 2) sugiere que alguien prueba cédulas; muchos fallos sobre **un solo estudiante desde varias redes** (consulta 3) sugiere que alguien intenta adivinar su código. El bloqueo por estudiante + red ya frena ambos casos; estas consultas solo avisan para que decidas (por ejemplo, regenerar el código de ese estudiante).

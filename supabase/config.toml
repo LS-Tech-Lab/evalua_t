@@ -15,6 +15,18 @@ verify_jwt = true
 [functions.admin-evaluaciones]
 verify_jwt = true
 
+# Docente con 2FA, igual que las dos anteriores (exigirDocente en _shared/comun.ts).
+[functions.ia-preguntas]
+verify_jwt = true
+
+# Pública a propósito: verificación de códigos y sellos, sin sesión. Limitada por IP y solo devuelve datos mínimos.
+[functions.verificar-publico]
+verify_jwt = false
+
+# Solo la llama /api/clase (Vercel) de servidor a servidor; la autorización es el pase firmado (CLASES_SECRETO).
+[functions.clase-archivo]
+verify_jwt = false
+
 # Segundo factor (TOTP) para el docente.
 [auth.mfa.totp]
 enroll_enabled = true

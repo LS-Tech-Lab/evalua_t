@@ -6,6 +6,8 @@
 //   /practica-opciones, /practica-iniciar, /practica-ver, /practica-responder, /practica-resumen   (modo práctica)
 //   /clases-vivo   (clases en vivo con enlace de videollamada)
 // La identidad sale de la cookie de sesión; el estudiante nunca elige universidad ni membresía.
+// Se despliega con --no-verify-jwt: el estudiante no usa Supabase Auth. Toda ruta pasa primero por exigirEstudiante()
+// (_shared/sesion.ts), que valida la cookie est_sess contra la base antes de tocar nada.
 // Las respuestas correctas no pasan por aquí: la base solo entrega preguntas sin marcas.
 import { clienteAdmin, ErrorHttp, esUuid, json, leerJson, responderError } from '../_shared/comun.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';

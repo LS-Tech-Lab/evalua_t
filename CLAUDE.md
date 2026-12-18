@@ -23,13 +23,13 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
 - `api/clase.ts` (función de Vercel que entrega las clases), `clases/` (HTML de las clases), `scripts/preparar-clase.mjs`, `public/clases-fuentes/`.
 - `clases-src/` (fuente del formato unificado de clases) y `scripts/construir-clase.mjs`: las clases que tienen `clases-src/clases/<nombre>.data.js` se generan; su `.html` no se edita a mano (`npm run test:clases`). Ver `docs/clases/guia-autoria.md`.
-- `docs/` plan de migración de eval3 y estado de los hitos.
+- `docs/` plan de migración de eval3 y estado de los hitos; `docs/arquitectura.md` (mapa del código), `docs/testing.md`, `docs/auditoria.md` y `docs/seguridad/` (autenticación de funciones, secretos, límites de intentos, rotación de `CEDULA_KEY`). Una función de Edge nueva se añade a `supabase/config.toml` y a `docs/seguridad/edge-functions-auth.md`.
 
 ## Comandos
 ```
 npm run typecheck && npm run build   # build necesita VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (valores falsos sirven)
 npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pase && npm run test:preparar && npm run test:ia
-# SQL: ver sección «Pruebas» del README (todas deben pasar antes de aplicar una migración a producción)
+# SQL: npm run test:sql:ci con un Postgres LOCAL vacío (ver docs/testing.md); todas deben pasar antes de aplicar una migración a producción
 ```
 
 ## Trampas conocidas

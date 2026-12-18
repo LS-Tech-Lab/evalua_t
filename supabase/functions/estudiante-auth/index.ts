@@ -1,5 +1,7 @@
 // Ingreso del estudiante: cédula + código. Rutas: /login, /me, /logout
 // Cookie de sesión HttpOnly; en la base solo se guarda el SHA-256 del token.
+// Se despliega con --no-verify-jwt: el estudiante no tiene cuenta de Supabase Auth. La credencial es cédula + código (Argon2id),
+// validada aquí mismo en /login; /me y /logout validan la cookie. Límites de intentos: ver docs/seguridad/rate-limiting.md.
 import { auditar, clienteAdmin, ErrorHttp, ipDe, json, leerJson, responderError } from '../_shared/comun.ts';
 import {
   busquedaCedula, descifrar, hashCodigo, normalizarCedula, normalizarCodigo, sha256Hex, tokenAleatorio,

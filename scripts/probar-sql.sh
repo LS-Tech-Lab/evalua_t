@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Corre TODAS las pruebas SQL de supabase/tests/ contra un Postgres que ya tiene 0001–0030 (y el stub de Supabase).
+# Corre TODAS las pruebas SQL de supabase/tests/ contra un Postgres que ya tiene TODAS las migraciones (y el stub de Supabase).
+# Para dejar una base vacía lista: scripts/preparar-bd-sql.sh  (todo junto: npm run test:sql:ci).
 # Uso, desde la raíz del repo:   PGHOST=... PGPORT=... PGUSER=... PGDATABASE=... scripts/probar-sql.sh
 # (las pruebas leen plantillas/eval3.json con rutas relativas, por eso se corre desde la raíz)
 set -u

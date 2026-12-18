@@ -2,6 +2,20 @@
 
 Base del MVP: dos universidades aisladas en una misma instalación, acceso del docente (correo + clave + 2FA), acceso del estudiante (cédula + código), cursos, estudiantes (manual y CSV) y manejo de códigos. El hito 2 agrega banco de preguntas y exámenes en línea (ver abajo). Los talleres llegan en el hito 3.
 
+## Documentación
+
+| Tema | Archivo |
+|---|---|
+| Mapa del código y arquitectura | [`docs/arquitectura.md`](docs/arquitectura.md) |
+| Cómo correr las pruebas (TypeScript y SQL) | [`docs/testing.md`](docs/testing.md) |
+| Edge Functions: quién las llama y cómo se autentican (`--no-verify-jwt`) | [`docs/seguridad/edge-functions-auth.md`](docs/seguridad/edge-functions-auth.md) |
+| Secretos: dónde viven, qué no se sube, rotación y checklist | [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) |
+| Límites de intentos y bloqueos | [`docs/seguridad/rate-limiting.md`](docs/seguridad/rate-limiting.md) |
+| Rotación de `CEDULA_KEY` (hoy **no soportada**) | [`docs/seguridad/rotacion-cedula-key.md`](docs/seguridad/rotacion-cedula-key.md) |
+| Auditoría: consulta y exportación | [`docs/auditoria.md`](docs/auditoria.md) |
+| Reglas para quien continúe el trabajo | [`CLAUDE.md`](CLAUDE.md) |
+| Estado de los hitos | [`docs/ESTADO.md`](docs/ESTADO.md) |
+
 ## Qué incluye
 
 | Parte | Dónde |
@@ -29,6 +43,9 @@ Base del MVP: dos universidades aisladas en una misma instalación, acceso del d
    supabase secrets set ORIGENES_PERMITIDOS="https://tu-app.vercel.app,http://localhost:5173"
    ```
    **Guarda `CEDULA_KEY` y `PEPPER` en un lugar seguro, fuera del proyecto.** Sin ellos no se pueden leer las cédulas guardadas ni buscar estudiantes.
+   **No cambies esos dos valores en producción:** el código aún no permite rotarlos y dejarías ilegibles las cédulas o sin ingreso a los estudiantes. Guía completa: [`docs/seguridad/secretos.md`](docs/seguridad/secretos.md) y [`docs/seguridad/rotacion-cedula-key.md`](docs/seguridad/rotacion-cedula-key.md).
+> ⚠️ **`--no-verify-jwt`:** `estudiante-auth`, `estudiante-examen`, `verificar-publico` y `clase-archivo` se despliegan **sin** la verificación de JWT de Supabase porque el estudiante no tiene cuenta; su autenticación (cookie de sesión o pase firmado) se valida **dentro** de la función. Las del docente (`admin-estudiantes`, `admin-evaluaciones`, `ia-preguntas`) **sí** llevan JWT. No quites ni añadas la bandera sin leer [`docs/seguridad/edge-functions-auth.md`](docs/seguridad/edge-functions-auth.md); `supabase/config.toml` ya declara el valor de cada una.
+
 6. **Funciones:** `supabase functions deploy estudiante-auth --no-verify-jwt`, `supabase functions deploy estudiante-examen --no-verify-jwt` y `supabase functions deploy admin-estudiantes`.
 6b. **Hito 2.** Ejecuta también `0003_hito2_examenes.sql`. Los intentos vencidos se cierran solos al abrirlos o enviarlos; si tu proyecto tiene `pg_cron`, la migración programa además un cierre cada minuto (si no lo tiene, ese paso se omite sin error).
 6c. **Hito 3.** Ejecuta `0004_fijar_search_path.sql` y `0005_hito3_talleres_notas.sql` (crea también el almacenamiento privado `entregas`). Despliega `supabase functions deploy admin-evaluaciones` y vuelve a desplegar `estudiante-examen --no-verify-jwt` y `estudiante-auth --no-verify-jwt`.
@@ -185,6 +202,8 @@ Luis Gómez,V-87654321,
 
 ## Pruebas
 
+Resumen: `npm run typecheck && npm run build`, las pruebas `npm run test:*` y, para la base de datos, **`npm run test:sql:ci`** (levanta una base vacía con todas las migraciones y corre todas las pruebas de `supabase/tests/`). Requisitos y pasos completos en [`docs/testing.md`](docs/testing.md); el CI corre todo en cada PR. La lista de abajo es la secuencia manual de los primeros hitos y quedó atrás de las migraciones actuales; úsala solo como referencia.
+
 ```bash
 npm run test:csv                       # lectura de CSV y protección de fórmulas
 npm run test:barajar                   # orden aleatorio estable por intento
@@ -257,3 +276,7 @@ Botón «Aa» junto al de modo claro/oscuro (en todas las pantallas que lo tiene
 
 ### Clases en vivo (migración 0027)
 El docente programa en el curso una clase con el enlace de Google Meet (también Zoom, Jitsi o Teams); el estudiante ve el enlace desde 15 minutos antes. No hay video propio. Detalles, despliegue y pendientes: `docs/CLASES_EN_VIVO.md`. Pruebas: `supabase/tests/clases_en_vivo.sql`.
+
+## Licencia
+
+Este proyecto se distribuye bajo la licencia MIT: ver [`LICENSE`](LICENSE). El titular indicado es `LS-Tech-Lab`, el nombre de la organización del repositorio; el propietario puede cambiar el titular o la licencia.

@@ -25,3 +25,38 @@ jobs:
       - run: npm run test:codigo
       - run: npm run test:tiempo
       - run: npm run test:inicio
+      - run: npm run test:estado
+      - run: npm run test:pase
+      - run: npm run test:ip
+      - run: npm run test:ia
+      - run: npm run test:numero
+      - run: npm run test:preparar
+      - run: npm run test:clases
+
+  # Pruebas SQL: un Postgres efímero y vacío dentro del propio job (no toca Supabase ni usa secretos).
+  # Aplica el stub de Supabase + las migraciones 0001 en adelante y corre todo supabase/tests/*.sql.
+  # Reproducible en local: ver docs/testing.md (npm run test:sql:ci).
+  pruebas-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: pruebas
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run test:sql:ci

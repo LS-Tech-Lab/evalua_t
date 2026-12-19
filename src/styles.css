@@ -226,6 +226,11 @@ ol.lista-preguntas { counter-reset: p; }
 .chips-pregunta button { font-family: var(--mono); min-width: 44px; min-height: 44px; padding: .25rem .5rem; border-radius: 50%; font-variant-numeric: tabular-nums; }
 .chips-pregunta button.hecha { background: var(--acento-suave); border-color: transparent; color: var(--enlace); font-weight: 600; }
 .chips-pregunta button.actual { border: 2px solid var(--acento); font-weight: 600; }
+.chips-pregunta button.marcada { position: relative; }
+.chips-pregunta button.marcada::after { content: '★'; position: absolute; top: -.35rem; right: -.1rem; font-size: .8rem; color: var(--enlace); }
+.estado-guardado.problema { color: var(--error, #b42318); font-weight: 600; }
+.revision-numeros { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; }
+.revision-numeros button { min-width: 2rem; min-height: 2rem; }
 .enunciado-grande { font-size: 1.3rem; line-height: 1.45; font-weight: 500; letter-spacing: -.015em; white-space: pre-wrap; margin: .25rem 0 1.5rem; }
 .opciones { display: grid; gap: .65rem; }
 .opcion { display: flex; align-items: center; gap: .8rem; min-height: 58px; padding: .65rem 1.1rem; border: 2px solid var(--borde); border-radius: 14px; font-weight: 600; background: var(--superficie); cursor: pointer; font-weight: 400; font-size: 1rem; margin: 0; transition: border-color .12s, background-color .12s; }

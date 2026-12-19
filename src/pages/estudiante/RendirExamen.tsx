@@ -9,6 +9,7 @@ import { DIFICULTADES } from '../../lib/util';
 import { avisoNumero } from '../../lib/numero';
 import Cargando from '../../components/Cargando';
 import { Mensaje } from '../../components/Avisos';
+import { esperaReintento, textoGuardado } from '../../lib/reintento';
 
 type Valor = ValorRespuesta;
 type Cierre = null | 'enviado' | 'tiempo';
@@ -30,6 +31,8 @@ const leerLocal = <T,>(k: string): T | null => { try { const v = localStorage.ge
 const escribirLocal = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: se sigue sin copia */ } };
 const borrarLocal = (k: string) => { try { localStorage.removeItem(k); } catch { /* nada */ } };
 const claveSalida = (id: string) => `ev:salida:${id}`;   // salida que aún no llegó al servidor (sin señal)
+const clavePos = (id: string) => `ev:pos:${id}`;         // pregunta en la que iba (para retomar tras recargar)
+const claveMarcas = (id: string) => `ev:marc:${id}`;     // preguntas marcadas para revisar
 
 export default function RendirExamen() {
   const { intentoId = '' } = useParams<{ intentoId: string }>();
@@ -39,6 +42,9 @@ export default function RendirExamen() {
   const [error, setError] = useState('');
   const [resp, setResp] = useState<Record<string, Valor>>({});
   const [idx, setIdx] = useState(0);
+  const [marcadas, setMarcadas] = useState<string[]>([]);   // ids de preguntas marcadas para revisar
+  const [enLinea, setEnLinea] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  const [ayuda, setAyuda] = useState(false);
   const [restante, setRestante] = useState<number | null>(null);
   const [anuncio, setAnuncio] = useState('');          // aviso de tiempo (10, 5 y 1 minuto)
   const [guardado, setGuardado] = useState<'nada' | 'guardando' | 'ok' | 'error'>('nada');
@@ -59,17 +65,22 @@ export default function RendirExamen() {
   const venceMs = useRef(0);
   const finalizando = useRef(false);
   const umbralAvisado = useRef<number | null>(null);   // último aviso de tiempo ya dado (en minutos)
-  const vivo = useRef<{ idx: number; preguntas: PreguntaEstudiante[]; activo: boolean; cambiar: (id: string, v: Valor) => void }>({ idx: 0, preguntas: [], activo: false, cambiar: () => {} });
+  const vivo = useRef<{ idx: number; preguntas: PreguntaEstudiante[]; activo: boolean; cambiar: (id: string, v: Valor) => void; marcar: (id: string) => void; revisar: () => void; ayuda: () => void }>({ idx: 0, preguntas: [], activo: false, cambiar: () => {}, marcar: () => {}, revisar: () => {}, ayuda: () => {} });
   const debounce = useRef<ReturnType<typeof setTimeout>>();
   const dialogo = useRef<HTMLDialogElement>(null);
   const dlgJust = useRef<HTMLDialogElement>(null);
+  const dlgAyuda = useRef<HTMLDialogElement>(null);
+  const guardarRef = useRef<() => Promise<void>>(async () => {});
+  const reintento = useRef<ReturnType<typeof setTimeout>>();
+  const enVuelo = useRef(false);          // un solo guardado a la vez
+  const fallos = useRef(0);               // guardados seguidos que fallaron (para la espera creciente)
   const bloqueoRef = useRef<Bloqueo>(bloqueo);
   const salidaEnVuelo = useRef(false);   // evita avisar dos veces la misma salida
 
   // ------------------------------------------------------------- carga
   useEffect(() => {
     examenApi.intento(intentoId).then((d) => {
-      if (d.estado !== 'en_curso') { borrarLocal(claveResp(intentoId)); borrarLocal(claveEnvio(intentoId)); setCierre('enviado'); setDatos(d); return; }
+      if (d.estado !== 'en_curso') { borrarLocal(claveResp(intentoId)); borrarLocal(claveEnvio(intentoId)); borrarLocal(clavePos(intentoId)); borrarLocal(claveMarcas(intentoId)); setCierre('enviado'); setDatos(d); return; }
       offset.current = Date.parse(d.ahora) - Date.now();
       venceMs.current = Date.parse(d.vence_en);
       // Lo guardado en el teléfono es lo más reciente que escribió este estudiante: gana sobre lo del servidor.
@@ -79,6 +90,10 @@ export default function RendirExamen() {
       respRef.current = mezcla;
       setResp(mezcla);
       setRestante(venceMs.current - (Date.now() + offset.current));
+      const pos = leerLocal<number>(clavePos(intentoId));
+      if (typeof pos === 'number' && Number.isInteger(pos) && pos > 0) setIdx(Math.min(pos, Math.max(0, d.preguntas.length - 1)));
+      const marc = leerLocal<string[]>(claveMarcas(intentoId));
+      if (Array.isArray(marc)) setMarcadas(marc.filter((x) => typeof x === 'string' && d.preguntas.some((q) => q.id === x)));
       setDatos(d);
       if (d.bloqueo) { bloqueoRef.current = d.bloqueo; setBloqueo(d.bloqueo); }
       if (leerLocal(claveEnvio(intentoId))) setEnviandoPend(true);
@@ -139,23 +154,34 @@ export default function RendirExamen() {
 
   // ------------------------------------------------------------ guardar
   const guardar = useCallback(async () => {
-    if (finalizando.current || sucios.current.size === 0) return;
+    if (finalizando.current || sucios.current.size === 0 || enVuelo.current) return;
+    enVuelo.current = true;
+    clearTimeout(reintento.current);
     const enviados: Respuestas = [...sucios.current].map((id) => ({ pregunta: id, valor: respRef.current[id] }));
     setGuardado('guardando');
     try {
       const r = await examenApi.guardar(intentoId, enviados);
       offset.current = Date.parse(r.ahora) - Date.now();
+      fallos.current = 0;
       for (const x of enviados) if (respRef.current[x.pregunta] === x.valor) sucios.current.delete(x.pregunta);
       setGuardado(sucios.current.size ? 'nada' : 'ok');
+      // Si el estudiante escribió mientras se guardaba, queda pendiente: se guarda enseguida.
+      if (sucios.current.size > 0) { clearTimeout(debounce.current); debounce.current = setTimeout(() => void guardarRef.current(), 1000); }
     } catch (e) {
       if (e instanceof ErrorApi && e.estado === 401) navegar('/', { replace: true });
       else if (e instanceof ErrorApi && (e.estado === 423 || e.estado === 428)) { aplicarBloqueo(e.estado); setGuardado('nada'); }
       else if (e instanceof ErrorApi && e.estado === 409) {
         finalizando.current = true;
         setCierre((e as ErrorApi & { tiempoAgotado?: boolean }).tiempoAgotado ? 'tiempo' : 'enviado');
-      } else setGuardado('error');   // sin conexión: se reintenta solo
-    }
+      } else {
+        // Sin conexión o error del servidor: lo escrito sigue en el teléfono y se reintenta con espera creciente (1, 2, 4… hasta 30 s).
+        setGuardado('error');
+        fallos.current += 1;
+        reintento.current = setTimeout(() => void guardarRef.current(), esperaReintento(fallos.current));
+      }
+    } finally { enVuelo.current = false; }
   }, [intentoId, navegar, aplicarBloqueo]);
+  guardarRef.current = guardar;
 
   const finalizar = useCallback(async (porTiempo: boolean) => {
     if (finalizando.current) return;
@@ -168,7 +194,8 @@ export default function RendirExamen() {
     try {
       await examenApi.enviar(intentoId, todas);
       sucios.current.clear();
-      borrarLocal(claveEnvio(intentoId)); borrarLocal(claveResp(intentoId));
+      borrarLocal(claveEnvio(intentoId)); borrarLocal(claveResp(intentoId)); borrarLocal(clavePos(intentoId)); borrarLocal(claveMarcas(intentoId));
+      clearTimeout(reintento.current);
       setEnviandoPend(false); setError('');
       setCierre(porTiempo ? 'tiempo' : 'enviado');
     } catch (e) {
@@ -224,12 +251,22 @@ export default function RendirExamen() {
   useEffect(() => {
     if (!datos || cierre) return;
     const cada = setInterval(() => void guardar(), 30_000);
-    const oculto = () => { if (document.visibilityState === 'hidden') void guardar(); };
+    const oculto = () => { if (document.visibilityState === 'hidden') void guardar(); else { fallos.current = 0; void guardar(); } };   // al recuperar el foco se reintenta ya
+    const conectado = () => { setEnLinea(true); fallos.current = 0; void guardar(); };
+    const desconectado = () => setEnLinea(false);
     const salir = (ev: BeforeUnloadEvent) => { if (sucios.current.size > 0 || enviandoPend) { ev.preventDefault(); ev.returnValue = ''; } };
     document.addEventListener('visibilitychange', oculto);
     window.addEventListener('beforeunload', salir);
-    return () => { clearInterval(cada); document.removeEventListener('visibilitychange', oculto); window.removeEventListener('beforeunload', salir); };
+    window.addEventListener('online', conectado);
+    window.addEventListener('offline', desconectado);
+    return () => {
+      clearInterval(cada);
+      document.removeEventListener('visibilitychange', oculto); window.removeEventListener('beforeunload', salir);
+      window.removeEventListener('online', conectado); window.removeEventListener('offline', desconectado);
+    };
   }, [datos, cierre, guardar, enviandoPend]);
+
+  useEffect(() => () => clearTimeout(reintento.current), []);
 
   // Salir de la página: pestaña oculta o ventana sin foco. Al volver, se reenvía lo que no llegó.
   useEffect(() => {
@@ -269,6 +306,22 @@ export default function RendirExamen() {
     }, 8000);
     return () => clearInterval(t);
   }, [bloqueo.bloqueado, cierre, intentoId, navegar]);
+
+  // Recuerda en qué pregunta iba y cuáles marcó, para retomar igual si recarga la página.
+  useEffect(() => { if (datos && !cierre) escribirLocal(clavePos(intentoId), idx); }, [idx, datos, cierre, intentoId]);
+  useEffect(() => { if (datos && !cierre) escribirLocal(claveMarcas(intentoId), marcadas); }, [marcadas, datos, cierre, intentoId]);
+
+  const alternarMarca = useCallback((id: string) => {
+    setMarcadas((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  }, []);
+
+  // Ventana de ayuda de atajos (el <dialog> ya maneja Esc y el foco).
+  useEffect(() => {
+    const d = dlgAyuda.current;
+    if (!d) return;
+    if (ayuda && !d.open) d.showModal();
+    if (!ayuda && d.open) d.close();
+  }, [ayuda]);
 
   // Ventana de justificación: no se puede cerrar sin escribirla.
   useEffect(() => {
@@ -323,11 +376,16 @@ export default function RendirExamen() {
   }
 
   // Atajos de teclado (computadora): ← → cambian de pregunta; A–D o 1–4 eligen la opción. No actúan al escribir ni con otra ventana abierta.
-  vivo.current = { idx, preguntas, activo: !!datos && !cierre && !bloqueo.bloqueado, cambiar };
+  vivo.current = {
+    idx, preguntas, activo: !!datos && !cierre && !bloqueo.bloqueado, cambiar,
+    marcar: alternarMarca,
+    revisar: () => { void guardar(); setConfirmando(true); },
+    ayuda: () => setAyuda(true),
+  };
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       const v = vivo.current;
-      if (!v.activo || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return;
+      if (!v.activo || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key !== '?') || document.querySelector('dialog[open]')) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
       const esRadio = el instanceof HTMLInputElement && el.type === 'radio';
       if (el && !esRadio && (el.matches('input, textarea, select, [contenteditable="true"]'))) return;
@@ -337,9 +395,14 @@ export default function RendirExamen() {
         setIdx((i) => Math.max(0, Math.min(v.preguntas.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1))));
         return;
       }
-      const q = v.preguntas[v.idx];
-      if (!q || !esOpcion(q)) return;
       const k = e.key.toLowerCase();
+      if (k === '?') { e.preventDefault(); v.ayuda(); return; }
+      if (k === 's') { e.preventDefault(); setIdx((i) => Math.min(v.preguntas.length - 1, i + 1)); return; }
+      if (k === 'r') { e.preventDefault(); v.revisar(); return; }
+      const q = v.preguntas[v.idx];
+      if (!q) return;
+      if (k === 'm') { e.preventDefault(); v.marcar(q.id); return; }
+      if (!esOpcion(q)) return;
       const n = /^[a-d]$/.test(k) ? k.charCodeAt(0) - 97 : /^[1-4]$/.test(k) ? Number(k) - 1 : -1;
       if (n >= 0 && q.opciones[n]) { e.preventDefault(); v.cambiar(q.id, { opcion: q.opciones[n].id }); }
     };
@@ -386,6 +449,8 @@ export default function RendirExamen() {
   const sinResponder = preguntas.filter((q) => !respondida(q, resp[q.id])).length;
   const hechas = preguntas.length - sinResponder;
   const urgente = restante != null && restante <= 5 * 60 * 1000;
+  const listaSin = preguntas.map((q, i) => (respondida(q, resp[q.id]) ? 0 : i + 1)).filter(Boolean);
+  const listaMarcadas = preguntas.map((q, i) => (marcadas.includes(q.id) ? i + 1 : 0)).filter(Boolean);
 
   const resumenSecciones = secciones.map((s) => {
     const qs = preguntas.filter((q) => q.seccion === s.id);
@@ -411,8 +476,8 @@ export default function RendirExamen() {
       <header className="barra-examen">
         <div className="titulo-examen">
           <strong>{datos.titulo}</strong>
-          <span className="suave" role="status">
-            {guardado === 'guardando' ? 'Guardando…' : guardado === 'ok' ? 'Guardado' : guardado === 'error' ? 'Sin conexión: reintentando' : ''}
+          <span className={`suave estado-guardado ${!enLinea || guardado === 'error' ? 'problema' : ''}`} role="status" aria-live="polite">
+            {textoGuardado(guardado, enLinea)}
           </span>
         </div>
         <div className={`temporizador ${urgente ? 'urgente' : ''}`} role="timer" aria-label="Tiempo restante">
@@ -428,7 +493,7 @@ export default function RendirExamen() {
         <i style={{ width: `${preguntas.length ? (hechas / preguntas.length) * 100 : 0}%` }} />
       </div>
       <p className="suave">{hechas} de {preguntas.length} respondidas</p>
-      <p className="suave atajos">Atajos: ← → cambian de pregunta · A, B, C, D eligen la opción.</p>
+      <p className="suave atajos">Atajos: ← → cambian de pregunta · A, B, C, D eligen la opción · M marca · S siguiente · R revisar · ? ayuda.</p>
 
       {idx === 0 && datos.instrucciones.trim() && (
         <details className="instrucciones" open><summary>Instrucciones</summary><p>{datos.instrucciones}</p></details>
@@ -450,8 +515,8 @@ export default function RendirExamen() {
       <nav className="chips-pregunta" aria-label="Preguntas">
         {preguntas.map((q, i) => (
           <button key={q.id} onClick={() => setIdx(i)} aria-current={i === idx ? 'step' : undefined}
-            className={`${i === idx ? 'actual' : ''} ${respondida(q, resp[q.id]) ? 'hecha' : ''}`}
-            aria-label={`Pregunta ${i + 1}, ${respondida(q, resp[q.id]) ? 'respondida' : 'sin responder'}`}>{i + 1}</button>
+            className={`${i === idx ? 'actual' : ''} ${respondida(q, resp[q.id]) ? 'hecha' : ''} ${marcadas.includes(q.id) ? 'marcada' : ''}`}
+            aria-label={`Pregunta ${i + 1}, ${respondida(q, resp[q.id]) ? 'respondida' : 'sin responder'}${marcadas.includes(q.id) ? ', marcada para revisar' : ''}`}>{i + 1}</button>
         ))}
       </nav>
 
@@ -500,6 +565,12 @@ export default function RendirExamen() {
           </>
         )}
 
+        <p>
+          <button type="button" className="enlace" aria-pressed={marcadas.includes(p.id)} onClick={() => alternarMarca(p.id)}>
+            {marcadas.includes(p.id) ? '★ Marcada para revisar (quitar)' : '☆ Marcar para revisar'}
+          </button>
+        </p>
+
         {p.pide_justificacion && p.tipo !== 'ensayo' && (
           <div className="justificar">
             <label htmlFor="just-libre">Justifica tu respuesta (opcional)</label>
@@ -530,6 +601,20 @@ export default function RendirExamen() {
         <Calculadora puedeUsar={p.tipo === 'numerica'} onUsar={(t) => cambiar(p.id, { texto: t })} />
       )}
 
+      <dialog ref={dlgAyuda} onClose={() => setAyuda(false)} aria-labelledby="dlg-a" className="dialogo">
+        <h2 id="dlg-a">Atajos de teclado</h2>
+        <ul>
+          <li><kbd>←</kbd> <kbd>→</kbd> pregunta anterior o siguiente</li>
+          <li><kbd>S</kbd> siguiente pregunta</li>
+          <li><kbd>A</kbd>–<kbd>D</kbd> o <kbd>1</kbd>–<kbd>4</kbd> eligen la opción</li>
+          <li><kbd>M</kbd> marcar o quitar la marca de revisión</li>
+          <li><kbd>R</kbd> revisar y enviar</li>
+          <li><kbd>?</kbd> abrir esta ayuda · <kbd>Esc</kbd> cerrarla</li>
+        </ul>
+        <p className="suave">Los atajos no funcionan mientras escribes en un campo de texto.</p>
+        <div className="acciones"><button className="primario" onClick={() => setAyuda(false)}>Cerrar</button></div>
+      </dialog>
+
       <dialog ref={dlgJust} onCancel={(ev) => ev.preventDefault()} aria-labelledby="dlg-j" className="dialogo">
         <h2 id="dlg-j">Saliste de la página</h2>
         <p>Cuéntale a tu profesor por qué saliste. Si vuelves a salir, tu examen se bloqueará.</p>
@@ -543,7 +628,17 @@ export default function RendirExamen() {
 
       <dialog ref={dialogo} onClose={() => setConfirmando(false)} aria-labelledby="dlg-t" className="dialogo">
         <h2 id="dlg-t">¿Enviar el examen?</h2>
-        <p>{sinResponder === 0 ? 'Respondiste todas las preguntas.' : (sinResponder === 1 ? 'Te falta 1 pregunta por responder.' : `Te faltan ${sinResponder} preguntas por responder.`)}</p>
+        <p role={sinResponder > 0 ? 'alert' : undefined}>{sinResponder === 0 ? 'Respondiste todas las preguntas.' : (sinResponder === 1 ? 'Te falta 1 pregunta por responder.' : `Te faltan ${sinResponder} preguntas por responder.`)}</p>
+        {listaSin.length > 0 && (
+          <p className="revision-numeros">Sin responder: {listaSin.map((n) => (
+            <button key={n} className="enlace" aria-label={`Ir a la pregunta ${n}`} onClick={() => { setIdx(n - 1); setConfirmando(false); }}>{n}</button>
+          ))}</p>
+        )}
+        {listaMarcadas.length > 0 && (
+          <p className="revision-numeros">Marcadas para revisar: {listaMarcadas.map((n) => (
+            <button key={n} className="enlace" aria-label={`Ir a la pregunta ${n}, marcada`} onClick={() => { setIdx(n - 1); setConfirmando(false); }}>{n}</button>
+          ))}</p>
+        )}
         {resumenSecciones.length > 1 && (
           <ul className="revision">
             {resumenSecciones.map(({ s, total, hechas: h, irA }) => (

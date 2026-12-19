@@ -45,5 +45,8 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - `supabase/functions/_shared/ia.ts` (adaptador Gemini/OpenAI/simulado) y `docs/IA.md`: la IA solo crea borradores (`pregunta_ia`); nunca escribe en `pregunta`.
 - Clases en vivo (0027): solo enlace de videollamada validado en la base; el enlace llega al estudiante únicamente en la ventana de entrada. Ver `docs/CLASES_EN_VIVO.md` (incluye pendientes).
 
+- Examen del estudiante (`RendirExamen.tsx`): la copia local usa `ev:resp:`, `ev:pos:`, `ev:marc:`, `ev:envio:` y `ev:salida:` por intento; la espera de reintento y los textos del indicador viven en `src/lib/reintento.ts` (`npm run test:reintento`). Ver `docs/estudiante/`.
+- Plan de mejoras y su estado: `docs/roadmap-diagnostico.md`; pruebas pendientes en navegador real: `docs/verificacion-manual.md`.
+
 ## Estado
 Ver `docs/ESTADO.md`. Plan de traer los datos y funciones de eval3: `docs/PLAN_MIGRACION_EVAL3.md`.

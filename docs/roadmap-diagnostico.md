@@ -1,0 +1,55 @@
+# Roadmap de mejoras: diagnóstico (19/12/2026)
+
+Qué de las 50 mejoras propuestas ya existe en el código y qué falta. Sirve para no rehacer lo hecho.
+Niveles de verificación: **código** = leído en el repositorio · **local** = probado aquí (pruebas, navegador simulado) · **producción** = comprobado en el sitio real.
+
+## Migraciones (Fase 0)
+Producción tiene aplicadas las 38 (0001–0038), comprobado el 19/12/2026 contra `supabase_migrations.schema_migrations` (nivel producción).
+Diferencias de nombre que NO son faltantes: la 0021 se aplicó en tres partes (`0021a/b/c`) y la 0020 no figura en el registro pero su función `anular_calificacion` existe en la base.
+Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
+
+## Estado por mejora
+
+| ID | Estado | Evidencia / qué falta |
+|---|---|---|
+| E01 | **Hecho (lote 1)** | Ya había copia local y guardado cada 30 s. Se añadió espera creciente 1-2-4-8-16-30 s, retomar la pregunta tras recargar, reintento al volver la red y al recuperar el foco. El servidor ya era idempotente (`guardar_respuestas`, upsert por intento+pregunta). Nivel: local |
+| E02 | Ya existía | Avisos a 10, 5 y 1 min con `aria-live`, barra de progreso, temporizador con `role="timer"`. «Pausar»: no, el tiempo corre por diseño |
+| E03 | **Hecho (lote 1)** | La revisión ya existía. Se añadió «Marcar para revisar» y la lista de preguntas sin responder y marcadas con salto directo. Nivel: local |
+| E04 | **Hecho (lote 1)** | Ya había ← → y A–D. Se añadió M, S, R, ? y ayuda. Falta probar con NVDA o VoiceOver (ver `docs/verificacion-manual.md`) |
+| E05 | Parcial | Existen `Cargando`, `ErrorPantalla` y `Avisos`; falta revisar que todos los flujos los usen |
+| D01 | Parcial | Búsqueda y orden por columna existen (`useTabla`). Faltan filtros por estado, CSV y actualización con Realtime |
+| D02, D03 | Falta | No hay clonar examen, simulación ni vista previa |
+| D04 | Parcial | Existen `estadisticas_evaluacion` (acierto por pregunta) y `analitica_riesgo` / `analitica_temas`. Falta índice de discriminación y exportar |
+| D05 | Parcial | Excel con sello existe. Faltan CSV y PDF |
+| D06 | Parcial | Existe la tabla `notificacion`; no hay campana en pantalla ni correo |
+| D07, D08 | Falta | Sin pantalla de sesiones ni códigos de recuperación de 2FA |
+| A01–A03, A05, A06, A08 | Falta | No hay `super_admin`, `feature_flags`, `rate_limits_config`, exportación/borrado por persona ni modo mantenimiento |
+| A04 | Falta | La web no lee `registro_auditoria` (decisión de 0035); una pantalla debe usar la vista `auditoria_docente_v` |
+| A07 | Falta | No hay `docs/operacion/backups.md` |
+| S01 | **No se hace** | `PEPPER` no se puede rotar sin rediseñar el hash (decisión previa) |
+| S02 | Falta | Sin endpoint de reportes CSP |
+| S03 | Parcial | Sesión de estudiante de 8 h; el docente usa TOTP. Sin aviso previo al vencer |
+| S04, S05 | Falta | Hay límites por IP; las consultas de alerta están en `docs/seguridad/rate-limiting.md` |
+| I01, I03 | Ya existía | Salida de la página por pérdida de foco o pestaña oculta: 1 justificada, la 2ª bloquea |
+| I02 | Falta | No se bloquea copiar y pegar |
+| I04 | Ya existía | `aleatorio_preguntas` y `aleatorio_opciones` con semilla por intento |
+| I05, I07 | Falta | Sin pool de preguntas ni huella de navegador |
+| I06 | Parcial | Hay eventos (`evento_intento`) y panel en vivo; falta un reporte de integridad por examen |
+| O01–O03 | Falta | Sin error tracking, `/api/health` ni métricas |
+| O04 | Parcial | Vercel crea vistas previas por rama; no hay staging de base de datos |
+| O05 | Ya existía | Job `pruebas-sql` en CI |
+| O06 | Falta | Sin E2E en CI. Hay un script manual: `tests/manual/examen-navegador.cjs` |
+| U01–U04 | Parcial | Tema claro/oscuro existe; sin documento de design system, sin alto contraste ni i18n |
+| C01, C02 | Ya existía | `clase_avance`, puente de avance en `MarcoClase` y vista del docente con completados |
+| C03 | Falta | Sin versionado de clases |
+| X01–X03 | Falta | Sin tokens de API, webhooks ni LTI |
+
+## Orden propuesto
+1. **Lote 1 (hecho):** examen del estudiante (E01, E03, E04).
+2. **Lote 2:** integridad (I02, I06, configuración por examen) y salud (`/api/health`, reportes CSP).
+3. **Lote 3:** panel del docente (D01 filtros y CSV, D02/D03 clonar y vista previa, D05 CSV).
+4. **Lote 4:** administración (A04 pantalla de auditoría sobre la vista, A02 roles, A03 flags).
+5. **Lote 5:** operación (backups documentados, error tracking, E2E en CI).
+6. **Lote 6:** extensibilidad; solo diseño escrito (X01–X03).
+
+Cada lote que toque la base lleva migración aditiva con RLS y rollback, y se aplica solo con «aplica».

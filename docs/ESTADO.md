@@ -10,10 +10,10 @@
 
 | — | Borrar evaluaciones de prueba o en borrador | Hecho y desplegado (0014, `admin-evaluaciones` v4). Falta probar el botón en el navegador |
 
-| — | Cambio obligatorio de la clave temporal en el primer ingreso | Hecho en el repositorio (0015, `estudiante-auth`, `/cambiar-clave`). Falta aplicar la migración y redesplegar `estudiante-auth` y `estudiante-examen` |
+| — | Cambio obligatorio de la clave temporal en el primer ingreso | Hecho. Migración 0015 **aplicada en producción** (comprobado 19/12/2026). Funciones desplegadas |
 | — | Marca Evalúa-T (logo, nombre y paleta azul marino/azul/celeste/verde azulado/gris) y revisión de interfaz: enlaces como botones, menú inferior en móvil, tablas-tarjeta, acciones alineadas | Hecho en el repositorio; se publica subiendo los archivos a `main` (no hay migración ni función nueva) |
 | — | Editar nombre de cursos y estudiantes; código de curso autogenerado y editable | Hecho en el repositorio (0016, `admin-estudiantes`, `Cursos`/`CursoDetalle`/`PanelEstudiantes`). Aplicado y probado en producción |
-| — | Recuperativo de eval3 (`plantillas/eval3_recuperativo.json`) con «U libres» ligada a la respuesta de «U ocupadas» | Hecho en el repositorio (0017). Falta aplicar la migración y crear el curso/evaluación del recuperativo |
+| — | Recuperativo de eval3 (`plantillas/eval3_recuperativo.json`) con «U libres» ligada a la respuesta de «U ocupadas» | Hecho en el repositorio (0017). Migración 0017 **aplicada en producción** (comprobado 19/12/2026) |
 
 ## Decisiones abiertas
 - Dirección definitiva de la página pública (hoy temporal: https://plataforma-educativa-ruddy.vercel.app; el Excel toma la dirección desde donde se descarga).
@@ -41,3 +41,8 @@
 - Estudiantes: dentro de una unidad curricular solo se puede «Quitar de esta unidad curricular» (matrícula `retirada`, migración 0033, reversible, sin borrar datos). «Borrar de toda la universidad» (0028/0029) queda únicamente en la lista general de Estudiantes.
 
 - Notas enteras (0034): toda nota calculada o escrita se redondea a entero, desde ,5 hacia arriba. Quedan 4 intentos antiguos con decimales (3 en reportes sellados, que no se tocan; 1 del recuperativo sin sello) a la espera de decisión del docente.
+
+## Mejoras del examen del estudiante (lote 1, 19/12/2026)
+- Guardado con espera creciente (1, 2, 4… 30 s), reintento al volver la red o el foco, retomar la pregunta tras recargar, «Marcar para revisar», lista de sin responder y marcadas, atajos M, S, R y ?. Sin cambios de base de datos ni de funciones. Probado: `npm run test:reintento` y `tests/manual/examen-navegador.cjs` (local). **Falta probarlo en un celular real**: ver `docs/verificacion-manual.md`.
+- Diagnóstico de las 50 mejoras propuestas y orden de trabajo: `docs/roadmap-diagnostico.md`.
+- Producción tiene aplicadas las 38 migraciones (0001–0038).

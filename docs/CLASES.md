@@ -28,14 +28,16 @@ Si falta `CLASES_SECRETO` en cualquiera de los dos lados, la clase no abre y el 
 ## Agregar una clase nueva (desde el panel, sin tocar el repositorio)
 
 1. En el curso, sección «Clases», pulsa **«+ Agregar clase»** y elige el archivo `.html` (máximo 5 MB).
-2. La página lo prepara sola (quita fuentes de Google, agrega `viewport`, etc.), muestra el título y el número de diapositivas detectados y avisa si algo no cumple (por ejemplo, recursos externos). Puedes corregir título, resumen y número de diapositivas.
+2. La página lo prepara sola (quita fuentes de Google, agrega `viewport`, etc.), detecta el título, el **número de diapositivas** y el **resumen** y avisa si algo no cumple (por ejemplo, recursos externos). Puedes corregir los tres. Cómo los detecta: el número, de `<meta name="total-diapositivas" content="N">` (la propia clase lo declara; es lo que deben usar las que arman sus diapositivas por JavaScript), si no de las `<section class="s">` del formato unificado y si no de las marcas `class="slide"`; el resumen, de `<meta name="description">`.
 3. «Guardar clase»: el archivo se sube al almacenamiento privado (bucket `clases`, ruta `<universidad>/<archivo>.html`) y la clase nace **oculta**. Ábrela con «Ver» para revisarla y publícala.
 
 Por dentro: `admin-evaluaciones` (`clase_subida` → URL de subida firmada; `clase_registrar` → comprueba el archivo y llama a `registrar_clase`, migración 0031) y, al abrir, `api/clase.ts` busca primero `clases/<archivo>.html` del repositorio y, si no existe, lo pide a la función `clase-archivo` (valida el pase con `CLASES_SECRETO`). Las clases ya subidas al repositorio siguen funcionando igual.
 
 **Borrar:** cada clase tiene su botón «Borrar» (con confirmación). Borra la clase, el avance de los estudiantes en ella y, si estaba en el almacén, su archivo; queda anotado en la auditoría (migración 0032, acción `clase_borrar` de `admin-evaluaciones`). Una clase que viene del repositorio se borra de la lista, pero su archivo en `clases/` se queda (se quita por Git). Para que los estudiantes solo dejen de verla, mejor «Ocultar».
 
-Límites: no hay «reemplazar»; para corregir una clase se borra y se sube de nuevo. Si la clase arma sus diapositivas por JavaScript, el número se escribe a mano. Despliegue: migración 0031 → `clase-archivo` (`--no-verify-jwt`, con `_shared/`) → `admin-evaluaciones` (con JWT, con `_shared/`) → fusionar el PR web. Pruebas: `supabase/tests/clases_subida.sql`, `npm run test:pase`, `npm run test:preparar`.
+**Reemplazar:** cada clase tiene su botón «Reemplazar» para corregirla sin borrarla. Eliges el HTML nuevo, la página lo prepara igual que al agregar (y sugiere el número de diapositivas) y la clase conserva su id, su lugar en la lista, si está publicada u oculta y el avance de los estudiantes. Si cambia el número de diapositivas, el avance se ajusta: nunca queda por encima del nuevo total y quien ya había llegado al nuevo final figura como que la completó (quien la completó antes no la pierde). El archivo anterior se quita del almacén y queda anotado en la auditoría (migración 0039, función `reemplazar_clase`, acción `clase_reemplazar` de `admin-evaluaciones`). Los estudiantes que ya la tenían abierta ven el archivo nuevo al volver a abrirla; si la clase está publicada, avísales. Prueba: `supabase/tests/clases_reemplazar.sql`.
+
+Límites: si una clase no declara su total ni trae marcas, el número se escribe a mano. Despliegue: migración 0031 → `clase-archivo` (`--no-verify-jwt`, con `_shared/`) → migración 0039 → `admin-evaluaciones` (con JWT, con `_shared/`) → fusionar el PR web. Pruebas: `supabase/tests/clases_subida.sql`, `npm run test:pase`, `npm run test:preparar`.
 
 ## Agregar una clase por el repositorio (método anterior)
 
@@ -52,6 +54,33 @@ Límites: no hay «reemplazar»; para corregir una clase se borra y se sube de n
 - No conectarse a nada (no `fetch`, ni CDN, ni fuentes externas): el recuadro lo bloquea. Las fuentes deben ir dentro del archivo o ser de `public/clases-fuentes/` (Bricolage Grotesque, DM Sans, Instrument Sans, Figtree y JetBrains Mono).
 - Funcionar con las flechas del teclado y verse bien en pantallas de 360 px.
 - Los enlaces externos llevan `target="_blank"` y se abren aparte.
+
+### Cada clase, un diseño distinto
+
+Dos clases seguidas **no deben verse iguales**: el mismo molde clase tras clase aburre al estudiante. Al crear una clase nueva se elige una identidad visual propia y se cambia de verdad, no solo el color:
+
+- **Paleta** (clara y oscura): fondos, color de acento y color de cada elemento.
+- **Tipografía**: familia de los títulos y de las etiquetas (entre las permitidas arriba y las del sistema, como Georgia o Courier New).
+- **Forma y fondo**: esquinas, bordes, sombras y el fondo de la página (cuadrícula, papel rayado, rayas, etc.).
+- **Portada y títulos**: cómo se ve la primera diapositiva y el encabezado de cada una.
+
+Lo que **no** cambia: el contenido pedagógico, los ejercicios, el avance con `#N` y las reglas de la lista anterior (una clase vistosa pero que se rompe en el celular no sirve). Antes de entregarla, comprobar los dos temas (claro y oscuro) y la pantalla de 360 px.
+
+### Mínimos de calidad de cualquier diseño
+
+Un diseño moderno no debe costar accesibilidad. Toda clase cumple, en claro y en oscuro:
+
+- **Contraste** de al menos 4,5:1 entre el texto y su fondo (incluidos los colores de acento usados como texto).
+- **Foco visible** con el teclado (`:focus-visible`) y botones con `aria-label` si solo llevan un ícono.
+- **Táctil**: objetivos de al menos 44 px en el celular, incluidos los desplegables, y texto de 16 px o más en el cuerpo.
+- **Movimiento suave**: transiciones de 150 a 400 ms con `transform` y `opacity`, y todo apagado con `prefers-reduced-motion`.
+- **Tipografía legible**: interlineado cercano a 1,5, `text-wrap: balance` en los títulos y cifras tabulares en el reloj y los contadores.
+- **Teclado común**: ← → y Espacio, además de Inicio, Fin, AvPág y RePág; el cambio de diapositiva se anuncia con `aria-live`.
+- **Metadatos**: `lang="es"` y las metas `description`, `author`, `date` y `unidad-curricular`.
+
+Con el formato unificado (`clases-src/`): el tema de la unidad es la base, y cada clase cambia `tema.ajustes` y `tema.ajustesOscuro` (o crea un tema propio) hasta que no se parezca a las demás de su unidad. El **comportamiento** sí es igual en todas.
+
+Antes de elegir, mirar las clases ya existentes en `clases/` y evitar repetir su look. Ejemplos de identidades ya usadas en Gerencia de Cómputo: tablero de riesgo neobrutalista (amarillo y negro, cinta de precaución), cuaderno de bitácora (papel rayado, serif, nota adhesiva) y plano técnico (cuadrícula azul, líneas finas).
 
 ## Registrar las clases (SQL)
 

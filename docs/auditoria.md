@@ -47,7 +47,7 @@ Extraído de las migraciones y de las funciones de Edge. Las acciones son texto;
 | Talleres y notas | `entregar_archivo`, `quitar_archivo_entrega`, `calificar_entrega`, `calificar_rubrica`, `guardar_rubrica`, `anular_calificacion`, `publicar_notas`, `ocultar_notas` | 0005, 0020, 0024, 0034 |
 | Mantenimiento | `anonimizar_ips` y `depurar_ips_ingreso` (solo conteos; solo si cambió algo) | 0036, 0037 |
 | Reportes | `exportar_reporte` (el reporte lleva la cédula completa), `descargar_entrega`, `sellar_reporte`, `sello_historico_eval3` | `admin-evaluaciones`, 0012, 0013 |
-| Clases | `crear_clase`, `borrar_clase`, `clase_vivo_crear`, `clase_vivo_editar`, `clase_vivo_cancelar` | 0027, 0031, 0032 |
+| Clases | `crear_clase`, `borrar_clase`, `reemplazar_clase`, `clase_vivo_crear`, `clase_vivo_editar`, `clase_vivo_cancelar` | 0027, 0031, 0032, 0039 |
 | IA | `ia_generar_inicio`, `ia_generar_fin`, `ia_generar_error`, `ia_aceptar`, `ia_descartar` | 0026 |
 
 Para ver las acciones que **realmente** hay en tu base:

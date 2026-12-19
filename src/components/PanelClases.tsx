@@ -6,6 +6,7 @@ import type { ClaseDocente, Universidad } from '../lib/tipos';
 import Cargando from './Cargando';
 import { Mensaje } from './Avisos';
 import AgregarClase from './AgregarClase';
+import ReemplazarClase from './ReemplazarClase';
 import { useConfirmar } from './Confirmar';
 import { adminEvalApi } from '../lib/api';
 
@@ -19,6 +20,7 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [ocupada, setOcupada] = useState<string | null>(null);
+  const [reemplazando, setReemplazando] = useState<ClaseDocente | null>(null);
   const { confirmar, dialogo } = useConfirmar();
 
   const cargar = useCallback(async () => {
@@ -79,6 +81,12 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
       <Mensaje tipo="ok" texto={aviso} />
       <AgregarClase universidadId={uni.id} cursoId={cursoId}
         alAgregar={() => { setAviso('Clase guardada. Está oculta: ábrela con «Ver» para revisarla y luego pulsa «Publicar».'); void cargar(); }} />
+      {reemplazando && (
+        <ReemplazarClase key={reemplazando.id} universidadId={uni.id} clase={reemplazando}
+          empezaron={avances.filter((a) => a.clase_id === reemplazando.id).length}
+          alCerrar={() => setReemplazando(null)}
+          alReemplazar={() => { setReemplazando(null); setError(''); setAviso('Clase reemplazada. Conserva su lugar, su estado y el avance de los estudiantes: ábrela con «Ver» para revisarla.'); void cargar(); }} />
+      )}
       {clases === null ? <Cargando /> : clases.length === 0 ? (
         <div className="panel">
           <p className="suave">Esta unidad curricular todavía no tiene clases. Pulsa «Agregar clase», elige el archivo HTML y luego la publicas desde aquí.</p>
@@ -101,6 +109,7 @@ export default function PanelClases({ uni, cursoId }: { uni: Universidad; cursoI
                   <span className={`etiqueta ${c.publicada ? 'ok' : 'alerta'}`}>{c.publicada ? 'Publicada' : 'Oculta'}</span>
                   <Link className="boton chico" to={`/u/${uni.id}/ver-clase/${c.id}`}>Ver</Link>
                   <button type="button" className="chico" disabled={ocupada === c.id} onClick={() => void alternar(c)}>{c.publicada ? 'Ocultar' : 'Publicar'}</button>
+                  <button type="button" className="chico" disabled={ocupada === c.id} onClick={() => { setAviso(''); setReemplazando(c); }}>Reemplazar</button>
                   <button type="button" className="chico peligro" disabled={ocupada === c.id} onClick={() => void borrar(c)}>Borrar</button>
                 </div>
               </li>

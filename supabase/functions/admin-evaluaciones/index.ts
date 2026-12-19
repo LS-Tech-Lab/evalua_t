@@ -3,6 +3,7 @@
 //   sellar_reporte, borrar_evaluacion, borrar_curso_total, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
 //   clase_pase (pase firmado para ver una clase, aunque no esté publicada),
 //   clase_subida (enlace de subida para un HTML nuevo) y clase_registrar (crea la clase, oculta, ya subido el archivo),
+//   clase_reemplazar (cambia el HTML de una clase ya creada por otro subido antes con clase_subida; conserva su lugar, su estado y el avance),
 //   clase_borrar (borra la clase, el avance de los estudiantes y su HTML del almacén),
 //   habilitados (interruptor «solo estudiantes elegidos» y lista de matriculados con su casilla),
 //   fijar_habilitados (guarda el interruptor y los estudiantes activados; avisa a los nuevos si ya está publicada)
@@ -46,6 +47,15 @@ function traducir(e: { message?: string } | null): never {
   const k = Object.keys(ERRORES).find((x) => e?.message?.includes(x));
   if (k) throw new ErrorHttp(ERRORES[k][0], ERRORES[k][1]);
   throw new Error(e?.message ?? 'Error desconocido');
+}
+
+/** El archivo tiene que estar de verdad en el bucket `clases`, dentro de la carpeta de ESTA universidad, y no estar vacío. */
+async function comprobarArchivoSubido(admin: ReturnType<typeof clienteAdmin>, universidadId: string, archivo: string): Promise<void> {
+  const { data: lista, error: eLista } = await admin.storage.from('clases').list(universidadId, { search: `${archivo}.html`, limit: 5 });
+  if (eLista) throw new Error(eLista.message);
+  const f = (lista ?? []).find((x) => x.name === `${archivo}.html`);
+  if (!f) throw new ErrorHttp(409, 'No se encontró el archivo subido. Vuelve a intentarlo.');
+  if (Number((f.metadata as { size?: number } | null)?.size ?? 0) < 200) throw new ErrorHttp(400, 'El archivo está vacío o es demasiado pequeño para ser una clase.');
 }
 
 Deno.serve(async (req) => {
@@ -239,12 +249,7 @@ Deno.serve(async (req) => {
         const resumen = typeof cuerpo.resumen === 'string' && cuerpo.resumen.trim() ? cuerpo.resumen.trim().slice(0, 400) : null;
         const titulo = typeof cuerpo.titulo === 'string' ? cuerpo.titulo : '';
 
-        // El archivo tiene que estar de verdad en el bucket, dentro de la carpeta de ESTA universidad, y no estar vacío.
-        const { data: lista, error: eLista } = await admin.storage.from('clases').list(universidadId, { search: `${archivo}.html`, limit: 5 });
-        if (eLista) throw new Error(eLista.message);
-        const f = (lista ?? []).find((x) => x.name === `${archivo}.html`);
-        if (!f) throw new ErrorHttp(409, 'No se encontró el archivo subido. Vuelve a intentarlo.');
-        if (Number((f.metadata as { size?: number } | null)?.size ?? 0) < 200) throw new ErrorHttp(400, 'El archivo está vacío o es demasiado pequeño para ser una clase.');
+        await comprobarArchivoSubido(admin, universidadId, archivo);
 
         const { data: id, error } = await admin.rpc('registrar_clase', {
           p_universidad: universidadId, p_docente: docenteId, p_curso: cuerpo.curso_id, p_archivo: archivo,
@@ -252,6 +257,35 @@ Deno.serve(async (req) => {
         });
         if (error) traducir(error);
         return json(req, { id });
+      }
+
+      // 3) clase_reemplazar: la clase ya existe; con el HTML nuevo ya subido (clase_subida), lo pone en su lugar. Conserva el id,
+      // el orden, si está publicada u oculta y el avance de los estudiantes (ajustado al nuevo total). Quita el HTML anterior del almacén.
+      case 'clase_reemplazar': {
+        if (!esUuid(cuerpo.clase_id)) throw new ErrorHttp(400, 'Falta la clase');
+        const archivo = typeof cuerpo.archivo === 'string' ? cuerpo.archivo : '';
+        if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(archivo)) throw new ErrorHttp(400, ERRORES.datos_invalidos[1]);
+        const total = Number(cuerpo.total_diapositivas);
+        if (!Number.isInteger(total) || total < 1 || total > 500) throw new ErrorHttp(400, 'Indica cuántas diapositivas tiene la clase (de 1 a 500).');
+        const resumen = typeof cuerpo.resumen === 'string' && cuerpo.resumen.trim() ? cuerpo.resumen.trim().slice(0, 400) : null;
+        const titulo = typeof cuerpo.titulo === 'string' ? cuerpo.titulo : '';
+        await comprobarArchivoSubido(admin, universidadId, archivo);
+
+        const { data: anterior, error } = await admin.rpc('reemplazar_clase', {
+          p_universidad: universidadId, p_docente: docenteId, p_clase: cuerpo.clase_id, p_archivo: archivo,
+          p_titulo: titulo, p_resumen: resumen, p_total: total,
+        });
+        if (error) {
+          // La base rechazó el cambio: el archivo nuevo quedó huérfano en el almacén (privado); se quita para no dejar basura.
+          await admin.storage.from('clases').remove([`${universidadId}/${archivo}.html`]);
+          traducir(error);
+        }
+        // El HTML anterior se quita después de la base. Si venía del repositorio no está en el almacén y no pasa nada.
+        if (typeof anterior === 'string' && anterior !== archivo) {
+          const { error: eq } = await admin.storage.from('clases').remove([`${universidadId}/${anterior}.html`]);
+          if (eq) console.error('clase_reemplazar: no se pudo quitar el archivo anterior', eq.message);
+        }
+        return json(req, { ok: true });
       }
 
       // Borra la clase (y el avance de los estudiantes en ella). Si el HTML estaba en el almacén `clases`, también se quita.

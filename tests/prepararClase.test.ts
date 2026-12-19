@@ -57,4 +57,40 @@ assert.match(revisarArchivoClase('clase.html', 50, '<html>') ?? '', /vacío/);
 assert.match(revisarArchivoClase('clase.html', MAX_BYTES_CLASE + 1, '<html>') ?? '', /5 MB/);
 assert.match(revisarArchivoClase('clase.html', 5000, 'hola mundo, esto es texto plano') ?? '', /No parece/);
 
+// 6. Detección del número de diapositivas y del resumen (clases que arman sus diapositivas con código, formato unificado y marcas).
+const base = (cabeza: string, cuerpo = '') => `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Clase</title>${cabeza}</head><body>${cuerpo}<script>history.replaceState(null,'','#1')</script></body></html>`;
+{
+  // 6a. La propia clase declara el total (no tiene marcas porque las arma con JavaScript).
+  const d = prepararClase(base('<meta name="total-diapositivas" content="28">', '<div id="st"></div>'));
+  assert.equal(d.total, 28);
+  assert.equal(d.origenTotal, 'meta');
+  // El atributo content puede ir antes que name, y las comillas pueden ser simples.
+  assert.equal(prepararClase(base("<meta content='17' name='total-diapositivas'>")).total, 17);
+  // Un total declarado fuera de rango o inválido se ignora y se cuenta por marcas; sin marcas, null.
+  assert.equal(prepararClase(base('<meta name="total-diapositivas" content="1">')).total, null);
+  assert.equal(prepararClase(base('<meta name="total-diapositivas" content="999">')).total, null);
+  assert.equal(prepararClase(base('<meta name="total-diapositivas" content="muchas">')).total, null);
+  assert.equal(prepararClase(base('<meta name="total-diapositivas" content="6">', '<div class="slide">1</div><div class="slide">2</div><div class="slide">3</div>')).total, 6, 'lo declarado manda sobre las marcas');
+  // 6b. Formato unificado: secciones class="s"; no cuenta class="slide-x" ni class="sl".
+  const u = prepararClase(base('', '<section class="s on" id="d1"></section><section class="s" id="d2"></section><section class="s">3</section><section class="slide-x"></section><section class="sl"></section>'));
+  assert.equal(u.total, 3);
+  assert.equal(u.origenTotal, 'secciones');
+  // 6c. Marcas de las clases escritas a mano.
+  const m = prepararClase(base('', '<div class="slide">1</div><div class="slide active">2</div>'));
+  assert.equal(m.total, 2);
+  assert.equal(m.origenTotal, 'marcas');
+  assert.equal(prepararClase(base('')).origenTotal, null);
+  // 6d. El resumen sale de la descripción: sin entidades, en una línea y hasta 400 caracteres.
+  assert.equal(prepararClase(base('<meta name="description" content="Gu&iacute;a &amp; práctica: &quot;claves&quot;\n  y   roles">')).resumen, 'Gu&iacute;a & práctica: "claves" y roles');
+  assert.equal(prepararClase(base('<meta content="Primero" name="Description">')).resumen, 'Primero');
+  assert.equal(prepararClase(base('<meta name="description" content="   ">')).resumen, null);
+  assert.equal(prepararClase(base('')).resumen, null);
+  assert.equal(prepararClase(base(`<meta name="description" content="${'a'.repeat(900)}">`)).resumen?.length, 400);
+  // 6e. Las clases del repositorio con formato unificado traen resumen y se cuentan por sus secciones.
+  const piloto = prepararClase(readFileSync(new URL('modelado-bd-clase-db-browser.html', dir), 'utf8'));
+  assert.equal(piloto.total, 34);
+  assert.equal(piloto.origenTotal, 'secciones');
+  assert.ok(piloto.resumen && piloto.resumen.length > 20, 'el piloto trae descripción');
+}
+
 console.log('prepararClase: OK');

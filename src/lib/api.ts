@@ -249,6 +249,19 @@ export const adminEvalApi = {
       titulo: f.titulo, resumen: f.resumen, total_diapositivas: f.total_diapositivas,
     });
   },
+  /** Cambia el HTML de una clase ya creada (y, si quieres, su título, resumen y número de diapositivas). Conserva su lugar, si está publicada u oculta y el avance de los estudiantes. */
+  async reemplazarClase(f: { universidad_id: string; clase_id: string; curso_id: string; html: string; titulo: string; resumen: string; total_diapositivas: number }) {
+    const sub = await adminEval<{ archivo: string; ruta: string; token: string }>({
+      accion: 'clase_subida', universidad_id: f.universidad_id, curso_id: f.curso_id, titulo: f.titulo,
+    });
+    const blob = new Blob([f.html], { type: 'text/html' });
+    const { error } = await supabase.storage.from('clases').uploadToSignedUrl(sub.ruta, sub.token, blob, { contentType: 'text/html' });
+    if (error) throw new Error('No se pudo subir el archivo. Revisa que pese menos de 5 MB e inténtalo de nuevo.');
+    return adminEval<{ ok: true }>({
+      accion: 'clase_reemplazar', universidad_id: f.universidad_id, clase_id: f.clase_id, archivo: sub.archivo,
+      titulo: f.titulo, resumen: f.resumen, total_diapositivas: f.total_diapositivas,
+    });
+  },
   habilitados: (universidad_id: string, evaluacion_id: string) =>
     adminEval<Habilitados>({ accion: 'habilitados', universidad_id, evaluacion_id }),
   fijarHabilitados: (universidad_id: string, evaluacion_id: string, solo_elegidos: boolean, membresias: string[]) =>

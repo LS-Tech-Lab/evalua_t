@@ -15,7 +15,7 @@ Por eso el framework **no se carga en la clase**: se **une al construirla**.
 
 ## 2. Principios
 
-1. Mismo comportamiento en todas las clases; distinto aspecto por unidad.
+1. Mismo comportamiento en todas las clases; aspecto propio en cada una: el tema de la unidad es la base y cada clase se distingue de las demás con `tema.ajustes` o un tema propio (decisión del propietario: dos clases seguidas no deben verse iguales).
 2. El contenido se escribe como datos, sin tocar el runtime.
 3. El resultado sigue siendo un solo HTML autocontenido.
 4. Sin dependencias externas; JavaScript y CSS nativos.

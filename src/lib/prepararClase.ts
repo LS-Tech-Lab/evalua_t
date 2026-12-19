@@ -13,8 +13,12 @@ export type ClasePreparada = {
   avisos: string[];
   /** Cosas que hacen que la clase no funcione bien; el panel las muestra aparte. */
   problemas: string[];
-  /** Diapositivas detectadas por sus marcas en el HTML; null si no se pudo saber (la persona la escribe). */
+  /** Diapositivas detectadas (meta «total-diapositivas», secciones del formato unificado o marcas «slide»); null si no se pudo saber (la persona la escribe). */
   total: number | null;
+  /** De dónde salió el número anterior, para decírselo a la persona. */
+  origenTotal: 'meta' | 'secciones' | 'marcas' | null;
+  /** Texto de <meta name="description">, ya limpio y de hasta 400 caracteres, para sugerir el resumen. */
+  resumen: string | null;
   /** Texto de <title>, para sugerir el título. */
   titulo: string | null;
   /** true si la clase guarda la diapositiva en la dirección (#N): sin eso no se puede retomar ni medir el avance. */
@@ -65,12 +69,43 @@ export function prepararClase(original: string): ClasePreparada {
     problemas.push('Carga recursos de internet (scripts, imágenes o estilos externos). La plataforma bloquea las conexiones externas, así que esas partes no se verán: ponlas dentro del archivo.');
   }
 
-  // Diapositivas: se cuentan las marcas class="slide…"; si son menos de 2, la clase las arma con código y hay que indicarlas.
-  const marcas = html.match(/class=["'](?:[^"']*\s)?slide(?:\s[^"']*)?["']/g)?.length ?? 0;
-  const total = marcas >= 2 && marcas <= 500 ? marcas : null;
+  // Diapositivas, de la fuente más fiable a la menos:
+  //   1) <meta name="total-diapositivas" content="N">: la clase misma lo declara (sirve aunque arme sus diapositivas con código),
+  //   2) las <section class="s…"> del formato unificado (clases-src/),
+  //   3) las marcas class="slide…" de las clases HTML escritas a mano.
+  // Si nada da al menos 2, la persona escribe el número.
+  const detectado = contarDiapositivas(html);
   const titulo = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1].replace(/\s+/g, ' ').trim() || null;
+  const resumen = leerMeta(html, 'description');
 
-  return { html, avisos, problemas, total, titulo, guardaDiapositiva };
+  return { html, avisos, problemas, total: detectado.total, origenTotal: detectado.origen, resumen, titulo, guardaDiapositiva };
+}
+
+/** Valor de <meta name="…" content="…"> (en cualquier orden de atributos), sin entidades ni saltos; null si no hay o está vacío. */
+function leerMeta(html: string, nombre: string): string | null {
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const t = m[0];
+    const n = /\bname=(["'])(.*?)\1/i.exec(t)?.[2];
+    if (!n || n.toLowerCase() !== nombre) continue;
+    const c = /\bcontent=(["'])([\s\S]*?)\1/i.exec(t)?.[2];
+    if (c === undefined) continue;
+    const limpio = c
+      .replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ').trim().slice(0, 400);
+    return limpio || null;
+  }
+  return null;
+}
+
+function contarDiapositivas(html: string): { total: number | null; origen: 'meta' | 'secciones' | 'marcas' | null } {
+  const enRango = (n: number) => Number.isInteger(n) && n >= 2 && n <= 500;
+  const declarado = Number(leerMeta(html, 'total-diapositivas'));
+  if (enRango(declarado)) return { total: declarado, origen: 'meta' };
+  const secciones = html.match(/<section\b[^>]*\bclass=["']s(?:\s[^"']*)?["']/g)?.length ?? 0;
+  if (enRango(secciones)) return { total: secciones, origen: 'secciones' };
+  const marcas = html.match(/class=["'](?:[^"']*\s)?slide(?:\s[^"']*)?["']/g)?.length ?? 0;
+  if (enRango(marcas)) return { total: marcas, origen: 'marcas' };
+  return { total: null, origen: null };
 }
 
 /** Qué se puede decir de un archivo antes de prepararlo; null si está bien. */

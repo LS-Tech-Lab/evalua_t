@@ -46,3 +46,10 @@
 - Guardado con espera creciente (1, 2, 4… 30 s), reintento al volver la red o el foco, retomar la pregunta tras recargar, «Marcar para revisar», lista de sin responder y marcadas, atajos M, S, R y ?. Sin cambios de base de datos ni de funciones. Probado: `npm run test:reintento` y `tests/manual/examen-navegador.cjs` (local). **Falta probarlo en un celular real**: ver `docs/verificacion-manual.md`.
 - Diagnóstico de las 50 mejoras propuestas y orden de trabajo: `docs/roadmap-diagnostico.md`.
 - Producción tiene aplicadas las 38 migraciones (0001–0038).
+
+## Integridad y salud (lote 2, 19/12/2026)
+- **Reporte de integridad** (pestaña «Integridad» del examen): severidad por estudiante, filtros, línea de tiempo y CSV. Usa solo datos que ya se registran; no cambia la base. No detecta copia ni otros dispositivos.
+- **`/api/health`** (público, mínimo) y **`scripts/salud.sql`** (privado, solo lectura): las 8 pruebas dieron `true` en producción.
+- **`/api/csp-report`** y `report-uri` en la cabecera CSP de `vercel.json`: los reportes quedan en los registros de Vercel.
+- Probado: `npm run test:integridad`, `npm run test:csp`, pantalla del reporte en navegador real con servidor simulado (13 comprobaciones) y los manejadores de `api/` por HTTP en local. **Falta** verlo en el sitio publicado: ver `docs/verificacion-manual.md`.
+- Bloqueo de copiar y pegar: solo diseño (`docs/integridad/copia-pega-diseno.md`), pendiente de decisión.

@@ -35,6 +35,7 @@ const VerClaseDocente = lazy(() => import('./pages/docente/VerClaseDocente'));
 const EntregasTaller = lazy(() => import('./pages/docente/EntregasTaller'));
 const PanelEnVivo = lazy(() => import('./pages/docente/PanelEnVivo'));
 const ReporteEvaluacion = lazy(() => import('./pages/docente/ReporteEvaluacion'));
+const IntegridadEvaluacion = lazy(() => import('./pages/docente/IntegridadEvaluacion'));
 const Verificar = lazy(() => import('./pages/Verificar'));
 
 function RutaDocente({ children }: { children: ReactNode }) {
@@ -94,6 +95,7 @@ export default function App() {
         <Route path="evaluaciones/:eid/entregas" element={<EntregasTaller />} />
         <Route path="evaluaciones/:eid/reporte" element={<ReporteEvaluacion />} />
         <Route path="evaluaciones/:eid/en-vivo" element={<PanelEnVivo />} />
+        <Route path="evaluaciones/:eid/integridad" element={<IntegridadEvaluacion />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

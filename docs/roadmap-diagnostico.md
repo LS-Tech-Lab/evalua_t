@@ -27,15 +27,16 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | A04 | Falta | La web no lee `registro_auditoria` (decisión de 0035); una pantalla debe usar la vista `auditoria_docente_v` |
 | A07 | Falta | No hay `docs/operacion/backups.md` |
 | S01 | **No se hace** | `PEPPER` no se puede rotar sin rediseñar el hash (decisión previa) |
-| S02 | Falta | Sin endpoint de reportes CSP |
+| S02 | **Hecho (lote 2)** | `/api/csp-report` + `report-uri` en la cabecera CSP (no cambia ninguna regla que bloquee). Los reportes quedan en los registros de Vercel. Ver `docs/seguridad/csp-reporting.md` |
 | S03 | Parcial | Sesión de estudiante de 8 h; el docente usa TOTP. Sin aviso previo al vencer |
 | S04, S05 | Falta | Hay límites por IP; las consultas de alerta están en `docs/seguridad/rate-limiting.md` |
 | I01, I03 | Ya existía | Salida de la página por pérdida de foco o pestaña oculta: 1 justificada, la 2ª bloquea |
-| I02 | Falta | No se bloquea copiar y pegar |
+| I02 | Diseño listo | No se bloquea copiar y pegar. Diseño completo, migración propuesta y rollback en `docs/integridad/copia-pega-diseno.md`; falta tu visto bueno (lote 2b) |
 | I04 | Ya existía | `aleatorio_preguntas` y `aleatorio_opciones` con semilla por intento |
 | I05, I07 | Falta | Sin pool de preguntas ni huella de navegador |
-| I06 | Parcial | Hay eventos (`evento_intento`) y panel en vivo; falta un reporte de integridad por examen |
-| O01–O03 | Falta | Sin error tracking, `/api/health` ni métricas |
+| I06 | **Hecho (lote 2)** | Pestaña «Integridad» del examen: severidad, filtros, línea de tiempo y CSV. Sin cambios de base de datos. Nivel: local (pruebas + navegador). Ver `docs/integridad/reporte.md` |
+| O01, O03 | Falta | Sin error tracking ni métricas |
+| O02 | **Hecho (lote 2)** | `GET /api/health` público y mínimo + `scripts/salud.sql` privado (8 pruebas, todas en true en producción el 19/12/2026). Ver `docs/operacion/health-check.md` |
 | O04 | Parcial | Vercel crea vistas previas por rama; no hay staging de base de datos |
 | O05 | Ya existía | Job `pruebas-sql` en CI |
 | O06 | Falta | Sin E2E en CI. Hay un script manual: `tests/manual/examen-navegador.cjs` |
@@ -46,7 +47,7 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 
 ## Orden propuesto
 1. **Lote 1 (hecho):** examen del estudiante (E01, E03, E04).
-2. **Lote 2:** integridad (I02, I06, configuración por examen) y salud (`/api/health`, reportes CSP).
+2. **Lote 2 (hecho):** reporte de integridad (I06), `/api/health` (O02) y reportes CSP (S02). **Lote 2b (esperando tu decisión):** bloqueo de copiar y pegar y configuración por examen (I02), con migración.
 3. **Lote 3:** panel del docente (D01 filtros y CSV, D02/D03 clonar y vista previa, D05 CSV).
 4. **Lote 4:** administración (A04 pantalla de auditoría sobre la vista, A02 roles, A03 flags).
 5. **Lote 5:** operación (backups documentados, error tracking, E2E en CI).

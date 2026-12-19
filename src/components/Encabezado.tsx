@@ -28,13 +28,14 @@ export function Encabezado({ migas, titulo, sub, acciones }: {
   );
 }
 
-/** Menú de una evaluación: las mismas cuatro secciones en todas sus pantallas. */
+/** Menú de una evaluación: las mismas secciones en todas sus pantallas. */
 export function MenuEvaluacion({ base, tipo }: { base: string; tipo: 'examen' | 'taller' }) {
   return (
     <nav className="pestanas" aria-label="Secciones de la evaluación">
       <NavLink to={base} end>Resumen</NavLink>
       <NavLink to={`${base}/${tipo === 'taller' ? 'entregas' : 'calificar'}`}>{tipo === 'taller' ? 'Entregas' : 'Calificar'}</NavLink>
       {tipo === 'examen' && <NavLink to={`${base}/en-vivo`}>En vivo</NavLink>}
+      {tipo === 'examen' && <NavLink to={`${base}/integridad`}>Integridad</NavLink>}
       <NavLink to={`${base}/reporte`}>Reporte</NavLink>
     </nav>
   );

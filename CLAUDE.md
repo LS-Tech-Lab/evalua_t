@@ -46,6 +46,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Clases en vivo (0027): solo enlace de videollamada validado en la base; el enlace llega al estudiante únicamente en la ventana de entrada. Ver `docs/CLASES_EN_VIVO.md` (incluye pendientes).
 
 - Examen del estudiante (`RendirExamen.tsx`): la copia local usa `ev:resp:`, `ev:pos:`, `ev:marc:`, `ev:envio:` y `ev:salida:` por intento; la espera de reintento y los textos del indicador viven en `src/lib/reintento.ts` (`npm run test:reintento`). Ver `docs/estudiante/`.
+- Integridad y salud: reporte en `src/lib/integridad.ts` + `src/pages/docente/IntegridadEvaluacion.tsx` (`npm run test:integridad`); `api/health.ts` y `api/csp-report.ts` (`npm run test:csp`); `scripts/salud.sql` (revisión de la base, solo lectura). La CSP de `vercel.json` lleva `report-uri /api/csp-report`: si se cambia la CSP, conservarlo.
 - Plan de mejoras y su estado: `docs/roadmap-diagnostico.md`; pruebas pendientes en navegador real: `docs/verificacion-manual.md`.
 
 ## Estado

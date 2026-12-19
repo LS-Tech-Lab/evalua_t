@@ -76,6 +76,9 @@ export default function RendirExamen() {
   const fallos = useRef(0);               // guardados seguidos que fallaron (para la espera creciente)
   const bloqueoRef = useRef<Bloqueo>(bloqueo);
   const salidaEnVuelo = useRef(false);   // evita avisar dos veces la misma salida
+  const [sinCopia, setSinCopia] = useState(false);          // el docente bloqueó copiar y pegar en este examen
+  const [avisoCopia, setAvisoCopia] = useState('');
+  const ultimoCopia = useRef<Record<string, number>>({});
 
   // ------------------------------------------------------------- carga
   useEffect(() => {
@@ -127,6 +130,24 @@ export default function RendirExamen() {
     if (!datos) return [];
     return datos.secciones.filter((s) => preguntas.some((p) => p.seccion === s.id));
   }, [datos, preguntas]);
+
+  // Si la consulta falla, no se bloquea nada (el examen nunca queda trabado por esto).
+  useEffect(() => {
+    let vivo = true;
+    examenApi.integridad(intentoId).then((r) => { if (vivo) setSinCopia(r.bloquear_copia_pega === true); }).catch(() => { /* sin bloqueo */ });
+    return () => { vivo = false; };
+  }, [intentoId]);
+
+  /** Copiar, cortar o pegar en las respuestas: se impide y se anota (una vez cada 3 s por tipo). */
+  const frenarCopia = useCallback((tipo: 'copia' | 'pegado' | 'corte') => (ev: { preventDefault: () => void }) => {
+    if (!sinCopia) return;
+    ev.preventDefault();
+    setAvisoCopia('En este examen no se puede copiar ni pegar.');
+    const ahora = Date.now();
+    if (ahora - (ultimoCopia.current[tipo] ?? 0) < 3000) return;
+    ultimoCopia.current[tipo] = ahora;
+    examenApi.evento(intentoId, tipo).catch(() => { /* sin señal: se pierde la anotación, no el bloqueo */ });
+  }, [sinCopia, intentoId]);
 
   // ------------------------------------------------- salidas y bloqueo
   const aplicarBloqueo = useCallback((estado: number) => {
@@ -486,6 +507,8 @@ export default function RendirExamen() {
       </header>
       <p className={anuncio ? 'aviso-tiempo' : 'solo-lectores'} role="status" aria-live="polite">{anuncio}</p>
       {urgente && !anuncio && <p className="aviso-tiempo">Te quedan menos de 5 minutos.</p>}
+      {sinCopia && <p className="suave aviso-salidas" role="status">En este examen no se puede copiar ni pegar en las respuestas; los intentos quedan anotados.</p>}
+      <p className={avisoCopia ? 'aviso-tiempo' : 'solo-lectores'} role="status" aria-live="polite">{avisoCopia}</p>
       <p className="suave aviso-salidas">Puedes salir de esta página 1 vez si lo justificas al volver. La segunda vez, tu examen se bloquea.</p>
       {enviandoPend && <p className="aviso-tiempo" role="alert">Enviando tu examen… No cierres esta página: si no hay señal, se enviará solo cuando vuelva.</p>}
 
@@ -528,7 +551,8 @@ export default function RendirExamen() {
         </details>
       )}
 
-      <section className="pregunta-activa" aria-labelledby="enun">
+      <section className="pregunta-activa" aria-labelledby="enun"
+        onCopy={frenarCopia('copia')} onCut={frenarCopia('corte')} onPaste={frenarCopia('pegado')} onDrop={sinCopia ? (ev) => ev.preventDefault() : undefined}>
         <p className="suave">
           Pregunta {idx + 1} de {preguntas.length} · {Number(p.puntaje).toLocaleString('es-VE')} pt
           {p.dificultad && <> · <span className={`etiqueta dif-${p.dificultad}`}>{DIFICULTADES[p.dificultad]}</span></>}

@@ -16,5 +16,6 @@ Cosas hechas en el código que `ESTADO.md` marca como «sin probar en un navegad
 | 10 | Reporte de integridad (lote 2) | Examen con 2 estudiantes de prueba, uno que salga de la página dos veces → pestaña «Integridad» | El que salió 2 veces sale con severidad Alta, su línea de tiempo lista las salidas y el CSV baja sin cédulas | ☐ |
 | 11 | `/api/health` | Abrir `https://<tu-sitio>/api/health` tras el despliegue | `{"ok":true,...}` con la versión del commit | ☐ |
 | 12 | Reportes CSP | Con el sitio publicado, abrir las pantallas principales con la consola del navegador abierta; luego buscar `csp-violacion` en los Logs de Vercel | Sin errores de CSP en pantallas normales y sin líneas `csp-violacion` | ☐ |
+| 13 | Bloqueo de copiar y pegar (lote 2b) | Examen de prueba con «Bloquear copiar y pegar» activado; como estudiante, intentar copiar y pegar en una respuesta (también con celular: mantener pulsado → pegar) | No copia ni pega, aparece el aviso, y en la pestaña «Integridad» del docente salen los intentos. Con la opción apagada todo funciona normal | ☐ |
 
 Los pasos 5 y 8 necesitan una sesión real de docente; no se pueden hacer desde las herramientas de Claude.

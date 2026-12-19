@@ -5,6 +5,7 @@ import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { EventoIntento, Evaluacion, FilaPanel, Universidad } from '../../lib/tipos';
 import { numero } from '../../lib/util';
+import { textoEvento } from '../../lib/integridad';
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
@@ -176,7 +177,7 @@ export default function PanelEnVivo() {
           <ul className="lista-eventos">
             {detalle?.eventos.map((e, i) => (
               <li key={i}>
-                <span className="mono">{hora(e.creado_en)}</span> {EVENTO[e.tipo]}
+                <span className="mono">{hora(e.creado_en)}</span> {EVENTO[e.tipo] ?? textoEvento(e)}
                 {e.tipo === 'justificacion' && <q> {String(e.detalle.texto ?? '')}</q>}
                 {e.tipo === 'anulacion' && <q> {String(e.detalle.motivo ?? '')}</q>}
               </li>

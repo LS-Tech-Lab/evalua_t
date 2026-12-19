@@ -37,6 +37,7 @@ export function resumirIntegridad(filas: FilaPanel[]): ResumenIntegridad {
 const TEXTO_EVENTO: Record<string, string> = {
   salida: 'Salió de la página', justificacion: 'Justificó la salida', bloqueo: 'Se bloqueó el examen', desbloqueo: 'Lo desbloqueó el docente',
   anulacion: 'Intento reiniciado por el docente', inicio: 'Empezó el examen', entrega: 'Entregó el examen', reanudar: 'Retomó el examen',
+  copia: 'Intentó copiar texto', pegado: 'Intentó pegar texto', corte: 'Intentó cortar texto',
 };
 
 /** Texto de un evento para la línea de tiempo (acepta tipos que aún no conozca: los muestra tal cual, sin romper). */

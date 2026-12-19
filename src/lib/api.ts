@@ -137,6 +137,10 @@ export const examenApi = {
   /** Avisa que el estudiante salió de la página (keepalive: llega aunque la pestaña se oculte). */
   salida: (intento_id: string) => examen<EstadoSalida>('salida', { intento_id }, true),
   justificar: (intento_id: string, texto: string) => examen<{ ok: true }>('justificar', { intento_id, texto }),
+  /** ¿Este examen bloquea copiar/pegar? (consulta aparte; si falla, no se bloquea nada). */
+  integridad: (intento_id: string) => examen<{ bloquear_copia_pega: boolean }>('integridad', { intento_id }),
+  /** Anota un intento de copiar, pegar o cortar. */
+  evento: (intento_id: string, tipo: 'copia' | 'pegado' | 'corte') => examen<{ estado: string }>('evento', { intento_id, tipo }, true),
 };
 
 export const talleresApi = {

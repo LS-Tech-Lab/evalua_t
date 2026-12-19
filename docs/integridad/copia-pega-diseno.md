@@ -1,4 +1,6 @@
-# Bloqueo de copiar y pegar (I02) y configuración por examen: DISEÑO, NO IMPLEMENTADO
+# Bloqueo de copiar y pegar (I02) y configuración por examen: IMPLEMENTADO (lote 2b, migración 0040)
+
+**Estado:** implementado en el lote 2b con rutas nuevas `integridad` y `evento` en `estudiante-examen` (sin reemplazar la función que arma el intento). Apagado por defecto; el docente lo enciende por examen, en borrador, en «Configuración». Pruebas: `supabase/tests/copia_pega.sql` y `tests/manual/copia-pega-navegador.cjs`. Falla abierta: si la consulta de configuración falla, no se bloquea nada. Lo de abajo es el diseño original.
 
 Queda para un lote propio (2b) porque toca la configuración del examen, la base y dos funciones. Se implementa solo con tu visto bueno y se aplica en producción solo con «aplica».
 

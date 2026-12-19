@@ -14,7 +14,7 @@ type Pestana = 'resumen' | 'preguntas' | 'config';
 
 type Config = {
   titulo: string; instrucciones: string; abre: string; cierra: string;
-  tiempo: string; intentos: string; notaMax: string; aleatPreg: boolean; aleatOpc: boolean;
+  tiempo: string; intentos: string; notaMax: string; aleatPreg: boolean; aleatOpc: boolean; sinCopia: boolean;
   maxArch: string; tamMax: string; detalle: boolean;
   notaAlEntregar: boolean; correctas: Evaluacion['mostrar_correctas'];
 };
@@ -22,7 +22,7 @@ type Config = {
 const aConfig = (e: Evaluacion): Config => ({
   titulo: e.titulo, instrucciones: e.instrucciones, abre: aLocal(e.abre_en), cierra: aLocal(e.cierra_en),
   tiempo: e.tiempo_limite_min ? String(e.tiempo_limite_min) : '', intentos: String(e.intentos), notaMax: String(e.nota_maxima),
-  aleatPreg: e.aleatorio_preguntas, aleatOpc: e.aleatorio_opciones,
+  aleatPreg: e.aleatorio_preguntas, aleatOpc: e.aleatorio_opciones, sinCopia: e.bloquear_copia_pega === true,
   maxArch: String(e.max_archivos), tamMax: String(e.tam_max_mb), detalle: e.mostrar_detalle,
   notaAlEntregar: e.nota_al_entregar, correctas: e.mostrar_correctas,
 });
@@ -90,7 +90,7 @@ export default function EvaluacionDetalle() {
     } else if (borrador) {
       Object.assign(campos, {
         tiempo_limite_min: cfg.tiempo ? Number(cfg.tiempo) : null, intentos: Number(cfg.intentos) || 1,
-        nota_maxima: Number(cfg.notaMax.replace(',', '.')) || 20, aleatorio_preguntas: cfg.aleatPreg, aleatorio_opciones: cfg.aleatOpc,
+        nota_maxima: Number(cfg.notaMax.replace(',', '.')) || 20, aleatorio_preguntas: cfg.aleatPreg, aleatorio_opciones: cfg.aleatOpc, bloquear_copia_pega: cfg.sinCopia,
       });
     }
     const { error: er } = await supabase.from('evaluacion').update(campos).eq('id', ev.id).eq('universidad_id', uni.id);
@@ -373,6 +373,8 @@ export default function EvaluacionDetalle() {
               <>
                 <label className="radio-linea"><input type="checkbox" checked={cfg.aleatPreg} onChange={(e) => set('aleatPreg', e.target.checked)} disabled={!borrador} /> Orden aleatorio de preguntas</label>
                 <label className="radio-linea"><input type="checkbox" checked={cfg.aleatOpc} onChange={(e) => set('aleatOpc', e.target.checked)} disabled={!borrador} /> Orden aleatorio de opciones</label>
+                <label className="radio-linea"><input type="checkbox" checked={cfg.sinCopia} onChange={(e) => set('sinCopia', e.target.checked)} disabled={!borrador} /> Bloquear copiar y pegar en las respuestas</label>
+                <p className="suave">Evita copiar, cortar y pegar dentro del examen y deja el intento anotado en el reporte de integridad. Apagado por defecto. El estudiante recibe un aviso antes de empezar.</p>
                 <p className="suave">El tiempo corre desde que el estudiante comienza y nunca pasa de la hora de cierre.</p>
               </>
             )}

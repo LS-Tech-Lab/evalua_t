@@ -52,4 +52,11 @@
 - **`/api/health`** (público, mínimo) y **`scripts/salud.sql`** (privado, solo lectura): las 8 pruebas dieron `true` en producción.
 - **`/api/csp-report`** y `report-uri` en la cabecera CSP de `vercel.json`: los reportes quedan en los registros de Vercel.
 - Probado: `npm run test:integridad`, `npm run test:csp`, pantalla del reporte en navegador real con servidor simulado (13 comprobaciones) y los manejadores de `api/` por HTTP en local. **Falta** verlo en el sitio publicado: ver `docs/verificacion-manual.md`.
-- Bloqueo de copiar y pegar: solo diseño (`docs/integridad/copia-pega-diseno.md`), pendiente de decisión.
+- Bloqueo de copiar y pegar: ver lote 2b abajo.
+
+## Bloqueo de copiar y pegar (lote 2b, 19/12/2026)
+- Interruptor «Bloquear copiar y pegar en las respuestas» en la configuración del examen (solo en borrador; apagado por defecto). Migración **0040** y rutas nuevas `integridad` y `evento` en `estudiante-examen`. **Pendiente de «aplica»** (migración + desplegar `estudiante-examen` con `_shared/`). Aplicar después de subir el lote 2.
+- El estudiante ve un aviso fijo; copiar, cortar y pegar se impiden en la pregunta y quedan como eventos `copia`/`pegado`/`corte` (tope 200 por intento) en la línea de tiempo.
+- Falla abierta: si la consulta de configuración falla, el examen sigue normal.
+- Probado: 29 pruebas SQL locales (incluye `copia_pega.sql`), `npm run test:integridad`, typecheck, build y 6 comprobaciones en navegador real (`tests/manual/copia-pega-navegador.cjs`).
+- Límite: no frena capturas de pantalla ni teclados externos de otros dispositivos; es una barrera, no una garantía.

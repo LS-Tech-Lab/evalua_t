@@ -33,6 +33,7 @@ assert.equal(textoEvento({ tipo: 'justificacion', detalle: { texto: '  se cayó 
 assert.equal(textoEvento({ tipo: 'bloqueo', detalle: {} }), 'Se bloqueó el examen');
 assert.equal(textoEvento({ tipo: 'anulacion', detalle: { motivo: 'prueba' } }), 'Intento reiniciado por el docente: prueba');
 assert.equal(textoEvento({ tipo: 'inicio', detalle: {} } as never), 'Empezó el examen');
+assert.equal(textoEvento({ tipo: 'pegado', detalle: {} } as never), 'Intentó pegar texto');
 assert.equal(textoEvento({ tipo: 'algo_nuevo', detalle: {} } as never), 'Evento: algo_nuevo', 'un tipo desconocido no rompe');
 assert.equal(textoEvento({ tipo: 'justificacion', detalle: { texto: 'x'.repeat(900) } }).length, 'Justificó la salida: '.length + 300, 'recorta textos largos');
 assert.equal(textoEvento({ tipo: 'justificacion', detalle: undefined as never }), 'Justificó la salida', 'sin detalle no falla');

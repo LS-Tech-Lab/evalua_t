@@ -1,5 +1,5 @@
 // Exámenes, talleres, notas y avisos del estudiante. Rutas (POST):
-//   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento, /salida, /justificar   (exámenes)
+//   /listar, /iniciar, /intento, /guardar, /enviar, /resultado-intento, /salida, /justificar, /integridad, /evento   (exámenes)
 //   /talleres, /archivo-preparar, /archivo-confirmar, /archivo-quitar, /rubrica   (talleres)
 //   /resultados, /detalle, /avisos, /avisos-leidos            (notas y avisos)
 //   /clases, /clase-pase, /clase-avance                       (clases interactivas del curso)
@@ -142,6 +142,26 @@ Deno.serve(async (req) => {
       if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
       const { data, error } = await admin.rpc('registrar_salida', {
         p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    // ------------------------------------- bloqueo de copiar/pegar (opcional por examen)
+    if (ruta === 'integridad') {
+      if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+      const { data, error } = await admin.rpc('integridad_intento', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id,
+      });
+      if (error) traducir(error);
+      return json(req, data);
+    }
+
+    if (ruta === 'evento') {
+      if (!esUuid(cuerpo.intento_id)) throw new ErrorHttp(400, 'Falta el intento');
+      if (cuerpo.tipo !== 'copia' && cuerpo.tipo !== 'pegado' && cuerpo.tipo !== 'corte') throw new ErrorHttp(400, 'Evento no válido');
+      const { data, error } = await admin.rpc('registrar_evento_integridad', {
+        p_membresia: membresiaId, p_universidad: universidadId, p_intento: cuerpo.intento_id, p_tipo: cuerpo.tipo,
       });
       if (error) traducir(error);
       return json(req, data);

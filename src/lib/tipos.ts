@@ -67,6 +67,7 @@ export type Evaluacion = {
   intentos: number;
   aleatorio_preguntas: boolean;
   aleatorio_opciones: boolean;
+  bloquear_copia_pega?: boolean;
   max_archivos: number;
   tam_max_mb: number;
   mostrar_detalle: boolean;

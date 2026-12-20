@@ -218,6 +218,9 @@ export const adminEvalApi = {
     adminEval<{ filas: FilaReporte[] }>({ accion: 'reporte', universidad_id, evaluacion_id }).then((r) => r.filas),
   sellarReporte: (universidad_id: string, evaluacion_id: string) =>
     adminEval<SelloReporte>({ accion: 'sellar_reporte', universidad_id, evaluacion_id }),
+  /** Copia un examen como borrador (sin fechas ni notas) y devuelve el id de la copia. */
+  clonarEvaluacion: (universidad_id: string, evaluacion_id: string) =>
+    adminEval<{ id: string }>({ accion: 'clonar_evaluacion', universidad_id, evaluacion_id }).then((r) => r.id),
   borrarEvaluacion: (universidad_id: string, evaluacion_id: string) =>
     adminEval<{ resultado: 'borrada' | 'archivada' }>({ accion: 'borrar_evaluacion', universidad_id, evaluacion_id }).then((r) => r.resultado),
   /** Sin `confirmar` solo cuenta lo que se borraría; con `confirmar` (el código de la unidad) borra de verdad. */

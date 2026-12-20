@@ -1,6 +1,7 @@
 // Acciones del docente sobre talleres y reportes (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones: descargar_archivo, reporte,
 //   sellar_reporte, borrar_evaluacion, borrar_curso_total, panel, eventos, desbloquear_intento, anular_intento, abrir_ahora, cerrar_ahora,
+//   clonar_evaluacion (copia un examen como borrador, con sus preguntas),
 //   clase_pase (pase firmado para ver una clase, aunque no esté publicada),
 //   clase_subida (enlace de subida para un HTML nuevo) y clase_registrar (crea la clase, oculta, ya subido el archivo),
 //   clase_reemplazar (cambia el HTML de una clase ya creada por otro subido antes con clase_subida; conserva su lugar, su estado y el avance),
@@ -28,6 +29,7 @@ const ERRORES: Record<string, [number, string]> = {
   curso_no_disponible: [404, 'No se encontró esa unidad curricular.'],
   clase_ya_existe: [409, 'Esa clase ya está registrada en la unidad curricular.'],
   estudiante_invalido: [400, 'Alguno de los estudiantes elegidos ya no está matriculado en esta unidad curricular. Recarga la lista.'],
+  solo_examen: [400, 'Solo se pueden clonar exámenes.'],
   datos_invalidos: [400, 'Datos inválidos.'],
 };
 /** Errores del borrado total (unidad curricular o estudiante). */
@@ -134,6 +136,14 @@ Deno.serve(async (req) => {
           if (!e2.message?.includes('duplicate')) traducir(e2);
         }
         throw new Error('No se pudo generar un código único');
+      }
+
+      // Clona un examen: la copia nace como borrador, sin fechas ni notas, con la misma configuración y las mismas preguntas.
+      case 'clonar_evaluacion': {
+        if (!esUuid(cuerpo.evaluacion_id)) throw new ErrorHttp(400, 'Falta la evaluación');
+        const { data, error } = await admin.rpc('clonar_evaluacion', { p_universidad: universidadId, p_evaluacion: cuerpo.evaluacion_id, p_actor: docenteId });
+        if (error) traducir(error);
+        return json(req, { id: data });
       }
 
       // Borra la evaluación si nadie la ha usado; si ya tiene intentos o entregas, la archiva (se oculta y se cierra).

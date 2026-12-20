@@ -48,6 +48,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Examen del estudiante (`RendirExamen.tsx`): la copia local usa `ev:resp:`, `ev:pos:`, `ev:marc:`, `ev:envio:` y `ev:salida:` por intento; la espera de reintento y los textos del indicador viven en `src/lib/reintento.ts` (`npm run test:reintento`). Ver `docs/estudiante/`.
 - Integridad y salud: reporte en `src/lib/integridad.ts` + `src/pages/docente/IntegridadEvaluacion.tsx` (`npm run test:integridad`); `api/health.ts` y `api/csp-report.ts` (`npm run test:csp`); `scripts/salud.sql` (revisión de la base, solo lectura). La CSP de `vercel.json` lleva `report-uri /api/csp-report`: si se cambia la CSP, conservarlo.
 - Bloqueo opcional de copiar/pegar por examen (0040): columna `evaluacion.bloquear_copia_pega` (congelada fuera de borrador), rutas `integridad` y `evento` de `estudiante-examen`; falla abierta. Prueba: `supabase/tests/copia_pega.sql`.
+- Clonar examen (0041): función `clonar_evaluacion` (solo `service_role`), acción `clonar_evaluacion` de `admin-evaluaciones`; la copia nace en borrador, sin fechas ni notas. Vista previa del examen: `VistaPreviaExamen.tsx` (solo lectura). Prueba: `supabase/tests/clonar_evaluacion.sql`.
 - Plan de mejoras y su estado: `docs/roadmap-diagnostico.md`; pruebas pendientes en navegador real: `docs/verificacion-manual.md`.
 
 ## Estado

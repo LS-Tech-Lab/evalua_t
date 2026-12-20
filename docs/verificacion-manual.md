@@ -17,5 +17,6 @@ Cosas hechas en el código que `ESTADO.md` marca como «sin probar en un navegad
 | 11 | `/api/health` | Abrir `https://<tu-sitio>/api/health` tras el despliegue | `{"ok":true,...}` con la versión del commit | ☐ |
 | 12 | Reportes CSP | Con el sitio publicado, abrir las pantallas principales con la consola del navegador abierta; luego buscar `csp-violacion` en los Logs de Vercel | Sin errores de CSP en pantallas normales y sin líneas `csp-violacion` | ☐ |
 | 13 | Bloqueo de copiar y pegar (lote 2b) | Examen de prueba con «Bloquear copiar y pegar» activado; como estudiante, intentar copiar y pegar en una respuesta (también con celular: mantener pulsado → pegar) | No copia ni pega, aparece el aviso, y en la pestaña «Integridad» del docente salen los intentos. Con la opción apagada todo funciona normal | ☐ |
+| 14 | Clonar y vista previa (lote 3) | En «Evaluaciones» abrir «⋯» de un examen → «Clonar examen»; luego abrir su pestaña «Vista previa» | La copia aparece como borrador «… (copia)», sin fechas y con las mismas preguntas; la vista previa no crea intentos ni muestra respuestas correctas | ☐ |
 
 Los pasos 5 y 8 necesitan una sesión real de docente; no se pueden hacer desde las herramientas de Claude.

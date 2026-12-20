@@ -17,10 +17,10 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | E03 | **Hecho (lote 1)** | La revisión ya existía. Se añadió «Marcar para revisar» y la lista de preguntas sin responder y marcadas con salto directo. Nivel: local |
 | E04 | **Hecho (lote 1)** | Ya había ← → y A–D. Se añadió M, S, R, ? y ayuda. Falta probar con NVDA o VoiceOver (ver `docs/verificacion-manual.md`) |
 | E05 | Parcial | Existen `Cargando`, `ErrorPantalla` y `Avisos`; falta revisar que todos los flujos los usen |
-| D01 | Parcial | Búsqueda y orden por columna existen (`useTabla`). Faltan filtros por estado, CSV y actualización con Realtime |
-| D02, D03 | Falta | No hay clonar examen, simulación ni vista previa |
+| D01 | Hecho salvo Realtime | Búsqueda y orden (`useTabla`), filtros por estado en Evaluaciones (ya existían) y ahora también en el Reporte; el CSV del Reporte ya existía y ahora respeta el filtro. Realtime no se hizo a propósito: el panel «En vivo» ya se actualiza solo, y Realtime exigiría abrir tablas de intentos a la lectura directa, contra la regla de que el estudiante y sus datos solo pasan por funciones |
+| D02, D03 | Hecho (lote 3) | «Clonar examen» (migración 0041, acción `clonar_evaluacion`) y pestaña «Vista previa» (sin intento, sin guardar). Ver `docs/docente/clonar-y-vista-previa.md` |
 | D04 | Parcial | Existen `estadisticas_evaluacion` (acierto por pregunta) y `analitica_riesgo` / `analitica_temas`. Falta índice de discriminación y exportar |
-| D05 | Parcial | Excel con sello existe. Faltan CSV y PDF |
+| D05 | Parcial | Excel con sello y CSV existen. Falta PDF (no se hace: el Excel sellado es el documento oficial) |
 | D06 | Parcial | Existe la tabla `notificacion`; no hay campana en pantalla ni correo |
 | D07, D08 | Falta | Sin pantalla de sesiones ni códigos de recuperación de 2FA |
 | A01–A03, A05, A06, A08 | Falta | No hay `super_admin`, `feature_flags`, `rate_limits_config`, exportación/borrado por persona ni modo mantenimiento |
@@ -48,7 +48,7 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 ## Orden propuesto
 1. **Lote 1 (hecho):** examen del estudiante (E01, E03, E04).
 2. **Lote 2 (hecho):** reporte de integridad (I06), `/api/health` (O02) y reportes CSP (S02). **Lote 2b (hecho):** bloqueo de copiar y pegar por examen (I02), con migración 0040 (pendiente de «aplica»).
-3. **Lote 3:** panel del docente (D01 filtros y CSV, D02/D03 clonar y vista previa, D05 CSV).
+3. **Lote 3 (hecho):** D01 filtros del Reporte, D02 clonar examen, D03 vista previa. Migración 0041 pendiente de «aplica».
 4. **Lote 4:** administración (A04 pantalla de auditoría sobre la vista, A02 roles, A03 flags).
 5. **Lote 5:** operación (backups documentados, error tracking, E2E en CI).
 6. **Lote 6:** extensibilidad; solo diseño escrito (X01–X03).

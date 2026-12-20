@@ -25,6 +25,7 @@ export default function ReporteEvaluacion() {
   const [error, setError] = useState('');
   const [sellando, setSellando] = useState(false);
   const [ultimoSello, setUltimoSello] = useState('');
+  const [estadoFiltro, setEstadoFiltro] = useState('todos');
 
   const cargar = useCallback(async () => {
     const { data: e } = await supabase.from('evaluacion').select('*').eq('id', eid ?? '').eq('universidad_id', uni.id).maybeSingle();
@@ -41,7 +42,8 @@ export default function ReporteEvaluacion() {
   }, [eid, uni.id]);
   useEffect(() => { void cargar(); }, [cargar]);
 
-  const t = useTabla<FilaReporte>(filas ?? [], {
+  const filasEstado = (filas ?? []).filter((f) => estadoFiltro === 'todos' || f.estado === estadoFiltro);
+  const t = useTabla<FilaReporte>(filasEstado, {
     nombre: (f) => f.nombre, cedula: (f) => f.cedula, estado: (f) => ESTADOS[f.estado] ?? f.estado,
     nota: (f) => (f.nota == null ? null : Number(f.nota)), ultima: (f) => (f.ultima_actividad ? Date.parse(f.ultima_actividad) : null),
   }, (f) => `${f.nombre} ${f.cedula} ${ESTADOS[f.estado] ?? f.estado}`);
@@ -56,7 +58,7 @@ export default function ReporteEvaluacion() {
     if (!filas || !ev) return;
     const csv = generarCsv(
       ['Nombre', 'Cédula', 'Estado', 'Intentos', 'Nota', 'Nota máxima', 'Última actividad'],
-      filas.map((f) => [f.nombre, f.cedula, ESTADOS[f.estado] ?? f.estado, String(f.intentos), f.nota == null ? '' : String(f.nota), String(f.nota_maxima), f.ultima_actividad ?? '']),
+      filasEstado.map((f) => [f.nombre, f.cedula, ESTADOS[f.estado] ?? f.estado, String(f.intentos), f.nota == null ? '' : String(f.nota), String(f.nota_maxima), f.ultima_actividad ?? '']),
     );
     descargar(`reporte-${uni.nombre}-${ev.titulo}.csv`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_'), csv);
   }
@@ -108,7 +110,14 @@ export default function ReporteEvaluacion() {
             <button onClick={exportar}>Exportar a CSV</button>
           </div>
           {ultimoSello && <p className="ok" role="status">Excel generado. Sello: <strong>{ultimoSello}</strong>. Se verifica en <a href="/verificar" target="_blank" rel="noreferrer">/verificar</a>.</p>}
-          <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={filas.length} mostrados={t.visibles.length} etiqueta="Buscar por nombre, cédula o estado" />
+          <div className="pestanas" role="group" aria-label="Filtrar por estado">
+            {[['todos', 'Todos'], ...Object.entries(ESTADOS)].map(([id, texto]) => {
+              const n = id === 'todos' ? filas.length : filas.filter((f) => f.estado === id).length;
+              if (id !== 'todos' && n === 0) return null;
+              return <button key={id} className={estadoFiltro === id ? 'activa' : ''} aria-pressed={estadoFiltro === id} onClick={() => setEstadoFiltro(id)}>{texto} ({n})</button>;
+            })}
+          </div>
+          <BuscarTabla valor={t.consulta} onCambio={t.setConsulta} total={filasEstado.length} mostrados={t.visibles.length} etiqueta="Buscar por nombre, cédula o estado" />
           <div className="tabla-envoltura tabla-fija">
             <table><caption className="solo-lectores">Resultados por estudiante</caption>
               <thead><tr>

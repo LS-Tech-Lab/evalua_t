@@ -59,6 +59,18 @@ export default function Evaluaciones() {
     } finally { setBorrando(''); }
   }
 
+  // Clona un examen: la copia queda como borrador (sin fechas ni notas) y se abre para ajustarla.
+  async function clonar(e: Evaluacion) {
+    if (!(await confirmar({ titulo: 'Clonar examen', texto: `Se creará una copia de «${e.titulo}» como borrador, con las mismas preguntas y configuración. No se copian fechas, estudiantes ni notas.`, boton: 'Clonar examen' }))) return;
+    setError(''); setAviso(''); setBorrando(e.id);
+    try {
+      const id = await adminEvalApi.clonarEvaluacion(uni.id, e.id);
+      navegar(id);
+    } catch (er) {
+      setError(er instanceof Error ? er.message : 'No se pudo clonar el examen.');
+    } finally { setBorrando(''); }
+  }
+
   async function crear(ev: FormEvent) {
     ev.preventDefault();
     setError(''); setCreando(true);
@@ -180,7 +192,7 @@ export default function Evaluaciones() {
                       <td>
                         <div className="acciones">
                           <Link className="boton chico" to={e.id}>Abrir</Link>
-                          <MenuMas etiqueta={`Más acciones de ${e.titulo}`} items={[{ texto: 'Borrar evaluación', peligro: true, deshabilitado: borrando === e.id, alElegir: () => void borrar(e) }]} />
+                          <MenuMas etiqueta={`Más acciones de ${e.titulo}`} items={[...(e.tipo === 'examen' ? [{ texto: 'Clonar examen', deshabilitado: borrando === e.id, alElegir: () => void clonar(e) }, { texto: 'Vista previa', alElegir: () => navegar(`/u/${uni.id}/evaluaciones/${e.id}/vista-previa`) }] : []), { texto: 'Borrar evaluación', peligro: true, deshabilitado: borrando === e.id, alElegir: () => void borrar(e) }]} />
                         </div>
                       </td>
                     </tr>

@@ -60,3 +60,8 @@
 - Falla abierta: si la consulta de configuración falla, el examen sigue normal.
 - Probado: 29 pruebas SQL locales (incluye `copia_pega.sql`), `npm run test:integridad`, typecheck, build y 6 comprobaciones en navegador real (`tests/manual/copia-pega-navegador.cjs`).
 - Límite: no frena capturas de pantalla ni teclados externos de otros dispositivos; es una barrera, no una garantía.
+
+## Panel docente (lote 3, 20/12/2026)
+- «Clonar examen» (migración **0041**, acción `clonar_evaluacion` de `admin-evaluaciones`), pestaña «Vista previa» y filtros por estado en el Reporte. **Pendiente de «aplica»**: migración 0041 y desplegar `admin-evaluaciones` (CON JWT, con su `_shared/`).
+- Probado: pruebas SQL (incluye `clonar_evaluacion.sql`), typecheck, build y 9 comprobaciones en navegador real de la vista previa (arnés temporal ya retirado).
+- Realtime: no se hizo a propósito (ver `docs/roadmap-diagnostico.md`, D01).

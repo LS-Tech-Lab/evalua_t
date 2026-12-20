@@ -36,6 +36,7 @@ export function MenuEvaluacion({ base, tipo }: { base: string; tipo: 'examen' | 
       <NavLink to={`${base}/${tipo === 'taller' ? 'entregas' : 'calificar'}`}>{tipo === 'taller' ? 'Entregas' : 'Calificar'}</NavLink>
       {tipo === 'examen' && <NavLink to={`${base}/en-vivo`}>En vivo</NavLink>}
       {tipo === 'examen' && <NavLink to={`${base}/integridad`}>Integridad</NavLink>}
+      {tipo === 'examen' && <NavLink to={`${base}/vista-previa`}>Vista previa</NavLink>}
       <NavLink to={`${base}/reporte`}>Reporte</NavLink>
     </nav>
   );

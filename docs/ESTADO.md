@@ -65,3 +65,7 @@
 - «Clonar examen» (migración **0041**, acción `clonar_evaluacion` de `admin-evaluaciones`), pestaña «Vista previa» y filtros por estado en el Reporte. **Pendiente de «aplica»**: migración 0041 y desplegar `admin-evaluaciones` (CON JWT, con su `_shared/`).
 - Probado: pruebas SQL (incluye `clonar_evaluacion.sql`), typecheck, build y 9 comprobaciones en navegador real de la vista previa (arnés temporal ya retirado).
 - Realtime: no se hizo a propósito (ver `docs/roadmap-diagnostico.md`, D01).
+
+## Administración (lote 4, 20/12/2026)
+- Pantalla **Auditoría** (solo lectura) sobre `auditoria_docente_v`: sin migración ni función nueva; solo se despliega la web (Vercel). Prueba: `npm run test:auditoria`. Falta probarla en navegador real (fila 15 de `docs/verificacion-manual.md`).
+- Roles, flags y modo mantenimiento: solo diseño (`docs/admin/roles-y-flags-diseno.md`).

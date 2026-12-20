@@ -36,6 +36,7 @@ const EntregasTaller = lazy(() => import('./pages/docente/EntregasTaller'));
 const PanelEnVivo = lazy(() => import('./pages/docente/PanelEnVivo'));
 const ReporteEvaluacion = lazy(() => import('./pages/docente/ReporteEvaluacion'));
 const IntegridadEvaluacion = lazy(() => import('./pages/docente/IntegridadEvaluacion'));
+const Auditoria = lazy(() => import('./pages/docente/Auditoria'));
 const VistaPreviaExamen = lazy(() => import('./pages/docente/VistaPreviaExamen'));
 const Verificar = lazy(() => import('./pages/Verificar'));
 
@@ -97,6 +98,7 @@ export default function App() {
         <Route path="evaluaciones/:eid/reporte" element={<ReporteEvaluacion />} />
         <Route path="evaluaciones/:eid/en-vivo" element={<PanelEnVivo />} />
         <Route path="evaluaciones/:eid/integridad" element={<IntegridadEvaluacion />} />
+        <Route path="auditoria" element={<Auditoria />} />
         <Route path="evaluaciones/:eid/vista-previa" element={<VistaPreviaExamen />} />
       </Route>
 

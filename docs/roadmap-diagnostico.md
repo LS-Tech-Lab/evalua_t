@@ -23,8 +23,8 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | D05 | Parcial | Excel con sello y CSV existen. Falta PDF (no se hace: el Excel sellado es el documento oficial) |
 | D06 | Parcial | Existe la tabla `notificacion`; no hay campana en pantalla ni correo |
 | D07, D08 | Falta | Sin pantalla de sesiones ni códigos de recuperación de 2FA |
-| A01–A03, A05, A06, A08 | Falta | No hay `super_admin`, `feature_flags`, `rate_limits_config`, exportación/borrado por persona ni modo mantenimiento |
-| A04 | Falta | La web no lee `registro_auditoria` (decisión de 0035); una pantalla debe usar la vista `auditoria_docente_v` |
+| A01–A03, A05, A06, A08 | Diseño escrito | No hay `super_admin`, `feature_flags`, `rate_limits_config`, exportación/borrado por persona ni modo mantenimiento. A02, A03 y A06 tienen diseño en `docs/admin/roles-y-flags-diseno.md` (lote 4); no se implementan: con un solo docente no hay a quién dar roles |
+| A04 | Hecho (lote 4) | Pantalla `Auditoría` (`/u/:id/auditoria`) sobre la vista `auditoria_docente_v`; filtros, CSV, oculta claves y contenido de preguntas. Ver `docs/admin/auditoria.md` |
 | A07 | Falta | No hay `docs/operacion/backups.md` |
 | S01 | **No se hace** | `PEPPER` no se puede rotar sin rediseñar el hash (decisión previa) |
 | S02 | **Hecho (lote 2)** | `/api/csp-report` + `report-uri` en la cabecera CSP (no cambia ninguna regla que bloquee). Los reportes quedan en los registros de Vercel. Ver `docs/seguridad/csp-reporting.md` |

@@ -3,7 +3,7 @@ import LogoUniversidad, { logoDeUniversidad } from '../../components/LogoUnivers
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
 import BotonTema from '../../components/BotonTema';
-import { IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoInicio, IconoSalir } from '../../components/Iconos';
+import { IconoAuditoria, IconoBanco, IconoCursos, IconoEstudiantes, IconoEvaluaciones, IconoInicio, IconoSalir } from '../../components/Iconos';
 import { useDocente } from '../../context/Docente';
 import { supabase } from '../../lib/supabase';
 import type { Universidad } from '../../lib/tipos';
@@ -65,6 +65,7 @@ export default function LayoutUniversidad() {
           <NavLink to="estudiantes"><IconoEstudiantes /><span>Estudiantes</span></NavLink>
           <NavLink to="banco"><IconoBanco /><span>Banco</span></NavLink>
           <NavLink to="evaluaciones"><IconoEvaluaciones /><span>Evaluaciones</span></NavLink>
+          <NavLink to="auditoria"><IconoAuditoria /><span>Auditoría</span></NavLink>
         </nav>
         <div className="cabecera-der">
           {todas.length > 1 && (

@@ -14,6 +14,7 @@
     "test:tiempo": "node --experimental-strip-types tests/tiempo.test.ts",
     "test:reintento": "node --experimental-strip-types tests/reintento.test.ts",
     "test:integridad": "node --experimental-strip-types tests/integridad.test.ts",
+    "test:auditoria": "node --experimental-strip-types tests/auditoria.test.ts",
     "test:csp": "node --experimental-strip-types tests/csp_salud.test.ts",
     "test:inicio": "node --experimental-strip-types tests/inicioDocente.test.ts",
     "test:estado": "node --experimental-strip-types tests/estadoEvaluacion.test.ts",

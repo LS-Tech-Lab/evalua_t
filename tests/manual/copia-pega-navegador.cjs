@@ -1,4 +1,4 @@
-// Prueba manual en navegador real (NO corre en CI) del bloqueo de copiar/pegar (lote 2b).
+// Prueba en navegador real (corre en CI, job e2e) del bloqueo de copiar/pegar (lote 2b).
 // Sirve la app con «npm run build && npx vite preview --port 4173». Uso: node tests/manual/copia-pega-navegador.cjs
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');

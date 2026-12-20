@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react()],
+    // Versión publicada (primeros 7 del commit) para los reportes de error; vacía fuera de Vercel.
+    define: { 'import.meta.env.VITE_VERSION': JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7)) },
     server: {
       proxy: {
         '/api/estudiante': {

@@ -57,7 +57,7 @@ Crea `supabase/tests/<nombre>.sql` (se detecta sola). La convención del repo: e
 ## Qué no cubren
 
 - Las **Edge Functions** (Deno) no tienen pruebas automáticas: solo se revisan de tipos al desplegar. Los límites de intentos que viven en ellas (ver `docs/seguridad/rate-limiting.md`) no están probados de forma automática.
-- La interfaz en un navegador real (ver README, «Qué está probado y qué no»).
+- La interfaz del **docente** en un navegador real (necesita sesión con 2FA). La del estudiante (examen, copiar/pegar) y el registro de errores sí corren en un Chromium real en el job `e2e` del CI: `npm run build && npm run test:e2e` (necesita `npm i --no-save playwright` y `npx playwright install chromium`).
 - Supabase real (Auth con 2FA, Storage, `pg_cron`): el stub no los reproduce.
 
 ## Validación de CI

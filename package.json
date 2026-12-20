@@ -15,6 +15,8 @@
     "test:reintento": "node --experimental-strip-types tests/reintento.test.ts",
     "test:integridad": "node --experimental-strip-types tests/integridad.test.ts",
     "test:auditoria": "node --experimental-strip-types tests/auditoria.test.ts",
+    "test:errores": "node --experimental-strip-types tests/errores.test.ts",
+    "test:e2e": "bash scripts/e2e.sh",
     "test:csp": "node --experimental-strip-types tests/csp_salud.test.ts",
     "test:inicio": "node --experimental-strip-types tests/inicioDocente.test.ts",
     "test:estado": "node --experimental-strip-types tests/estadoEvaluacion.test.ts",

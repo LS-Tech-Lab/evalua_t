@@ -25,7 +25,7 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | D07, D08 | Falta | Sin pantalla de sesiones ni códigos de recuperación de 2FA |
 | A01–A03, A05, A06, A08 | Diseño escrito | No hay `super_admin`, `feature_flags`, `rate_limits_config`, exportación/borrado por persona ni modo mantenimiento. A02, A03 y A06 tienen diseño en `docs/admin/roles-y-flags-diseno.md` (lote 4); no se implementan: con un solo docente no hay a quién dar roles |
 | A04 | Hecho (lote 4) | Pantalla `Auditoría` (`/u/:id/auditoria`) sobre la vista `auditoria_docente_v`; filtros, CSV, oculta claves y contenido de preguntas. Ver `docs/admin/auditoria.md` |
-| A07 | Falta | No hay `docs/operacion/backups.md` |
+| A07 | **Hecho (lote 5, documento)** | `docs/operacion/backups.md`: el plan es gratuito (sin respaldos automáticos), así que hay procedimiento manual y prueba de restauración. Falta que el dueño haga el primer respaldo |
 | S01 | **No se hace** | `PEPPER` no se puede rotar sin rediseñar el hash (decisión previa) |
 | S02 | **Hecho (lote 2)** | `/api/csp-report` + `report-uri` en la cabecera CSP (no cambia ninguna regla que bloquee). Los reportes quedan en los registros de Vercel. Ver `docs/seguridad/csp-reporting.md` |
 | S03 | Parcial | Sesión de estudiante de 8 h; el docente usa TOTP. Sin aviso previo al vencer |
@@ -35,11 +35,12 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | I04 | Ya existía | `aleatorio_preguntas` y `aleatorio_opciones` con semilla por intento |
 | I05, I07 | Falta | Sin pool de preguntas ni huella de navegador |
 | I06 | **Hecho (lote 2)** | Pestaña «Integridad» del examen: severidad, filtros, línea de tiempo y CSV. Sin cambios de base de datos. Nivel: local (pruebas + navegador). Ver `docs/integridad/reporte.md` |
-| O01, O03 | Falta | Sin error tracking ni métricas |
+| O01 | **Hecho (lote 5)** | Registro de errores propio: `src/lib/errores.ts` + `/api/error-cliente` (líneas `error-cliente` en Vercel Logs). Ver `docs/operacion/errores.md` |
+| O03 | Falta | Sin métricas |
 | O02 | **Hecho (lote 2)** | `GET /api/health` público y mínimo + `scripts/salud.sql` privado (8 pruebas, todas en true en producción el 19/12/2026). Ver `docs/operacion/health-check.md` |
 | O04 | Parcial | Vercel crea vistas previas por rama; no hay staging de base de datos |
 | O05 | Ya existía | Job `pruebas-sql` en CI |
-| O06 | Falta | Sin E2E en CI. Hay un script manual: `tests/manual/examen-navegador.cjs` |
+| O06 | **Hecho (lote 5)** | Job `e2e` en CI: Chromium real con la API simulada (`npm run test:e2e`: examen, copiar/pegar, errores). Sin secretos |
 | U01–U04 | Parcial | Tema claro/oscuro existe; sin documento de design system, sin alto contraste ni i18n |
 | C01, C02 | Ya existía | `clase_avance`, puente de avance en `MarcoClase` y vista del docente con completados |
 | C03 | Falta | Sin versionado de clases |

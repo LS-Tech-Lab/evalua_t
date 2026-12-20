@@ -10,6 +10,9 @@ import '@fontsource-variable/figtree';
 import '@fontsource-variable/montserrat';
 import '@fontsource-variable/jetbrains-mono';
 import './styles.css';
+import { instalarReporteErrores } from './lib/errores';
+
+instalarReporteErrores();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

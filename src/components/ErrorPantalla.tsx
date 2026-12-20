@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportarError } from '../lib/errores';
 
 type Props = { children: ReactNode };
 type Estado = { fallo: boolean };
@@ -16,6 +17,7 @@ export default class ErrorPantalla extends Component<Props, Estado> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Error de pantalla:', error, info.componentStack);
+    reportarError('pantalla', error);
   }
 
   render() {

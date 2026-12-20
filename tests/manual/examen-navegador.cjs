@@ -1,4 +1,4 @@
-// Prueba manual en navegador real (NO corre en CI). Sirve la app con «npm run build && npx vite preview --port 4173» y simula la API del examen.
+// Prueba en navegador real (corre en CI, job e2e). Sirve la app con «npm run build && npx vite preview --port 4173» y simula la API del examen.
 // Requiere Playwright instalado en tu equipo (npm i -D playwright && npx playwright install chromium). Uso: node tests/manual/examen-navegador.cjs
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');

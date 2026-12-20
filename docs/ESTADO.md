@@ -69,3 +69,7 @@
 ## Administración (lote 4, 20/12/2026)
 - Pantalla **Auditoría** (solo lectura) sobre `auditoria_docente_v`: sin migración ni función nueva; solo se despliega la web (Vercel). Prueba: `npm run test:auditoria`. Falta probarla en navegador real (fila 15 de `docs/verificacion-manual.md`).
 - Roles, flags y modo mantenimiento: solo diseño (`docs/admin/roles-y-flags-diseno.md`).
+
+## Operación (lote 5, 20/12/2026)
+- Registro de errores propio (sin terceros) y job `e2e` en CI; sin migración ni función Edge nueva: solo se publica la web (Vercel, incluye la función `api/error-cliente`).
+- Respaldos: plan gratuito sin respaldos automáticos; procedimiento manual en `docs/operacion/backups.md`. Pendiente del dueño: primer respaldo y prueba de restauración (fila 16 de `docs/verificacion-manual.md`).

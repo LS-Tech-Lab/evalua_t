@@ -26,6 +26,7 @@ jobs:
       - run: npm run test:tiempo
       - run: npm run test:reintento
       - run: npm run test:integridad
+      - run: npm run test:auditoria
       - run: npm run test:csp
       - run: npm run test:inicio
       - run: npm run test:estado

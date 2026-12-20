@@ -27,6 +27,7 @@ jobs:
       - run: npm run test:reintento
       - run: npm run test:integridad
       - run: npm run test:auditoria
+      - run: npm run test:errores
       - run: npm run test:csp
       - run: npm run test:inicio
       - run: npm run test:estado
@@ -37,6 +38,25 @@ jobs:
       - run: npm run test:numero
       - run: npm run test:preparar
       - run: npm run test:clases
+
+  # Navegador real (Chromium) con la API simulada: examen del estudiante, bloqueo de copiar/pegar y registro de errores.
+  # No usa secretos ni toca Supabase. En local: npm run build && npm run test:e2e (ver docs/testing.md).
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ejemplo.supabase.co
+          VITE_SUPABASE_ANON_KEY: clave-falsa
+      - run: npm i --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
 
   # Pruebas SQL: un Postgres efímero y vacío dentro del propio job (no toca Supabase ni usa secretos).
   # Aplica el stub de Supabase + las migraciones 0001 en adelante y corre todo supabase/tests/*.sql.

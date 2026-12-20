@@ -73,3 +73,7 @@
 ## Operación (lote 5, 20/12/2026)
 - Registro de errores propio (sin terceros) y job `e2e` en CI; sin migración ni función Edge nueva: solo se publica la web (Vercel, incluye la función `api/error-cliente`).
 - Respaldos: plan gratuito sin respaldos automáticos; procedimiento manual en `docs/operacion/backups.md`. Pendiente del dueño: primer respaldo y prueba de restauración (fila 16 de `docs/verificacion-manual.md`).
+
+## Diseños (lote 6, 20/12/2026)
+- Solo documentos en `docs/diseno/`: extensibilidad (X01–X03) y lista de pendientes con su razón. Sin código, migración ni despliegue.
+- El roadmap de `docs/roadmap-diagnostico.md` queda cerrado: lo implementable está hecho; lo demás espera una necesidad real.

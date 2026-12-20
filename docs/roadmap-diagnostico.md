@@ -44,14 +44,14 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | U01–U04 | Parcial | Tema claro/oscuro existe; sin documento de design system, sin alto contraste ni i18n |
 | C01, C02 | Ya existía | `clase_avance`, puente de avance en `MarcoClase` y vista del docente con completados |
 | C03 | Falta | Sin versionado de clases |
-| X01–X03 | Falta | Sin tokens de API, webhooks ni LTI |
+| X01–X03 | Diseño escrito (lote 6) | Tokens de API, webhooks y LTI: `docs/diseno/extensibilidad.md` (X03 no recomendado). El resto de lo que falta: `docs/diseno/pendientes-futuros.md` |
 
 ## Orden propuesto
 1. **Lote 1 (hecho):** examen del estudiante (E01, E03, E04).
 2. **Lote 2 (hecho):** reporte de integridad (I06), `/api/health` (O02) y reportes CSP (S02). **Lote 2b (hecho):** bloqueo de copiar y pegar por examen (I02), con migración 0040 (pendiente de «aplica»).
 3. **Lote 3 (hecho):** D01 filtros del Reporte, D02 clonar examen, D03 vista previa. Migración 0041 pendiente de «aplica».
-4. **Lote 4:** administración (A04 pantalla de auditoría sobre la vista, A02 roles, A03 flags).
-5. **Lote 5:** operación (backups documentados, error tracking, E2E en CI).
-6. **Lote 6:** extensibilidad; solo diseño escrito (X01–X03).
+4. **Lote 4 (hecho):** administración (A04 pantalla de auditoría sobre la vista, A02 roles, A03 flags).
+5. **Lote 5 (hecho):** operación (backups documentados, error tracking, E2E en CI).
+6. **Lote 6 (hecho):** extensibilidad; solo diseño escrito (X01–X03) y lista de pendientes con su razón.
 
 Cada lote que toque la base lleva migración aditiva con RLS y rollback, y se aplica solo con «aplica».

@@ -51,6 +51,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Clonar examen (0041): función `clonar_evaluacion` (solo `service_role`), acción `clonar_evaluacion` de `admin-evaluaciones`; la copia nace en borrador, sin fechas ni notas. Vista previa del examen: `VistaPreviaExamen.tsx` (solo lectura). Prueba: `supabase/tests/clonar_evaluacion.sql`.
 - Auditoría (lote 4): `src/pages/docente/Auditoria.tsx` + `src/lib/auditoria.ts` (`npm run test:auditoria`), solo lee `auditoria_docente_v`; nunca mostrar `clave/calculo/opciones/respuestas_aceptadas/enunciado`. Roles/flags: solo diseño en `docs/admin/`.
 - Operación (lote 5): errores del navegador en `src/lib/errores.ts` + `api/error-cliente.ts` (`npm run test:errores`; el bloque de limpieza está copiado en ambos); job `e2e` de CI con `npm run test:e2e` (`tests/manual/*.cjs`); respaldos manuales en `docs/operacion/backups.md` (plan Supabase gratuito).
+- Diseños sin implementar (API, webhooks, LTI, pool de preguntas, etc.): `docs/diseno/`.
 - Plan de mejoras y su estado: `docs/roadmap-diagnostico.md`; pruebas pendientes en navegador real: `docs/verificacion-manual.md`.
 
 ## Estado

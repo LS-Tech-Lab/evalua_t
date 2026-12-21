@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:integridad
       - run: npm run test:auditoria
       - run: npm run test:errores
+      - run: npm run test:discriminacion
       - run: npm run test:csp
       - run: npm run test:inicio
       - run: npm run test:estado

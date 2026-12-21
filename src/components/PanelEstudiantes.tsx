@@ -41,6 +41,16 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar.'); }
   }
 
+  async function exportarFicha(f: EstudianteFila) {
+    setError(''); setAviso('');
+    try {
+      const ficha = await adminApi.exportarFicha(uni.id, f.membresia_id);
+      const nombreArchivo = `ficha-${uni.sigla || 'universidad'}-${f.nombre}.json`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_');
+      descargar(nombreArchivo, JSON.stringify(ficha, null, 2), 'application/json');
+      setAviso('Ficha descargada. Contiene datos personales: guárdala con cuidado.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo exportar la ficha.'); }
+  }
+
   async function revocar(f: EstudianteFila) {
     if (await confirmar({ titulo: 'Revocar código', texto: `¿Revocar el código de ${f.nombre}? No podrá entrar hasta que le generes uno nuevo.`, boton: 'Revocar', peligro: true })) {
       await accion('Código revocado.', () => adminApi.revocar(uni.id, f.membresia_id));
@@ -157,7 +167,8 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
                       {bloqueado && <button onClick={() => void accion('Estudiante desbloqueado.', () => adminApi.desbloquear(uni.id, f.membresia_id))}>Desbloquear</button>}
                       <MenuMas etiqueta={`Más acciones para ${f.nombre}`} items={[
                         { texto: 'Editar nombre', alElegir: () => { setError(''); setAviso(''); setEditando({ id: f.membresia_id, nombre: f.nombre }); } },
-                        ...(f.codigo_estado === 'activo' ? [{ texto: 'Revocar código', alElegir: () => void revocar(f) }] : []),
+                        { texto: 'Exportar ficha (JSON)', alElegir: () => void exportarFicha(f) },
+        ...(f.codigo_estado === 'activo' ? [{ texto: 'Revocar código', alElegir: () => void revocar(f) }] : []),
                         // Dentro de una unidad curricular solo se puede QUITAR de ella; el borrado total vive en la lista general de estudiantes.
                         ...(cursoId
                           ? [{ texto: 'Quitar de esta unidad curricular', peligro: true, alElegir: () => void quitarDeLaUnidad(f) }]

@@ -11,6 +11,7 @@ import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
 import { BuscarTabla, ThOrden } from '../../components/TablaTools';
 import { Mensaje } from '../../components/Avisos';
+import { ENCABEZADOS_CSV_ESTADISTICAS, etiquetaIndice, filasCsvEstadisticas, motivoSinIndice, type Discriminacion } from '../../lib/discriminacion';
 
 const ESTADOS: Record<string, string> = {
   no_presento: 'No presentó', en_curso: 'En curso', por_calificar: 'Por calificar', calificado: 'Calificado', no_entrego: 'No entregó',
@@ -22,6 +23,7 @@ export default function ReporteEvaluacion() {
   const [ev, setEv] = useState<Evaluacion | null | undefined>(undefined);
   const [filas, setFilas] = useState<FilaReporte[] | null>(null);
   const [stats, setStats] = useState<EstadisticaPregunta[]>([]);
+  const [disc, setDisc] = useState<Discriminacion[]>([]);
   const [error, setError] = useState('');
   const [sellando, setSellando] = useState(false);
   const [ultimoSello, setUltimoSello] = useState('');
@@ -37,6 +39,9 @@ export default function ReporteEvaluacion() {
       if (evl.tipo === 'examen') {
         const { data } = await supabase.rpc('estadisticas_evaluacion', { p_evaluacion: evl.id });
         setStats((data ?? []) as EstadisticaPregunta[]);
+        // El índice es un complemento: si falla, el resto del reporte sigue igual.
+        const { data: d, error: ed } = await supabase.rpc('discriminacion_evaluacion', { p_evaluacion: evl.id });
+        setDisc(ed ? [] : ((d ?? []) as Discriminacion[]));
       }
     } catch (er) { setError(er instanceof Error ? er.message : mensajeError(null, 'No se pudo cargar el reporte.')); }
   }, [eid, uni.id]);
@@ -61,6 +66,12 @@ export default function ReporteEvaluacion() {
       filasEstado.map((f) => [f.nombre, f.cedula, ESTADOS[f.estado] ?? f.estado, String(f.intentos), f.nota == null ? '' : String(f.nota), String(f.nota_maxima), f.ultima_actividad ?? '']),
     );
     descargar(`reporte-${uni.nombre}-${ev.titulo}.csv`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_'), csv);
+  }
+
+  function exportarEstadisticas() {
+    if (!ev) return;
+    const csv = generarCsv(ENCABEZADOS_CSV_ESTADISTICAS, filasCsvEstadisticas(stats, disc, TIPOS));
+    descargar(`estadisticas-${uni.nombre}-${ev.titulo}.csv`.replace(/[^\w.\-áéíóúñÁÉÍÓÚÑ]+/g, '_'), csv);
   }
 
   // Excel sellado: el servidor lee el reporte, lo firma y guarda el sello; aquí se arma el archivo con esas mismas filas.
@@ -143,16 +154,24 @@ export default function ReporteEvaluacion() {
       {ev.tipo === 'examen' && stats.length > 0 && (
         <>
           <h2>Por pregunta</h2>
-          <p className="suave">Sirve para ver qué temas no quedaron claros. En ensayos no hay porcentaje de aciertos.</p>
+          <p className="suave">
+            Sirve para ver qué temas no quedaron claros. En ensayos no hay porcentaje de aciertos.
+            La <strong>discriminación</strong> compara el acierto del 27 % con mejor resultado total contra el 27 % con peor resultado: cerca de 1 es una pregunta que separa bien a quien sabe de quien no; baja o negativa, conviene revisar el enunciado o la clave. Necesita al menos 10 intentos enviados.
+          </p>
+          <p><button className="chico" type="button" onClick={exportarEstadisticas}>Descargar estadísticas (CSV)</button></p>
           <div className="tabla-envoltura">
             <table><caption className="solo-lectores">Resultados por pregunta</caption>
-              <thead><tr><th scope="col">#</th><th scope="col">Pregunta</th><th scope="col">Tipo</th><th scope="col">Respondieron</th><th scope="col">% de aciertos</th><th scope="col">Promedio (pts)</th></tr></thead>
+              <thead><tr><th scope="col">#</th><th scope="col">Pregunta</th><th scope="col">Tipo</th><th scope="col">Respondieron</th><th scope="col">% de aciertos</th><th scope="col">Promedio (pts)</th><th scope="col">Discriminación</th></tr></thead>
               <tbody>
                 {stats.map((q) => (
                   <tr key={q.orden}>
                     <td>{q.orden}</td><td className="ancha">{q.enunciado}</td><td>{TIPOS[q.tipo]}</td><td>{q.respondieron}</td>
                     <td>{q.pct_correcto == null ? '—' : `${numero(q.pct_correcto)} %`}</td>
                     <td>{numero(q.promedio)} / {numero(q.puntaje)}</td>
+                    <td>{(() => {
+                      const d = disc.find((x) => x.orden === q.orden);
+                      return d?.indice == null ? <span className="suave" title={motivoSinIndice(d)}>—</span> : <>{numero(d.indice)} <span className="suave">· {etiquetaIndice(d.indice)}</span></>;
+                    })()}</td>
                   </tr>
                 ))}
               </tbody>

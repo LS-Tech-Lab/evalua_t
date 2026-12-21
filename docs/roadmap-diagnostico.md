@@ -19,11 +19,12 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | E05 | Parcial | Existen `Cargando`, `ErrorPantalla` y `Avisos`; falta revisar que todos los flujos los usen |
 | D01 | Hecho salvo Realtime | Búsqueda y orden (`useTabla`), filtros por estado en Evaluaciones (ya existían) y ahora también en el Reporte; el CSV del Reporte ya existía y ahora respeta el filtro. Realtime no se hizo a propósito: el panel «En vivo» ya se actualiza solo, y Realtime exigiría abrir tablas de intentos a la lectura directa, contra la regla de que el estudiante y sus datos solo pasan por funciones |
 | D02, D03 | Hecho (lote 3) | «Clonar examen» (migración 0041, acción `clonar_evaluacion`) y pestaña «Vista previa» (sin intento, sin guardar). Ver `docs/docente/clonar-y-vista-previa.md` |
-| D04 | Parcial | Existen `estadisticas_evaluacion` (acierto por pregunta) y `analitica_riesgo` / `analitica_temas`. Falta índice de discriminación y exportar |
+| D04 | **Hecho (lote 7)** | Índice de discriminación por pregunta (`discriminacion_evaluacion`, 0042) en el reporte de cada examen y «Descargar estadísticas (CSV)». Ver `docs/docente/estadisticas-discriminacion.md` |
 | D05 | Parcial | Excel con sello y CSV existen. Falta PDF (no se hace: el Excel sellado es el documento oficial) |
 | D06 | Parcial | Existe la tabla `notificacion`; no hay campana en pantalla ni correo |
 | D07, D08 | Falta | Sin pantalla de sesiones ni códigos de recuperación de 2FA |
-| A01–A03, A05, A06, A08 | Diseño escrito | No hay `super_admin`, `feature_flags`, `rate_limits_config`, exportación/borrado por persona ni modo mantenimiento. A02, A03 y A06 tienen diseño en `docs/admin/roles-y-flags-diseno.md` (lote 4); no se implementan: con un solo docente no hay a quién dar roles |
+| A05 | **Hecho (lote 7)** | «Exportar ficha (JSON)» en el menú de cada estudiante (`exportar_ficha_estudiante`, 0043; acción `exportar_ficha`). Cédula enmascarada, sin códigos ni respuestas; queda en la auditoría |
+| A01–A03, A06, A08 | Diseño escrito | No hay `super_admin`, `feature_flags`, `rate_limits_config`, ni modo mantenimiento. A02, A03 y A06 tienen diseño en `docs/admin/roles-y-flags-diseno.md` (lote 4); no se implementan: con un solo docente no hay a quién dar roles |
 | A04 | Hecho (lote 4) | Pantalla `Auditoría` (`/u/:id/auditoria`) sobre la vista `auditoria_docente_v`; filtros, CSV, oculta claves y contenido de preguntas. Ver `docs/admin/auditoria.md` |
 | A07 | **Hecho (lote 5, documento)** | `docs/operacion/backups.md`: el plan es gratuito (sin respaldos automáticos), así que hay procedimiento manual y prueba de restauración. Falta que el dueño haga el primer respaldo |
 | S01 | **No se hace** | `PEPPER` no se puede rotar sin rediseñar el hash (decisión previa) |
@@ -41,7 +42,7 @@ Las 0015 y 0017, que `ESTADO.md` marcaba pendientes, están aplicadas.
 | O04 | Parcial | Vercel crea vistas previas por rama; no hay staging de base de datos |
 | O05 | Ya existía | Job `pruebas-sql` en CI |
 | O06 | **Hecho (lote 5)** | Job `e2e` en CI: Chromium real con la API simulada (`npm run test:e2e`: examen, copiar/pegar, errores). Sin secretos |
-| U01–U04 | Parcial | Tema claro/oscuro existe; sin documento de design system, sin alto contraste ni i18n |
+| U01–U04 | Parcial | Tema claro/oscuro y **alto contraste** ya existen (botón «Aa»: `BotonAjustes`, `data-contraste`, `public/tema.js`); falta documento de design system e i18n |
 | C01, C02 | Ya existía | `clase_avance`, puente de avance en `MarcoClase` y vista del docente con completados |
 | C03 | Falta | Sin versionado de clases |
 | X01–X03 | Diseño escrito (lote 6) | Tokens de API, webhooks y LTI: `docs/diseno/extensibilidad.md` (X03 no recomendado). El resto de lo que falta: `docs/diseno/pendientes-futuros.md` |

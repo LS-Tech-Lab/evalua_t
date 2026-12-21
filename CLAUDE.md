@@ -16,7 +16,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0037, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/migrations/` 0001–0043, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
 - `supabase/functions/` (`_shared/` + 7 funciones; `ia-preguntas` se despliega CON verificación de JWT). `estudiante-auth`, `estudiante-examen`, `verificar-publico` y `clase-archivo` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
@@ -52,6 +52,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Auditoría (lote 4): `src/pages/docente/Auditoria.tsx` + `src/lib/auditoria.ts` (`npm run test:auditoria`), solo lee `auditoria_docente_v`; nunca mostrar `clave/calculo/opciones/respuestas_aceptadas/enunciado`. Roles/flags: solo diseño en `docs/admin/`.
 - Operación (lote 5): errores del navegador en `src/lib/errores.ts` + `api/error-cliente.ts` (`npm run test:errores`; el bloque de limpieza está copiado en ambos); job `e2e` de CI con `npm run test:e2e` (`tests/manual/*.cjs`); respaldos manuales en `docs/operacion/backups.md` (plan Supabase gratuito).
 - Diseños sin implementar (API, webhooks, LTI, pool de preguntas, etc.): `docs/diseno/`.
+- Estadísticas con discriminación (0042, `src/lib/discriminacion.ts`, `npm run test:discriminacion`) y exportar ficha de estudiante (0043, acción `exportar_ficha` de `admin-estudiantes`: nunca incluir cédula completa, códigos, IP ni respuestas). Pruebas SQL: `discriminacion.sql`, `exportar_ficha.sql`.
 - Plan de mejoras y su estado: `docs/roadmap-diagnostico.md`; pruebas pendientes en navegador real: `docs/verificacion-manual.md`.
 
 ## Estado

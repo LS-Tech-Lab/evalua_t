@@ -1,6 +1,7 @@
 // Administración de estudiantes y códigos (solo docente con 2FA y acceso a la universidad).
 // Cuerpo: { accion, universidad_id, ... }. Acciones:
 //   listar, crear, importar, regenerar_codigo, revocar_codigo, desbloquear, renombrar,
+//   exportar_ficha (JSON con lo que esta universidad guarda de UN estudiante; cédula solo enmascarada),
 //   retirar_de_curso (lo quita de UNA unidad curricular, sin borrar nada), borrar_total (lo borra de toda la universidad),
 //   recifrar_cedulas (mantenimiento al rotar CEDULA_KEY: ver docs/seguridad/rotacion-cedula-key.md)
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -231,6 +232,24 @@ Deno.serve(async (req) => {
           throw error;
         }
         return json(req, { ok: true });
+      }
+
+      // ---------------------------------------------------------- exportar ficha
+      // Devuelve lo que esta universidad guarda sobre un estudiante (matrículas, intentos, entregas). La cédula sale
+      // enmascarada, y nunca salen códigos, IP, respuestas ni claves. Queda en la auditoría (0043).
+      case 'exportar_ficha': {
+        const membresiaId = await exigirMembresia(admin, universidadId, cuerpo.membresia_id);
+        const { data, error } = await admin.rpc('exportar_ficha_estudiante', { p_universidad: universidadId, p_membresia: membresiaId, p_actor: docenteId });
+        if (error) {
+          if (error.message?.includes('no_disponible')) throw new ErrorHttp(404, 'Estudiante no encontrado');
+          throw error;
+        }
+        const { data: m } = await admin.from('membresia').select('estudiante_id').eq('id', membresiaId).eq('universidad_id', universidadId).maybeSingle();
+        const { data: est } = m ? await admin.from('estudiante').select('cedula_cifrada').eq('id', m.estudiante_id).maybeSingle() : { data: null };
+        const cedula = est?.cedula_cifrada ? enmascararCedula(await descifrar(est.cedula_cifrada as string)) : null;
+        const ficha = data as { estudiante: Record<string, unknown> };
+        ficha.estudiante = { ...ficha.estudiante, cedula };
+        return json(req, { ficha });
       }
 
       // ---------------------------------------------------------- borrado total

@@ -23,7 +23,7 @@ const ETIQUETAS: Record<string, string> = {
   fijar_habilitados: 'Habilitados fijados', calificar_entrega: 'Entrega calificada', anular_calificacion: 'Calificación anulada',
   entregar_archivo: 'Archivo entregado', quitar_archivo_entrega: 'Archivo quitado', descargar_entrega: 'Entrega descargada',
   publicar_notas: 'Notas publicadas', ocultar_notas: 'Notas ocultadas',
-  exportar_reporte: 'Reporte exportado', sellar_reporte: 'Reporte sellado', sello_historico_eval3: 'Sello histórico (eval3)',
+  exportar_reporte: 'Reporte exportado', exportar_ficha_estudiante: 'Ficha de estudiante exportada', sellar_reporte: 'Reporte sellado', sello_historico_eval3: 'Sello histórico (eval3)',
   insert_clase: 'Clase creada', update_clase: 'Clase editada', delete_clase: 'Clase eliminada',
   crear_clase: 'Clase subida', borrar_clase: 'Clase borrada',
   ia_generar_inicio: 'IA: generación iniciada', ia_generar_fin: 'IA: generación terminada',

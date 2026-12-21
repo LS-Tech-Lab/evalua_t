@@ -51,6 +51,10 @@ export const adminApi = {
   retirarDeCurso: (universidad_id: string, curso_id: string, membresia_id: string) =>
     admin<{ ok: true }>({ accion: 'retirar_de_curso', universidad_id, curso_id, membresia_id }),
 
+  /** Ficha de un estudiante (JSON). La cédula viene enmascarada y no incluye códigos ni respuestas. */
+  exportarFicha: (universidad_id: string, membresia_id: string) =>
+    admin<{ ficha: Record<string, unknown> }>({ accion: 'exportar_ficha', universidad_id, membresia_id }).then((r) => r.ficha),
+
   /** Sin `confirmar` solo cuenta lo que se borraría; con `confirmar` (el nombre) borra de verdad. */
   borrarTotal: (universidad_id: string, membresia_id: string, confirmar?: string, forzar = false) =>
     admin<ResumenBorrado>({ accion: 'borrar_total', universidad_id, membresia_id, ejecutar: confirmar !== undefined, confirmar, forzar }),

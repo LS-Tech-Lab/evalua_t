@@ -1275,3 +1275,7 @@ fieldset:has(> .practica-cantidades) > legend { padding: 0; margin-bottom: .4rem
 @media (max-width: 560px) {
   .cabecera { grid-template-columns: minmax(0, 1fr) auto auto auto auto; }
 }
+
+/* El botón de Auditoría es un enlace con clases "boton icono-btn": el relleno de ".boton" aplastaba el icono hasta dejarlo como un punto. */
+.boton.icono-btn { padding: 0; }
+.icono-btn svg { flex-shrink: 0; }

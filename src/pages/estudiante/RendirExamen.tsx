@@ -5,7 +5,7 @@ import ResultadoIntento from '../../components/ResultadoIntento';
 import { ErrorApi, examenApi, type Respuestas } from '../../lib/api';
 import { barajar, semillaDe } from '../../lib/barajar';
 import type { Bloqueo, DatosIntento, PreguntaEstudiante, ResultadoIntento as Resultado, ValorRespuesta } from '../../lib/tipos';
-import { DIFICULTADES } from '../../lib/util';
+import { DIFICULTADES, fecha } from '../../lib/util';
 import { avisoNumero } from '../../lib/numero';
 import Cargando from '../../components/Cargando';
 import { Mensaje } from '../../components/Avisos';
@@ -53,6 +53,7 @@ export default function RendirExamen() {
   const [enviandoPend, setEnviandoPend] = useState(false);   // el envío no llegó: se reintenta solo
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [sinResultado, setSinResultado] = useState(false);
+  const [comprobante, setComprobante] = useState<{ hora: number; respondidas: number; total: number } | null>(null);   // lo que el estudiante ve al terminar
   const [bloqueo, setBloqueo] = useState<Bloqueo>({ salidas: 0, maximo_salidas: 1, bloqueado: false, pendiente_justificacion: false });
   const [textoJust, setTextoJust] = useState('');
   const [errorJust, setErrorJust] = useState('');
@@ -218,6 +219,7 @@ export default function RendirExamen() {
       borrarLocal(claveEnvio(intentoId)); borrarLocal(claveResp(intentoId)); borrarLocal(clavePos(intentoId)); borrarLocal(claveMarcas(intentoId));
       clearTimeout(reintento.current);
       setEnviandoPend(false); setError('');
+      setComprobante({ hora: Date.now(), total: preguntas.length, respondidas: preguntas.filter((q) => respondida(q, respRef.current[q.id])).length });
       setCierre(porTiempo ? 'tiempo' : 'enviado');
     } catch (e) {
       if (e instanceof ErrorApi && e.estado === 401) { navegar('/', { replace: true }); return; }
@@ -232,7 +234,7 @@ export default function RendirExamen() {
       setError('El examen aún no llegó al servidor. No cierres esta página: se enviará solo cuando vuelva la señal.');
       finalizando.current = false;
     }
-  }, [intentoId, navegar, aplicarBloqueo]);
+  }, [intentoId, navegar, aplicarBloqueo, preguntas]);
 
   // Reintento automático del envío pendiente: cada 6 s y apenas vuelve la conexión.
   useEffect(() => {
@@ -445,6 +447,13 @@ export default function RendirExamen() {
             <h1>{cierre === 'tiempo' ? 'Se acabó el tiempo' : 'Examen enviado'}</h1>
             <p>{sinResultado ? 'Recibimos tus respuestas. Verás tu resultado cuando tu profesor lo publique.' : 'Preparando tu resultado…'}</p>
           </>
+        )}
+        {comprobante && (
+          <dl className="comprobante" aria-label="Comprobante de envío">
+            <div><dt>Evaluación</dt><dd>{datos.titulo}</dd></div>
+            <div><dt>Enviado</dt><dd>{fecha(new Date(comprobante.hora).toISOString())} <span className="suave">(hora de tu teléfono)</span></dd></div>
+            <div><dt>Respondiste</dt><dd>{comprobante.respondidas} de {comprobante.total} {comprobante.total === 1 ? 'pregunta' : 'preguntas'}</dd></div>
+          </dl>
         )}
         <button className="primario" onClick={() => navegar('/mis-evaluaciones', { replace: true, state: { aviso: `«${datos.titulo}» enviado.` } })}>
           Volver a mis evaluaciones

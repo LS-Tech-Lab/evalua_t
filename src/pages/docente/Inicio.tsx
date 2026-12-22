@@ -50,6 +50,7 @@ export default function Inicio() {
           <p className="doc-saludo-hora">{saludo(new Date().getHours())}</p>
           <h1>{uni.nombre}</h1>
           <p className="doc-saludo-frase">{frase}</p>
+          {activos.length > 0 && <Link className="boton doc-saludo-accion" to={`${base}/evaluaciones?nueva=1`}>+ Nueva evaluación</Link>}
         </div>
         {por.ahora.length > 0 && <span className="doc-vivo"><i aria-hidden="true" />En curso</span>}
       </section>
@@ -59,8 +60,10 @@ export default function Inicio() {
       <nav className="doc-tiles" aria-label="Accesos">
         <Link to={`${base}/cursos`}><IconoCursos /><strong>{activos.length}</strong><span>{activos.length === 1 ? 'unidad curricular' : 'unidades curriculares'}</span></Link>
         <Link to={`${base}/estudiantes`}><IconoEstudiantes /><strong>{nEst ?? '–'}</strong><span>{nEst === 1 ? 'estudiante activo' : 'estudiantes activos'}</span></Link>
-        <Link to={`${base}/evaluaciones`}><IconoEvaluaciones /><strong>{publicadas}</strong><span>{publicadas === 1 ? 'evaluación publicada' : 'evaluaciones publicadas'}</span></Link>
-        <Link to={`${base}/evaluaciones`} className={por.cierre.length === 0 ? 'est-cero' : undefined}><IconoMarca /><strong>{por.cierre.length}</strong><span>por cerrar y publicar</span></Link>
+        <Link to={`${base}/evaluaciones?estado=publicada`}><IconoEvaluaciones /><strong>{publicadas}</strong><span>{publicadas === 1 ? 'evaluación publicada' : 'evaluaciones publicadas'}</span></Link>
+        {/* Con una sola pendiente se va directo a calificarla; con varias, a la lista de cerradas. */}
+        <Link to={por.cierre.length === 1 ? `${base}/evaluaciones/${por.cierre[0].id}/calificar` : `${base}/evaluaciones?estado=cerrada`}
+          className={por.cierre.length === 0 ? 'est-cero' : 'pide-accion'}><IconoMarca /><strong>{por.cierre.length}</strong><span>por cerrar y publicar</span></Link>
       </nav>
 
       {activos.length === 0 && (

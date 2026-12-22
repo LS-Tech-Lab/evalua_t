@@ -1,3 +1,4 @@
+import AyudaBreve from '../../components/AyudaBreve';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import EditorPregunta, { type DatosPregunta } from '../../components/EditorPregunta';
@@ -353,6 +354,13 @@ export default function EvaluacionDetalle() {
 
           <section className="panel">
             <h2>Fechas y reglas</h2>
+            {!taller && (
+              <AyudaBreve titulo="¿Cómo se combinan fechas, tiempo e intentos?">
+                <p>El estudiante puede empezar entre «Abre» y «Cierra». Al empezar, su reloj corre por el tiempo límite, pero nunca pasa de la hora de cierre.</p>
+                <p>Cada vez que empieza de nuevo gasta un intento. Si se acaba el tiempo, el examen se envía solo con lo que respondió.</p>
+                <p>El orden aleatorio cambia por estudiante pero se mantiene si retoma su examen. Lo que no está bloqueado aquí se puede cambiar mientras sea borrador.</p>
+              </AyudaBreve>
+            )}
             <div className="formulario fila">
               <div><label htmlFor="c-ab">Abre</label><input id="c-ab" type="datetime-local" value={cfg.abre} onChange={(e) => set('abre', e.target.value)} /></div>
               <div><label htmlFor="c-ci">Cierra</label><input id="c-ci" type="datetime-local" value={cfg.cierra} onChange={(e) => set('cierra', e.target.value)} /></div>

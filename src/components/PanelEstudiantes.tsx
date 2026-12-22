@@ -7,6 +7,7 @@ import Cargando from './Cargando';
 import BorradoTotal from './BorradoTotal';
 import MenuMas from './MenuMas';
 import { Mensaje } from './Avisos';
+import AyudaBreve from './AyudaBreve';
 import { useConfirmar } from './Confirmar';
 
 type Props = { uni: Universidad; cursoId?: string; cursoCodigo?: string };
@@ -104,6 +105,12 @@ export default function PanelEstudiantes({ uni, cursoId, cursoCodigo }: Props) {
       {dialogo}
       <Mensaje tipo="error" texto={error} />
       <Mensaje tipo="ok" texto={aviso} />
+
+      <AyudaBreve titulo="¿Cómo entran los estudiantes?">
+        <p>Entran con su cédula y una clave. Al crearlos se genera un código que se muestra una sola vez; también puedes usar como clave temporal los últimos 4 dígitos de la cédula, y en su primer ingreso se les pide crear una propia.</p>
+        <p>Si alguien olvida su clave, usa «Regenerar» en su fila. «Quitar» de una unidad curricular no borra sus notas; borrar de toda la universidad sí es definitivo y pide confirmación escrita.</p>
+        <p>Con «Exportar ficha» en el menú ⋯ descargas lo que se guarda de esa persona.</p>
+      </AyudaBreve>
 
       {recien.length > 0 && (
         <section className="aviso-codigos" aria-labelledby="rc">

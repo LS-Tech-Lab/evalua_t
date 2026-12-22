@@ -61,11 +61,10 @@ export default function LayoutUniversidad() {
         </div>
         <nav aria-label="Principal" className="nav-pildora">
           <NavLink to="inicio"><IconoInicio /><span>Inicio</span></NavLink>
-          <NavLink to="cursos"><IconoCursos /><span>Unidades<span className="nav-resto"> curriculares</span></span></NavLink>
-          <NavLink to="estudiantes"><IconoEstudiantes /><span>Estudiantes</span></NavLink>
-          <NavLink to="banco"><IconoBanco /><span>Banco</span></NavLink>
           <NavLink to="evaluaciones"><IconoEvaluaciones /><span>Evaluaciones</span></NavLink>
-          <NavLink to="auditoria"><IconoAuditoria /><span>Auditoría</span></NavLink>
+          <NavLink to="estudiantes"><IconoEstudiantes /><span>Estudiantes</span></NavLink>
+          <NavLink to="cursos"><IconoCursos /><span>Unidades<span className="nav-resto"> curriculares</span></span></NavLink>
+          <NavLink to="banco"><IconoBanco /><span>Banco</span></NavLink>
         </nav>
         <div className="cabecera-der">
           {todas.length > 1 && (
@@ -73,6 +72,8 @@ export default function LayoutUniversidad() {
               {todas.map((u) => <option key={u.id} value={u.id}>{u.sigla || u.nombre}</option>)}
             </select>
           )}
+          {/* Auditoría se consulta poco: va aparte, como ayuda, y no compite con el uso diario del menú. */}
+          <NavLink to="auditoria" className={({ isActive }) => `boton icono-btn${isActive ? ' activo' : ''}`} aria-label="Auditoría: quién hizo qué" title="Auditoría"><IconoAuditoria /></NavLink>
           <BotonTema />
           <button className="icono-btn" onClick={() => void salir()} aria-label="Salir" title="Salir"><IconoSalir /></button>
         </div>

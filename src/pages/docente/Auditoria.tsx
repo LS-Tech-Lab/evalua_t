@@ -5,6 +5,7 @@ import type { Universidad } from '../../lib/tipos';
 import { Encabezado } from '../../components/Encabezado';
 import Cargando from '../../components/Cargando';
 import { Mensaje } from '../../components/Avisos';
+import AyudaBreve from '../../components/AyudaBreve';
 import { generarCsv, descargar } from '../../lib/csv';
 import {
   ACCIONES_CONOCIDAS, ENCABEZADOS_CSV_AUDITORIA, filasCsvAuditoria, limitesDia, resumenDetalle, textoAccion, textoActor, type FilaAuditoria,
@@ -26,6 +27,9 @@ export default function Auditoria() {
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [verRuido, setVerRuido] = useState(false);
+  // En pantallas anchas los filtros se ven abiertos; en el celular quedan plegados para dejar espacio a la lista.
+  const [ancho] = useState(() => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 561px)').matches);
+  const nFiltros = [accion, actor, desde, hasta].filter(Boolean).length + (verRuido ? 1 : 0);
 
   const consulta = useCallback((desdeFila: number) => {
     let q = supabase.from('auditoria_docente_v')
@@ -67,6 +71,13 @@ export default function Auditoria() {
       <Encabezado migas={[{ texto: 'Auditoría' }]} titulo="Auditoría" sub="Quién hizo qué y cuándo en esta universidad. Es solo de lectura: los registros no se pueden editar ni borrar." />
       <Mensaje tipo="error" texto={error} />
 
+      <AyudaBreve titulo="¿Qué se registra aquí?">
+        <p>Cada acción importante queda anotada con su fecha: ingresos de estudiantes, publicar o cerrar evaluaciones, calificar, exportar reportes o fichas, y borrados. Nadie puede editar ni borrar estos registros.</p>
+        <p>Por privacidad no se muestran claves, respuestas correctas ni el texto de las preguntas.</p>
+      </AyudaBreve>
+
+      <details className="filtros-plegables" open={ancho}>
+        <summary>Filtros{nFiltros > 0 ? ` (${nFiltros} activos)` : ''}</summary>
       <div className="barra-vivo">
         <label className="en-linea">Acción{' '}
           <select value={accion} onChange={(e) => setAccion(e.target.value)}>
@@ -85,6 +96,9 @@ export default function Auditoria() {
         <label className="en-linea">Desde{' '}<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
         <label className="en-linea">Hasta{' '}<input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></label>
         <label className="en-linea"><input type="checkbox" checked={verRuido} onChange={(e) => setVerRuido(e.target.checked)} />{' '}Incluir preguntas añadidas/quitadas</label>
+      </div>
+      </details>
+      <div className="barra-vivo">
         <div className="acciones">
           <button className="chico" type="button" disabled={!filas || filas.length === 0}
             onClick={() => descargar(`auditoria-${uni.sigla || 'universidad'}.csv`, generarCsv(ENCABEZADOS_CSV_AUDITORIA, filasCsvAuditoria(filas ?? [])))}>

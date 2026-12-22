@@ -48,11 +48,11 @@ export default function IngresoEstudiante() {
           <form onSubmit={enviar} noValidate>
             <label htmlFor="cedula">Cédula</label>
             <input id="cedula" name="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)}
-              autoComplete="off" autoCapitalize="characters" placeholder="V-12345678" required />
+              autoComplete="username" autoCapitalize="characters" placeholder="V-12345678" required />
 
             <label htmlFor="codigo">Clave</label>
             <input id="codigo" name="codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)}
-              autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              autoComplete="current-password" autoCapitalize="characters" spellCheck={false}
               type={ver ? 'text' : 'password'} required />
             <label className="casilla" htmlFor="ver">
               <input id="ver" type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar la clave

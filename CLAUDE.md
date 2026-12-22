@@ -53,6 +53,7 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - Operación (lote 5): errores del navegador en `src/lib/errores.ts` + `api/error-cliente.ts` (`npm run test:errores`; el bloque de limpieza está copiado en ambos); job `e2e` de CI con `npm run test:e2e` (`tests/manual/*.cjs`); respaldos manuales en `docs/operacion/backups.md` (plan Supabase gratuito).
 - Diseños sin implementar (API, webhooks, LTI, pool de preguntas, etc.): `docs/diseno/`.
 - Estadísticas con discriminación (0042, `src/lib/discriminacion.ts`, `npm run test:discriminacion`) y exportar ficha de estudiante (0043, acción `exportar_ficha` de `admin-estudiantes`: nunca incluir cédula completa, códigos, IP ni respuestas). Pruebas SQL: `discriminacion.sql`, `exportar_ficha.sql`.
+- Revisión UX y mejoras de interfaz: `docs/ux/revision-ux.md` (comprobante del examen, `AyudaBreve`, Auditoría como botón de cabecera).
 - Plan de mejoras y su estado: `docs/roadmap-diagnostico.md`; pruebas pendientes en navegador real: `docs/verificacion-manual.md`.
 
 ## Estado

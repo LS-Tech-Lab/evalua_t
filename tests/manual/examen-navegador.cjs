@@ -23,6 +23,8 @@ const assert = require('node:assert/strict');
       for (const r of cuerpo.respuestas ?? []) servidor[r.pregunta] = r.valor;
       return route.fulfill({ json: { ok: true, ahora } });
     }
+    if (ruta === 'enviar') return route.fulfill({ json: { ok: true } });
+    if (ruta === 'resultado-intento') return route.fulfill({ status: 403, json: { error: 'Aún no publicado' } });
     return route.fulfill({ json: {} });
   });
   const resultados = [];
@@ -91,6 +93,17 @@ const assert = require('node:assert/strict');
   // 8) no hay atajos mientras escribe
   const tipos = await page.evaluate(() => document.querySelectorAll('input[type=radio]').length);
   ok('Hay opciones accesibles por teclado (radiogroup)', tipos >= 2);
+
+  // 9) envío final: pantalla de cierre con comprobante (hora, cuántas respondió)
+  await page.keyboard.press('r');
+  await page.waitForSelector('dialog[open] >> text=¿Enviar el examen?');
+  await page.getByRole('button', { name: 'Enviar ahora' }).click();
+  await page.waitForSelector('text=Examen enviado');
+  const comp = await page.getByRole('group', { name: 'Comprobante de envío' }).count() + await page.locator('dl.comprobante').count();
+  const textoComp = comp ? await page.locator('dl.comprobante').innerText() : '';
+  ok('Al enviar muestra el comprobante', comp >= 1, textoComp);
+  ok('El comprobante dice cuántas respondió (2 de 3)', /2 de 3 preguntas/.test(textoComp), textoComp);
+  ok('El comprobante lleva el título y la hora', /Examen de prueba/.test(textoComp) && /Enviado/.test(textoComp));
 
   for (const [e, n, x] of resultados) console.log(e, '-', n, x);
   await browser.close();

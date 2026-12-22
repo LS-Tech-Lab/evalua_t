@@ -77,3 +77,6 @@
 ## Diseños (lote 6, 20/12/2026)
 - Solo documentos en `docs/diseno/`: extensibilidad (X01–X03) y lista de pendientes con su razón. Sin código, migración ni despliegue.
 - El roadmap de `docs/roadmap-diagnostico.md` queda cerrado: lo implementable está hecho; lo demás espera una necesidad real.
+
+## Mejoras de uso (21/12/2026)
+- Siete mejoras de interfaz tras la revisión UX (`docs/ux/revision-ux.md`): comprobante al enviar el examen, botón de nueva evaluación, menú reordenado, ayuda plegable, filtros plegables en Auditoría y enlaces del Inicio más directos. Solo web (Vercel): sin migración ni función.

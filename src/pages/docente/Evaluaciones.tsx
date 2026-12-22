@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { Encabezado } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
 import type { Curso, Evaluacion, Universidad } from '../../lib/tipos';
@@ -26,8 +26,12 @@ export default function Evaluaciones() {
   const [creando, setCreando] = useState(false);
   const [importando, setImportando] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
-  const [nuevo, setNuevo] = useState(false);
-  const [filtro, setFiltro] = useState<'todas' | 'borrador' | 'publicada' | 'cerrada'>('todas');
+  // Desde el Inicio se puede llegar con ?nueva=1 (abre el formulario) o ?estado=publicada|cerrada|borrador (filtra la lista).
+  const [params] = useSearchParams();
+  const [nuevo, setNuevo] = useState(params.get('nueva') === '1');
+  const estadoInicial = params.get('estado');
+  const [filtro, setFiltro] = useState<'todas' | 'borrador' | 'publicada' | 'cerrada'>(
+    estadoInicial === 'borrador' || estadoInicial === 'publicada' || estadoInicial === 'cerrada' ? estadoInicial : 'todas');
 
   const cargar = useCallback(async () => {
     const { data, error: e } = await supabase.from('evaluacion').select('*').eq('universidad_id', uni.id).is('borrada_en', null).order('creado_en', { ascending: false });

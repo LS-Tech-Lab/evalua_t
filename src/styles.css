@@ -1279,3 +1279,33 @@ fieldset:has(> .practica-cantidades) > legend { padding: 0; margin-bottom: .4rem
 /* El botón de Auditoría es un enlace con clases "boton icono-btn": el relleno de ".boton" aplastaba el icono hasta dejarlo como un punto. */
 .boton.icono-btn { padding: 0; }
 .icono-btn svg { flex-shrink: 0; }
+
+/* Examen del estudiante: rediseño visual (la pregunta se ve antes, opciones con letra) */
+.examen .aviso-salidas { font-size: .9rem; margin: .5rem 0 0; padding: .55rem .85rem; border-left: 4px solid var(--uni); border-radius: 0 10px 10px 0; background: var(--superficie); max-width: none; }
+.examen .progreso { margin-top: .9rem; }
+.examen .progreso + .suave { font-size: .9rem; font-weight: 600; margin: .35rem 0 0; }
+.examen details.instrucciones { margin: .6rem 0; padding: .65rem 1rem; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); }
+.examen details.instrucciones summary { font-weight: 700; cursor: pointer; }
+.examen details.instrucciones p { margin: .35rem 0 0; }
+.examen .secciones { margin: .9rem 0 0; }
+.examen .secciones button, .examen .chips-pregunta button { box-shadow: none; }
+.examen .chips-pregunta { margin: .7rem 0; }
+.examen .chips-pregunta button { border-radius: 12px; }
+.examen .chips-pregunta button.actual { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.examen .pregunta-activa { border-top: 5px solid var(--uni); }
+.examen .opciones { counter-reset: letra; }
+.examen .opcion { position: relative; counter-increment: letra; font-size: 1.05rem; gap: .9rem; padding: .7rem .9rem; border-width: 1.5px; }
+/* El círculo sigue ahí (teclado y lectores de pantalla) pero cubre la opción sin verse; lo visible es la letra. */
+.examen .opcion input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.examen .opcion::before { content: counter(letra, upper-alpha); flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--borde-fuerte); background: var(--superficie-2); font-weight: 700; }
+.examen .opcion.elegida { box-shadow: inset 0 0 0 1px var(--acento); }
+.examen .opcion.elegida::before { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.examen .opcion.elegida::after { content: '✓' / ''; margin-left: auto; font-weight: 700; color: var(--acento); }
+.examen .opcion:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
+@media (max-width: 640px) {
+  /* Una sola fila que se desliza, para que la pregunta quede más arriba. */
+  .examen .secciones, .examen .chips-pregunta { flex-wrap: nowrap; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin; }
+  .examen .secciones button, .examen .chips-pregunta button { flex: none; }
+  .examen .enunciado-grande { font-size: 1.2rem; margin-bottom: 1rem; }
+}
+@media (hover: none) { .examen .atajos { display: none; } }

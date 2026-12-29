@@ -1,5 +1,7 @@
 # Guía de autoría de clases interactivas
 
+Antes, lee la [guía de diseño y contenido](guia-diseno.md).
+
 Para crear o editar una clase **sin tocar el runtime**. Cada clase es un archivo de datos en `clases-src/clases/` que se convierte en un HTML con un comando.
 
 ## 1. Pasos

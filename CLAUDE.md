@@ -23,6 +23,7 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
 - `api/clase.ts` (función de Vercel que entrega las clases), `clases/` (HTML de las clases), `scripts/preparar-clase.mjs`, `public/clases-fuentes/`.
 - `clases-src/` (fuente del formato unificado de clases) y `scripts/construir-clase.mjs`: las clases que tienen `clases-src/clases/<nombre>.data.js` se generan; su `.html` no se edita a mano (`npm run test:clases`). Ver `docs/clases/guia-autoria.md`.
+- **Antes de crear o cambiar una clase, leer `docs/clases/guia-diseno.md`** (orden de la clase, redacción, tablas, iconos e identidad de cada universidad) y ajustar el contenido a esa guía.
 - `docs/` plan de migración de eval3 y estado de los hitos; `docs/arquitectura.md` (mapa del código), `docs/testing.md`, `docs/auditoria.md` y `docs/seguridad/` (autenticación de funciones, secretos, límites de intentos, rotación de `CEDULA_KEY`). Una función de Edge nueva se añade a `supabase/config.toml` y a `docs/seguridad/edge-functions-auth.md`.
 
 ## Comandos

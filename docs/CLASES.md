@@ -57,6 +57,8 @@ Límites: si una clase no declara su total ni trae marcas, el número se escribe
 
 ### Cada clase, un diseño distinto
 
+> La guía completa (contenido, componentes y colores por universidad) está en `docs/clases/guia-diseno.md`.
+
 Dos clases seguidas **no deben verse iguales**: el mismo molde clase tras clase aburre al estudiante. Al crear una clase nueva se elige una identidad visual propia y se cambia de verdad, no solo el color:
 
 - **Paleta** (clara y oscura): fondos, color de acento y color de cada elemento.

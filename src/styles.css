@@ -867,9 +867,16 @@ th[aria-sort="ascending"] .th-flecha, th[aria-sort="descending"] .th-flecha { op
 .marco-estado { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; background: var(--fondo); }
 .marco-estado p { margin: 0; max-width: 40ch; color: var(--suave); }
 .marco-estado .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-.marco-clase:fullscreen { grid-template-rows: 0 4px minmax(0, 1fr); }
-.marco-clase:fullscreen .marco-barra { display: flex; position: absolute; inset: 0 0 auto 0; z-index: 2; opacity: 0; transition: opacity .2s; }
-.marco-clase:fullscreen .marco-barra:hover, .marco-clase:fullscreen .marco-barra:focus-within { opacity: 1; }
+/* Pantalla completa. Solo con ratón: la barra se recoge arriba y baja al acercar el puntero. En pantallas táctiles queda como siempre.
+   La barra sale de la cuadrícula (absolute), así que el avance y la clase llevan su fila escrita: sin eso la clase caía en la de 4px y no se veía. */
+@media (hover: hover) {
+  .marco-clase:fullscreen { grid-template-rows: 0 4px minmax(0, 1fr); }
+  .marco-clase:fullscreen .marco-progreso { grid-row: 2; }
+  .marco-clase:fullscreen .marco-escenario { grid-row: 3; }
+  .marco-clase:fullscreen .marco-barra { position: absolute; inset: 0 0 auto 0; z-index: 2; transform: translateY(calc(-100% + 8px)); opacity: 0; transition: transform .2s, opacity .2s; }
+  .marco-clase:fullscreen .marco-barra:hover, .marco-clase:fullscreen .marco-barra:has(:focus-visible) { transform: none; opacity: 1; }
+  .marco-clase:fullscreen .marco-tira { position: absolute; top: 0; left: 0; z-index: 2; }
+}
 @media (max-width: 560px) {
   .marco-volver span, .marco-pc span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .marco-volver { padding: 0 .5rem 0 .2rem; }

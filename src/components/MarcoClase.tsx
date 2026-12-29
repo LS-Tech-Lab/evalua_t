@@ -135,7 +135,11 @@ export default function MarcoClase({ cargar, volverA, guardar, vistaDocente = fa
   }
 
   useEffect(() => {
-    const cambio = () => setPantallaCompleta(document.fullscreenElement === marcoRef.current);
+    const cambio = () => {
+      const completa = document.fullscreenElement === marcoRef.current;
+      setPantallaCompleta(completa);
+      if (completa) iframeRef.current?.focus(); // para que las flechas pasen las diapositivas
+    };
     document.addEventListener('fullscreenchange', cambio);
     return () => document.removeEventListener('fullscreenchange', cambio);
   }, []);

@@ -19,6 +19,10 @@ verify_jwt = true
 [functions.ia-preguntas]
 verify_jwt = true
 
+# Docente con 2FA: sugiere la nota de una respuesta de desarrollo.
+[functions.ia-calificar]
+verify_jwt = true
+
 # Pública a propósito: verificación de códigos y sellos, sin sesión. Limitada por IP y solo devuelve datos mínimos.
 [functions.verificar-publico]
 verify_jwt = false

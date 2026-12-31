@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import type {
-  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante, TipoGeneracionIA, ResultadoGeneracionIA, ClaseVivoEstudiante,
+  Aviso, DatosIntento, DetalleResultado, EstadoSalida, EstudianteFila, EventoIntento, FilaPanel, EvaluacionEstudiante, FilaReporte, ResultadoEstudiante, ResultadoVerificacion, SelloReporte, ResultadoFila, ResultadoIntento, TallerEstudiante, ValorRespuesta, ClaseEstudiante, PaseClase, Habilitados, PracticaOpciones, PracticaSesion, PracticaRespuesta, PracticaResumen, RubricaEstudiante, TipoGeneracionIA, ResultadoGeneracionIA, ClaseVivoEstudiante, SugerenciaNota,
 } from './tipos';
 
 // ------------------------------------------------------------------ docente
@@ -288,6 +288,15 @@ async function ia<T>(cuerpo: Record<string, unknown>): Promise<T> {
   if (error) throw new Error(await mensajeDe(error));
   return data as T;
 }
+
+export const iaNotaApi = {
+  /** Pide a la IA una nota propuesta. No guarda ninguna calificación. */
+  async sugerir(universidad_id: string, respuesta_id: string): Promise<SugerenciaNota> {
+    const { data, error } = await supabase.functions.invoke('ia-calificar', { body: { universidad_id, respuesta_id } });
+    if (error) throw new Error(await mensajeDe(error));
+    return (data as { sugerencia: SugerenciaNota }).sugerencia;
+  },
+};
 
 export const iaApi = {
   /** Sube el PDF a un espacio privado y temporal, y lo manda a generar. El servidor borra el PDF al terminar. */

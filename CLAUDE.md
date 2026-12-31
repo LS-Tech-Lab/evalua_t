@@ -16,8 +16,8 @@ Stack: React 18 + Vite + TypeScript + react-router-dom · Supabase (Postgres con
 - Nunca subir al repositorio cédulas, nombres reales, respaldos ni `.env`.
 
 ## Estructura
-- `supabase/migrations/` 0001–0043, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
-- `supabase/functions/` (`_shared/` + 7 funciones; `ia-preguntas` se despliega CON verificación de JWT). `estudiante-auth`, `estudiante-examen`, `verificar-publico` y `clase-archivo` se despliegan con `--no-verify-jwt`.
+- `supabase/migrations/` 0001–0045, en orden. No renombrar ni reordenar; una migración nueva = el siguiente número.
+- `supabase/functions/` (`_shared/` + 8 funciones; `ia-preguntas` e `ia-calificar` se despliegan CON verificación de JWT). `estudiante-auth`, `estudiante-examen`, `verificar-publico` y `clase-archivo` se despliegan con `--no-verify-jwt`.
 - `supabase/tests/` pruebas SQL (necesitan Postgres vacío + `00_stub_supabase.sql`; ver README).
 - `plantillas/eval3.json` Evaluación 3 real (reglas del examen aplicado).
 - `src/pages/docente`, `src/pages/estudiante`, `src/components`, `src/lib`.
@@ -44,11 +44,13 @@ npm run test:csv && npm run test:barajar && npm run test:calc && npm run test:pa
 - `src/lib/sello.ts` y `supabase/functions/_shared/sello.ts` son el mismo archivo (el servidor sella, el navegador recalcula): cambiar uno exige cambiar el otro (`npm run test:sello`).
 
 - `supabase/functions/_shared/ia.ts` (adaptador Gemini/OpenAI/simulado) y `docs/IA.md`: la IA solo crea borradores (`pregunta_ia`); nunca escribe en `pregunta`.
+- Sugerencia de nota con IA (0045, función `ia-calificar`): criterios privados en `criterio_correccion`; la IA nunca escribe en `respuesta`. Prueba: `supabase/tests/ia_correccion.sql`.
 - Clases en vivo (0027): solo enlace de videollamada validado en la base; el enlace llega al estudiante únicamente en la ventana de entrada. Ver `docs/CLASES_EN_VIVO.md` (incluye pendientes).
 
 - Examen del estudiante (`RendirExamen.tsx`): la copia local usa `ev:resp:`, `ev:pos:`, `ev:marc:`, `ev:envio:` y `ev:salida:` por intento; la espera de reintento y los textos del indicador viven en `src/lib/reintento.ts` (`npm run test:reintento`). Ver `docs/estudiante/`.
 - Integridad y salud: reporte en `src/lib/integridad.ts` + `src/pages/docente/IntegridadEvaluacion.tsx` (`npm run test:integridad`); `api/health.ts` y `api/csp-report.ts` (`npm run test:csp`); `scripts/salud.sql` (revisión de la base, solo lectura). La CSP de `vercel.json` lleva `report-uri /api/csp-report`: si se cambia la CSP, conservarlo.
 - Bloqueo opcional de copiar/pegar por examen (0040): columna `evaluacion.bloquear_copia_pega` (congelada fuera de borrador), rutas `integridad` y `evento` de `estudiante-examen`; falla abierta. Prueba: `supabase/tests/copia_pega.sql`.
+- Sorteo sin repetir (0044): `"unico": true` en un grupo de `plantilla.grupos` reparte primero las preguntas menos usadas. Prueba: `supabase/tests/sorteo_unico.sql`.
 - Clonar examen (0041): función `clonar_evaluacion` (solo `service_role`), acción `clonar_evaluacion` de `admin-evaluaciones`; la copia nace en borrador, sin fechas ni notas. Vista previa del examen: `VistaPreviaExamen.tsx` (solo lectura). Prueba: `supabase/tests/clonar_evaluacion.sql`.
 - Auditoría (lote 4): `src/pages/docente/Auditoria.tsx` + `src/lib/auditoria.ts` (`npm run test:auditoria`), solo lee `auditoria_docente_v`; nunca mostrar `clave/calculo/opciones/respuestas_aceptadas/enunciado`. Roles/flags: solo diseño en `docs/admin/`.
 - Operación (lote 5): errores del navegador en `src/lib/errores.ts` + `api/error-cliente.ts` (`npm run test:errores`; el bloque de limpieza está copiado en ambos); job `e2e` de CI con `npm run test:e2e` (`tests/manual/*.cjs`); respaldos manuales en `docs/operacion/backups.md` (plan Supabase gratuito).

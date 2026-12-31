@@ -19,6 +19,7 @@ Supabase, por defecto, rechaza cualquier llamada sin un JWT de Supabase Auth. Es
 | `admin-estudiantes` | `supabase/functions/admin-estudiantes/index.ts` | No (JWT) | Docente | JWT de Supabase + `exigirDocente()` |
 | `admin-evaluaciones` | `supabase/functions/admin-evaluaciones/index.ts` | No (JWT) | Docente | JWT de Supabase + `exigirDocente()` |
 | `ia-preguntas` | `supabase/functions/ia-preguntas/index.ts` | No (JWT) | Docente | JWT de Supabase + `exigirDocente()` |
+| `ia-calificar` | `supabase/functions/ia-calificar/index.ts` | No (JWT) | Docente | JWT de Supabase + `exigirDocente()` |
 
 ## Detalle de las funciones sin verificación de JWT
 

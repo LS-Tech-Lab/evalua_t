@@ -39,3 +39,23 @@ Si el modelo no está en la tabla de precios de `_shared/ia.ts` y no se dan `IA_
 ## Mantenimiento
 - Si una subida queda huérfana (el docente cierra la página entre subir y generar), el PDF queda en `fuentes_ia`; se puede vaciar el bucket desde el panel de Supabase cuando se quiera.
 - Cambiar de proveedor o modelo = cambiar secretos, sin redesplegar.
+
+# Sugerencia de nota en preguntas de desarrollo (migración 0045)
+
+## Cómo se usa
+1. En **Calificar → Revisar**, en la pregunta de desarrollo, escribe los **criterios de corrección** (puntos de cada uno y qué se espera). En preguntas de un grupo se pueden copiar a todas. También se pueden traer en la plantilla `.json` con el campo `"criterios"` de cada pregunta.
+2. **Sugerir nota con IA**: propone puntos por criterio y un comentario.
+3. **Usar esta nota** rellena los campos. Nada se guarda hasta que pulses **Calificar**.
+
+## Límites y cuidados
+- Se envían pregunta, criterios, puntaje máximo y respuesta. No se envían nombre ni cédula (salvo que el estudiante los escriba en su respuesta).
+- Con Gemini usa la **versión de pago**: en la gratuita Google puede usar el contenido para mejorar sus productos.
+- Avisa a los estudiantes de que la IA propone la nota y el docente la decide.
+- `IA_MAX_SUGERENCIAS_DIA` (100). El tope `IA_TOPE_MENSUAL_USD` es compartido con la generación de preguntas.
+- El total lo suma el servidor y nunca pasa del máximo. La IA puede equivocarse: revisa siempre.
+
+## Despliegue
+1. Migración 0045. 2. `supabase functions deploy ia-calificar` (`ia-preguntas` no cambió). 3. Secretos de IA (los mismos). 4. Desplegar la web.
+
+## Pruebas
+`supabase/tests/ia_correccion.sql` y `npm run test:ia`. **No probado con un proveedor real.**

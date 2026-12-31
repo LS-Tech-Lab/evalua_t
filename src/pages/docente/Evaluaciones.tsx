@@ -111,15 +111,21 @@ export default function Evaluaciones() {
       plantilla: doc.plantilla ?? null,
     }).select('id').single();
     if (e1 || !data) { setImportando(false); setError(mensajeError(e1, 'No se pudo importar la plantilla.')); return; }
-    const { error: e2 } = await supabase.from('evaluacion_pregunta').insert(preguntas.map((p, i) => ({
+    const { data: creadas, error: e2 } = await supabase.from('evaluacion_pregunta').insert(preguntas.map((p, i) => ({
       universidad_id: uni.id, evaluacion_id: data.id, orden: i + 1, tipo: p.tipo, enunciado: p.enunciado, puntaje: p.puntaje,
       opciones: p.opciones ?? [], calculo: p.calculo ?? null, clave: p.clave ?? null, grupo: p.grupo ?? null,
       seccion: p.seccion ?? null, dificultad: p.dificultad ?? null, pide_justificacion: p.pide_justificacion === true,
-    })));
-    if (e2) {
+    }))).select('id, orden');
+    // «criterios» (opcional, solo desarrollo): la pauta privada para corregir.
+    const pautas = (creadas ?? []).flatMap((q) => {
+      const texto = preguntas[q.orden - 1]?.criterios;
+      return typeof texto === 'string' && texto.trim() ? [{ evaluacion_pregunta_id: q.id, universidad_id: uni.id, texto: texto.trim() }] : [];
+    });
+    const e3 = !e2 && pautas.length ? (await supabase.from('criterio_correccion').insert(pautas)).error : null;
+    if (e2 || e3) {
       await supabase.from('evaluacion').delete().eq('id', data.id);
       setImportando(false);
-      setError(mensajeError(e2, 'La plantilla tiene un error y no se importó.')); return;
+      setError(mensajeError(e2 ?? e3, 'La plantilla tiene un error y no se importó.')); return;
     }
     setImportando(false);
     navegar(data.id);

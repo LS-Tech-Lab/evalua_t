@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { Encabezado, MenuEvaluacion } from '../../components/Encabezado';
 import { supabase } from '../../lib/supabase';
-import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, Universidad } from '../../lib/tipos';
+import { iaNotaApi } from '../../lib/api';
+import type { Evaluacion, EvaluacionPregunta, IntentoDocente, RespuestaDocente, SugerenciaNota, Universidad } from '../../lib/tipos';
 import { TIPOS, fecha, mensajeError, numero, plural, respuestaEsperada } from '../../lib/util';
 import Cargando from '../../components/Cargando';
 import { useTabla } from '../../lib/useTabla';
@@ -116,6 +117,8 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, o
   onCambio: () => Promise<void>; onError: (m: string) => void; onCerrar: () => void;
 }) {
   const [resp, setResp] = useState<Record<string, RespuestaDocente> | null>(null);
+  const [criterios, setCriterios] = useState<Record<string, string>>({});
+  const [sugeridas, setSugeridas] = useState<Record<string, SugerenciaNota>>({});
   const panel = useRef<HTMLElement>(null);
   // Solo las preguntas que le tocaron a este estudiante (en exámenes con sorteo) y con sus números propios.
   const sorteadas = intento.variables?.preguntas;
@@ -127,10 +130,34 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, o
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.from('respuesta').select('*').eq('intento_id', intento.id).eq('universidad_id', uni.id);
-    if (error) onError('No se pudieron cargar las respuestas.');
-    else setResp(Object.fromEntries((data as RespuestaDocente[]).map((r) => [r.evaluacion_pregunta_id, r])));
-  }, [intento.id, uni.id, onError]);
+    if (error) { onError('No se pudieron cargar las respuestas.'); return; }
+    const respuestas = data as RespuestaDocente[];
+    // Criterios y sugerencias ya pedidas (así no se paga dos veces). Si fallan, se puede calificar a mano igual.
+    const ensayos = preguntas.filter((p) => p.tipo === 'ensayo').map((p) => p.id);
+    if (ensayos.length) {
+      const [{ data: c }, { data: s }] = await Promise.all([
+        supabase.from('criterio_correccion').select('evaluacion_pregunta_id, texto').in('evaluacion_pregunta_id', ensayos).eq('universidad_id', uni.id),
+        supabase.from('ia_sugerencia').select('respuesta_id, resultado').in('respuesta_id', respuestas.map((r) => r.id))
+          .eq('universidad_id', uni.id).eq('estado', 'listo').order('creado_en'),
+      ]);
+      setCriterios(Object.fromEntries((c ?? []).map((x) => [x.evaluacion_pregunta_id, x.texto])));
+      setSugeridas(Object.fromEntries((s ?? []).map((x) => [x.respuesta_id, x.resultado as SugerenciaNota])));
+    }
+    setResp(Object.fromEntries(respuestas.map((r) => [r.evaluacion_pregunta_id, r])));
+  }, [intento.id, uni.id, preguntas, onError]);
   useEffect(() => { void cargar(); }, [cargar]);
+
+  // Guarda los criterios en la pregunta o en todas las de desarrollo de su grupo (por ejemplo, los casos sorteados).
+  async function guardarCriterios(p: EvaluacionPregunta, texto: string, todoElGrupo: boolean): Promise<boolean> {
+    const ids = todoElGrupo && p.grupo ? preguntas.filter((q) => q.tipo === 'ensayo' && q.grupo === p.grupo).map((q) => q.id) : [p.id];
+    const limpio = texto.trim();
+    const { error } = limpio
+      ? await supabase.from('criterio_correccion').upsert(ids.map((id) => ({ evaluacion_pregunta_id: id, universidad_id: uni.id, texto: limpio })))
+      : await supabase.from('criterio_correccion').delete().in('evaluacion_pregunta_id', ids).eq('universidad_id', uni.id);
+    if (error) { onError(mensajeError(error, 'No se pudieron guardar los criterios.')); return false; }
+    setCriterios((c) => ({ ...c, ...Object.fromEntries(ids.map((id) => [id, limpio])) }));
+    return true;
+  }
 
   return (
     <section className="panel" ref={panel} aria-label={`Respuestas de ${nombre}`}>
@@ -143,7 +170,8 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, o
       {!resp ? <Cargando /> : (
         <ol className="lista-preguntas">
           {lista.map((p) => (
-            <TarjetaRespuesta key={p.id} pregunta={p} respuesta={resp[p.id]} vars={vars}
+            <TarjetaRespuesta key={p.id} uni={uni} pregunta={p} respuesta={resp[p.id]} vars={vars}
+              criterios={criterios[p.id] ?? ''} sugerida={resp[p.id] ? sugeridas[resp[p.id].id] : undefined} onCriterios={guardarCriterios}
               onGuardado={async () => { await cargar(); await onCambio(); }} onError={onError} />
           ))}
         </ol>
@@ -152,8 +180,10 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, o
   );
 }
 
-function TarjetaRespuesta({ pregunta: p, respuesta: r, vars, onGuardado, onError }: {
-  pregunta: EvaluacionPregunta; respuesta?: RespuestaDocente; vars: Record<string, number>; onGuardado: () => Promise<void>; onError: (m: string) => void;
+function TarjetaRespuesta({ uni, pregunta: p, respuesta: r, vars, criterios, sugerida, onCriterios, onGuardado, onError }: {
+  uni: Universidad; pregunta: EvaluacionPregunta; respuesta?: RespuestaDocente; vars: Record<string, number>;
+  criterios: string; sugerida?: SugerenciaNota; onCriterios: (p: EvaluacionPregunta, texto: string, todoElGrupo: boolean) => Promise<boolean>;
+  onGuardado: () => Promise<void>; onError: (m: string) => void;
 }) {
   const [puntaje, setPuntaje] = useState(r?.puntaje == null ? '' : String(r.puntaje));
   const [comentario, setComentario] = useState(r?.comentario ?? '');
@@ -190,6 +220,12 @@ function TarjetaRespuesta({ pregunta: p, respuesta: r, vars, onGuardado, onError
       {p.tipo !== 'ensayo' && <p className="suave">Esperada: {respuestaEsperada(p)}</p>}
       {r?.calificado_en && <p className="suave">Calificada a mano el {fecha(r.calificado_en)}</p>}
 
+      {p.tipo === 'ensayo' && r && (
+        <SugerenciaIA uni={uni} pregunta={p} respuesta={r} criterios={criterios} inicial={sugerida} hayTexto={!!textoRespuesta.trim()}
+          onCriterios={onCriterios} onError={onError}
+          onUsar={(s) => { setPuntaje(String(s.puntaje).replace('.', ',')); if (!comentario.trim()) setComentario(s.comentario); setOk(''); }} />
+      )}
+
       <div className="formulario fila">
         <div>
           <label htmlFor={`pt-${p.id}`}>Puntaje (0 a {numero(p.puntaje)})</label>
@@ -203,5 +239,63 @@ function TarjetaRespuesta({ pregunta: p, respuesta: r, vars, onGuardado, onError
       </div>
       <Mensaje tipo="ok" texto={ok} />
     </li>
+  );
+}
+
+// ----------------------------------------------------------------- sugerencia de la IA
+
+function SugerenciaIA({ uni, pregunta: p, respuesta: r, criterios, inicial, hayTexto, onCriterios, onUsar, onError }: {
+  uni: Universidad; pregunta: EvaluacionPregunta; respuesta: RespuestaDocente; criterios: string; inicial?: SugerenciaNota; hayTexto: boolean;
+  onCriterios: (p: EvaluacionPregunta, texto: string, todoElGrupo: boolean) => Promise<boolean>;
+  onUsar: (s: SugerenciaNota) => void; onError: (m: string) => void;
+}) {
+  const [texto, setTexto] = useState(criterios);
+  const [grupo, setGrupo] = useState(!!p.grupo);
+  const [sug, setSug] = useState(inicial);
+  const [ocupado, setOcupado] = useState(false);
+  const [ok, setOk] = useState('');
+  useEffect(() => { setTexto(criterios); }, [criterios]);
+
+  async function guardar() {
+    setOk(''); onError('');
+    if (await onCriterios(p, texto, grupo)) setOk('Criterios guardados');
+  }
+  async function sugerir() {
+    setOcupado(true); setOk(''); onError('');
+    try { setSug(await iaNotaApi.sugerir(uni.id, r.id)); }
+    catch (e) { onError(e instanceof Error ? e.message : 'No se pudo pedir la sugerencia.'); }
+    setOcupado(false);
+  }
+
+  return (
+    <div className="formulario">
+      <details open={!criterios}>
+        <summary>Criterios de corrección (el estudiante no los ve)</summary>
+        <label htmlFor={`cr-${p.id}`}>Puntos de cada criterio y qué se espera</label>
+        <textarea id={`cr-${p.id}`} rows={5} maxLength={4000} value={texto} onChange={(e) => setTexto(e.target.value)} />
+        {p.grupo && (
+          <label className="radio-linea">
+            <input type="checkbox" checked={grupo} onChange={(e) => setGrupo(e.target.checked)} /> Guardar en todas las preguntas de desarrollo de este grupo
+          </label>
+        )}
+        <p><button onClick={() => void guardar()}>Guardar criterios</button></p>
+        <Mensaje tipo="ok" texto={ok} />
+      </details>
+      <p>
+        <button onClick={() => void sugerir()} disabled={ocupado || !hayTexto || !criterios}>
+          {ocupado ? 'Revisando…' : sug ? 'Sugerir de nuevo' : 'Sugerir nota con IA'}
+        </button>
+      </p>
+      <p className="suave">Se envían la pregunta, los criterios y la respuesta, sin nombre ni cédula. La nota la decides tú.</p>
+      {sug && (
+        <div role="status">
+          <p><strong>Sugerencia: {numero(sug.puntaje)} de {numero(p.puntaje)}</strong> (sin guardar)</p>
+          {sug.alerta && <p><span className="etiqueta alerta">Revisar</span> {sug.alerta}</p>}
+          <ul>{sug.criterios.map((c, n) => <li key={n}>{c.criterio}: {numero(c.puntos)} / {numero(c.maximo)}. {c.razon}</li>)}</ul>
+          <p>Comentario propuesto: {sug.comentario || '(ninguno)'}</p>
+          <p><button onClick={() => onUsar(sug)}>Usar esta nota</button></p>
+        </div>
+      )}
+    </div>
   );
 }

@@ -123,6 +123,13 @@ export type RespuestaDocente = {
   calificado_en: string | null;
 };
 
+export type SugerenciaNota = {
+  puntaje: number;
+  criterios: { criterio: string; puntos: number; maximo: number; razon: string }[];
+  comentario: string;
+  alerta: string | null;
+};
+
 // Lado del estudiante (sin marcas de correcta)
 export type EvaluacionEstudiante = {
   evaluacion_id: string;

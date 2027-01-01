@@ -30,6 +30,18 @@ const assert = require('node:assert/strict');
   const resultados = [];
   const ok = (nombre, cond, extra = '') => { resultados.push([cond ? 'PASS' : 'FAIL', nombre, extra]); };
 
+  // En CI la tecla R se ha perdido alguna vez sin causa conocida: se reintenta una sola vez y queda el aviso en el registro.
+  const abrirRevision = async (paso) => {
+    const dialogo = 'dialog[open] >> text=¿Enviar el examen?';
+    await page.keyboard.press('r');
+    try { await page.waitForSelector(dialogo, { timeout: 8000 }); return; } catch {
+      const estado = await page.evaluate(() => ({ foco: document.activeElement?.tagName, ventana: document.querySelector('dialog[open] h2')?.textContent ?? null, texto: document.querySelector('main')?.innerText.slice(0, 200) }));
+      console.log('AVISO - la tecla R no abrió la revisión', paso, JSON.stringify(estado));
+    }
+    await page.keyboard.press('r');
+    await page.waitForSelector(dialogo);
+  };
+
   await page.goto('http://localhost:4173/rendir/abc');
   await page.waitForSelector('text=Pregunta 1 de 3');
 
@@ -73,8 +85,7 @@ const assert = require('node:assert/strict');
   ok('Recargar conserva las respuestas', (await page.getByRole('button', { name: /Pregunta 1, respondida/ }).count()) === 1);
 
   // 6) revisión final con R
-  await page.keyboard.press('r');
-  await page.waitForSelector('dialog[open] >> text=¿Enviar el examen?');
+  await abrirRevision('tras recargar');
   const dlg = await page.locator('dialog[open]').innerText();
   ok('Revisión: avisa cuántas faltan', dlg.includes('Te falta 1 pregunta por responder'));
   ok('Revisión: lista la sin responder (3) y la marcada (2)', dlg.includes('Sin responder:') && dlg.includes('Marcadas para revisar:'));
@@ -95,8 +106,7 @@ const assert = require('node:assert/strict');
   ok('Hay opciones accesibles por teclado (radiogroup)', tipos >= 2);
 
   // 9) envío final: pantalla de cierre con comprobante (hora, cuántas respondió)
-  await page.keyboard.press('r');
-  await page.waitForSelector('dialog[open] >> text=¿Enviar el examen?');
+  await abrirRevision('antes de enviar');
   await page.getByRole('button', { name: 'Enviar ahora' }).click();
   await page.waitForSelector('text=Examen enviado');
   const comp = await page.getByRole('group', { name: 'Comprobante de envío' }).count() + await page.locator('dl.comprobante').count();

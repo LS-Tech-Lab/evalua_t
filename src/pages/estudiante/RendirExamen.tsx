@@ -34,6 +34,9 @@ const claveSalida = (id: string) => `ev:salida:${id}`;   // salida que aún no l
 const clavePos = (id: string) => `ev:pos:${id}`;         // pregunta en la que iba (para retomar tras recargar)
 const claveMarcas = (id: string) => `ev:marc:${id}`;     // preguntas marcadas para revisar
 
+/** Un caso o una consigna con varios puntos se lee como texto, no como titular. */
+const esLargo = (texto: string) => texto.length > 160 || texto.includes('\n');
+
 export default function RendirExamen() {
   const { intentoId = '' } = useParams<{ intentoId: string }>();
   const navegar = useNavigate();
@@ -516,9 +519,13 @@ export default function RendirExamen() {
       </header>
       <p className={anuncio ? 'aviso-tiempo' : 'solo-lectores'} role="status" aria-live="polite">{anuncio}</p>
       {urgente && !anuncio && <p className="aviso-tiempo">Te quedan menos de 5 minutos.</p>}
-      {sinCopia && <p className="suave aviso-salidas" role="status">En este examen no se puede copiar ni pegar en las respuestas; los intentos quedan anotados.</p>}
       <p className={avisoCopia ? 'aviso-tiempo' : 'solo-lectores'} role="status" aria-live="polite">{avisoCopia}</p>
-      <p className="suave aviso-salidas">Puedes salir de esta página 1 vez si lo justificas al volver. La segunda vez, tu examen se bloquea.</p>
+      {/* Lo esencial se lee sin abrir; en el teléfono así la pregunta queda más arriba. */}
+      <details className="reglas-examen aviso-salidas">
+        <summary><span>Si sales de la página dos veces, tu examen se bloquea.{sinCopia && ' No se puede copiar ni pegar.'} <u>Ver más</u></span></summary>
+        <p>Puedes salir de esta página 1 vez si lo justificas al volver. La segunda vez, tu examen se bloquea.</p>
+        {sinCopia && <p>En este examen no se puede copiar ni pegar en las respuestas; los intentos quedan anotados.</p>}
+      </details>
       {enviandoPend && <p className="aviso-tiempo" role="alert">Enviando tu examen… No cierres esta página: si no hay señal, se enviará solo cuando vuelva.</p>}
 
       <div className="progreso" role="progressbar" aria-label="Progreso del examen" aria-valuemin={0} aria-valuemax={preguntas.length} aria-valuenow={hechas}>
@@ -562,11 +569,11 @@ export default function RendirExamen() {
 
       <section className="pregunta-activa" aria-labelledby="enun"
         onCopy={frenarCopia('copia')} onCut={frenarCopia('corte')} onPaste={frenarCopia('pegado')} onDrop={sinCopia ? (ev) => ev.preventDefault() : undefined}>
-        <p className="suave">
+        <h1 className="numero-pregunta">
           Pregunta {idx + 1} de {preguntas.length} · {Number(p.puntaje).toLocaleString('es-VE')} pt
           {p.dificultad && <> · <span className={`etiqueta dif-${p.dificultad}`}>{DIFICULTADES[p.dificultad]}</span></>}
-        </p>
-        <h1 id="enun" className="enunciado-grande">{p.enunciado}</h1>
+        </h1>
+        <p id="enun" className={`enunciado-grande ${esLargo(p.enunciado) ? 'largo' : ''}`}>{p.enunciado}</p>
 
         {esOpcion(p) && (
           <div role="radiogroup" aria-labelledby="enun" className="opciones">

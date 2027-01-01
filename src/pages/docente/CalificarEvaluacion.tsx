@@ -54,6 +54,14 @@ export default function CalificarEvaluacion() {
   const promedio = conNota.length ? conNota.reduce((s, i) => s + Number(i.nota), 0) / conNota.length : null;
   const visibles = intentos.filter((i) => !soloPendientes || i.pendientes > 0);
 
+  // Cola para calificar seguido: estudiantes con respuestas pendientes, por nombre y a partir del que está abierto.
+  const nombreDe = (i: IntentoDocente) => nombres[i.membresia_id] ?? '';
+  const porNombre = [...enviados].sort((a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es') || a.numero - b.numero);
+  const pos = porNombre.findIndex((i) => i.id === abierto);
+  const otros = [...porNombre.slice(pos + 1), ...porNombre.slice(0, Math.max(pos, 0))].filter((i) => i.pendientes > 0);
+  const conPendientes = enviados.filter((i) => i.pendientes > 0);
+  const cola = { siguiente: otros[0]?.id ?? null, respuestas: conPendientes.reduce((s, i) => s + i.pendientes, 0), estudiantes: conPendientes.length };
+
   return (
     <>
       <Encabezado migas={[{ texto: 'Evaluaciones', a: `/u/${uni.id}/evaluaciones` }, { texto: ev.titulo, a: `/u/${uni.id}/evaluaciones/${ev.id}` }, { texto: 'Calificar' }]}
@@ -103,7 +111,7 @@ export default function CalificarEvaluacion() {
       )}
 
       {abierto && (
-        <RevisionIntento key={abierto} uni={uni} intento={intentos.find((i) => i.id === abierto)!} nombre={nombres[intentos.find((i) => i.id === abierto)!.membresia_id] ?? ''}
+        <RevisionIntento key={abierto} cola={cola} onAbrir={setAbierto} uni={uni} intento={intentos.find((i) => i.id === abierto)!} nombre={nombres[intentos.find((i) => i.id === abierto)!.membresia_id] ?? ''}
           preguntas={preguntas} onCambio={cargar} onError={setError} onCerrar={() => setAbierto(null)} />
       )}
     </>
@@ -112,8 +120,9 @@ export default function CalificarEvaluacion() {
 
 // ----------------------------------------------------------------- revisión
 
-function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, onCerrar }: {
+function RevisionIntento({ uni, intento, nombre, preguntas, cola, onAbrir, onCambio, onError, onCerrar }: {
   uni: Universidad; intento: IntentoDocente; nombre: string; preguntas: EvaluacionPregunta[];
+  cola: { siguiente: string | null; respuestas: number; estudiantes: number }; onAbrir: (id: string) => void;
   onCambio: () => Promise<void>; onError: (m: string) => void; onCerrar: () => void;
 }) {
   const [resp, setResp] = useState<Record<string, RespuestaDocente> | null>(null);
@@ -159,22 +168,51 @@ function RevisionIntento({ uni, intento, nombre, preguntas, onCambio, onError, o
     return true;
   }
 
+  // Arriba lo que se corrige a mano (desarrollo, pendientes y lo ya calificado por el docente); lo automático, plegado.
+  const aMano = (p: EvaluacionPregunta) => p.tipo === 'ensayo' || (!!resp?.[p.id] && (resp[p.id].puntaje == null || !!resp[p.id].calificado_en));
+  const manuales = lista.filter(aMano);
+  const automaticas = lista.filter((p) => !aMano(p));
+  const tarjetas = (ps: EvaluacionPregunta[]) => (
+    <ol className="lista-preguntas">
+      {ps.map((p) => (
+        <TarjetaRespuesta key={p.id} uni={uni} pregunta={p} respuesta={resp?.[p.id]} vars={vars}
+          criterios={criterios[p.id] ?? ''} sugerida={resp?.[p.id] ? sugeridas[resp[p.id].id] : undefined} onCriterios={guardarCriterios}
+          onGuardado={async () => { await cargar(); await onCambio(); }} onError={onError} />
+      ))}
+    </ol>
+  );
+  const barra = (
+    <div className="acciones">
+      {cola.siguiente && (
+        <button className={intento.pendientes === 0 ? 'primario' : undefined} onClick={() => { onError(''); onAbrir(cola.siguiente!); }}>Siguiente por calificar</button>
+      )}
+      <button onClick={onCerrar}>Cerrar revisión</button>
+      <span className="suave" role="status">
+        {cola.respuestas === 0 ? 'No queda nada por calificar.'
+          : `Por calificar: ${plural(cola.respuestas, 'respuesta', 'respuestas')} de ${plural(cola.estudiantes, 'intento', 'intentos')}.`}
+      </span>
+    </div>
+  );
+
   return (
     <section className="panel" ref={panel} aria-label={`Respuestas de ${nombre}`}>
       <h2>{nombre} · intento {intento.numero}</h2>
-      <p><button onClick={onCerrar}>Cerrar revisión</button></p>
+      {barra}
       <p className="suave">
         {numero(intento.puntos_obtenidos)} de {numero(intento.puntos_posibles)} puntos
         {intento.nota != null ? ` · nota ${numero(intento.nota)}` : ' · la nota se calcula al terminar de calificar'}
       </p>
-      {!resp ? <Cargando /> : (
-        <ol className="lista-preguntas">
-          {lista.map((p) => (
-            <TarjetaRespuesta key={p.id} uni={uni} pregunta={p} respuesta={resp[p.id]} vars={vars}
-              criterios={criterios[p.id] ?? ''} sugerida={resp[p.id] ? sugeridas[resp[p.id].id] : undefined} onCriterios={guardarCriterios}
-              onGuardado={async () => { await cargar(); await onCambio(); }} onError={onError} />
-          ))}
-        </ol>
+      {!resp ? <Cargando /> : manuales.length === 0 ? tarjetas(automaticas) : (
+        <>
+          {tarjetas(manuales)}
+          {automaticas.length > 0 && (
+            <details>
+              <summary>Ver las automáticas ({automaticas.length})</summary>
+              {tarjetas(automaticas)}
+            </details>
+          )}
+          {barra}
+        </>
       )}
     </section>
   );
@@ -226,18 +264,20 @@ function TarjetaRespuesta({ uni, pregunta: p, respuesta: r, vars, criterios, sug
           onUsar={(s) => { setPuntaje(String(s.puntaje).replace('.', ',')); if (!comentario.trim()) setComentario(s.comentario); setOk(''); }} />
       )}
 
-      <div className="formulario fila">
+      <div className="formulario calificar-campos">
         <div>
           <label htmlFor={`pt-${p.id}`}>Puntaje (0 a {numero(p.puntaje)})</label>
           <input id={`pt-${p.id}`} inputMode="decimal" value={puntaje} onChange={(e) => setPuntaje(e.target.value)} />
         </div>
         <div>
           <label htmlFor={`co-${p.id}`}>Comentario para el estudiante</label>
-          <input id={`co-${p.id}`} value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={2000} />
+          <textarea id={`co-${p.id}`} rows={4} value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={2000} />
         </div>
-        <button className="primario" onClick={() => void guardar()} disabled={guardando}>{pendiente ? 'Calificar' : 'Cambiar'}</button>
+        <div className="acciones">
+          <button className="primario" onClick={() => void guardar()} disabled={guardando}>{pendiente ? 'Calificar' : 'Cambiar'}</button>
+          <span className="suave" role="status">{ok}</span>
+        </div>
       </div>
-      <Mensaje tipo="ok" texto={ok} />
     </li>
   );
 }
@@ -278,8 +318,10 @@ function SugerenciaIA({ uni, pregunta: p, respuesta: r, criterios, inicial, hayT
             <input type="checkbox" checked={grupo} onChange={(e) => setGrupo(e.target.checked)} /> Guardar en todas las preguntas de desarrollo de este grupo
           </label>
         )}
-        <p><button onClick={() => void guardar()}>Guardar criterios</button></p>
-        <Mensaje tipo="ok" texto={ok} />
+        <div className="acciones">
+          <button onClick={() => void guardar()}>Guardar criterios</button>
+          <span className="suave" role="status">{ok}</span>
+        </div>
       </details>
       <p>
         <button onClick={() => void sugerir()} disabled={ocupado || !hayTexto || !criterios}>

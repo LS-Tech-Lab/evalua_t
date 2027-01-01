@@ -1316,3 +1316,6 @@ fieldset:has(> .practica-cantidades) > legend { padding: 0; margin-bottom: .4rem
   .examen .enunciado-grande { font-size: 1.2rem; margin-bottom: 1rem; }
 }
 @media (hover: none) { .examen .atajos { display: none; } }
+
+/* Calificar: el puntaje es un número corto; el comentario usa todo el ancho. */
+.calificar-campos input { max-width: 9rem; }
